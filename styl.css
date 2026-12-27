@@ -5,13 +5,18 @@ html,body{height:100%}
 body{margin:0;display:flex;flex-direction:column;background:var(--ziemia);color:var(--kreda);font:17px/1.45 system-ui,"Segoe UI",Roboto,sans-serif;overflow:hidden}
 #mapa{flex:1;min-height:0;background:#e9e4d8}
 #brakmapy{position:absolute;top:35%;left:16px;right:16px;color:#1b1611;text-align:center}
-#gora{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:flex;flex-direction:column;gap:8px;pointer-events:none}
-#gora>*{pointer-events:auto}
-#stan{margin:0;padding:10px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
-#stan.dobrze{box-shadow:inset 6px 0 var(--dobrze)}
-#stan.uwaga{box-shadow:inset 6px 0 var(--uwaga)}
-#stan.zle{background:#8f1d0b}
-#narzedzia{position:relative;align-self:flex-end;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
+#gora{position:absolute;top:0;left:0;right:0;padding:calc(10px + env(safe-area-inset-top)) 12px 0;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;pointer-events:none}
+#gora button{pointer-events:auto}
+#stan{display:flex;align-items:center;gap:8px;height:56px;padding:0 18px 0 12px;border-radius:28px;background:var(--ziemia);color:var(--pyl);box-shadow:0 2px 8px #0005;font-size:22px;font-variant-numeric:tabular-nums;white-space:nowrap}
+#stan svg{width:34px;height:34px;flex:none}
+#stan .skos{display:none}
+#stan b{color:var(--kreda)}
+#stan.dobrze{color:var(--dobrze)}
+#stan.uwaga{color:var(--uwaga)}
+#stan.zle{background:#8f1d0b;color:#fff}
+#stan.zle .skos{display:inline}
+#stanopis{margin:8px 0 0;max-width:260px;padding:9px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
+#narzedzia{position:relative;align-self:flex-start;display:flex;flex-direction:column;gap:10px;align-items:flex-end}
 button{font:inherit;font-weight:650;min-height:48px;padding:0 18px;border:0;border-radius:12px;background:var(--ziemia2);color:var(--kreda);touch-action:manipulation}
 #narzedzia button{width:56px;height:56px;padding:9px;border-radius:50%;background:var(--ziemia);box-shadow:0 2px 8px #0005}
 #narzedzia svg{display:block;width:100%;height:100%}
