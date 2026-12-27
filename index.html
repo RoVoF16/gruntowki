@@ -9,14 +9,20 @@
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
-<link rel="stylesheet" href="styl.css?v=3">
+<link rel="stylesheet" href="styl.css?v=4">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa z czerwonymi drogami gruntowymi"></div>
 <p id="brakmapy" hidden>Mapa się nie wczytała. Próba GPS-u i głosu działa bez niej.</p>
 
 <div id="gora">
-  <p id="stan" role="status">Naciśnij „Sprawdź telefon”</p>
+  <div id="gps">
+    <button id="stan" type="button" aria-label="GPS wyłączony. Naciśnij „Sprawdź telefon”.">
+      <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" stroke-linecap="round"><g transform="rotate(45 26 21)"><path d="M21 13h10v15H21Z" fill="currentColor"/><path d="M4 15h12v11H4ZM36 15h12v11H36ZM16 20.500h5M31 20.500h5M26 28v5"/><path d="M20 37a7 7 0 0 1 12 0M15 43a14 14 0 0 1 22 0" transform="rotate(180 26 39)"/></g><path class="skos" d="M42 6 6 42" stroke-width="4.500"/></svg>
+      <b id="metry">GPS</b>
+    </button>
+    <p id="stanopis" role="status" hidden></p>
+  </div>
   <div id="narzedzia">
     <button id="kierunek" type="button" aria-pressed="false" aria-label="Obracaj mapę w kierunku jazdy">
       <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5 32 24H16Z" fill="#ff4a2b"/><path d="M24 43 16 24h16Z" fill="#fbf7ef"/><circle cx="24" cy="24" r="3" fill="#1b1611"/></svg>
@@ -66,6 +72,6 @@
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>
