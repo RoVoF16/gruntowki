@@ -22,11 +22,14 @@ function zrobMape() {
     mapa.addLayer({id: 'drogi', type: 'line', source: 'drogi', layout: {'line-cap': 'round', 'line-join': 'round'},
       paint: {'line-color': '#e0260b', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 13, 3.5, 16, 7]}});
   });
-  mapa.on('dragstart', () => { sledz = false; $('wroc').hidden = !ostatni; });
+  mapa.on('dragstart', () => { sledz = false; $('wroc').setAttribute('aria-pressed', false); });
+  // igła kompasu zawsze pokazuje północ
+  mapa.on('rotate', () => { $('kierunek').firstElementChild.style.transform = `rotate(${-mapa.getBearing()}deg)`; });
 }
 function pokazMnie(p) {
   if (!mapa) return;
   const gdzie = [p.coords.longitude, p.coords.latitude];
+  $('wroc').hidden = false;
   if (!znacznik) {
     const el = document.createElement('div'); el.className = 'ja';
     el.innerHTML = '<svg viewBox="0 0 44 44"><path d="M22 3 37 39 22 31 7 39Z" fill="#1257e6" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
@@ -36,11 +39,13 @@ function pokazMnie(p) {
   znacznik.setLngLat(gdzie).setRotation(kurs);
   if (sledz) mapa.easeTo({center: gdzie, bearing: wgJazdy ? kurs : 0, duration: 700});
 }
-$('wroc').onclick = () => { sledz = true; $('wroc').hidden = true; if (ostatni) pokazMnie(ostatni); };
+let podpisTik = 0;
+function podpisz(t) { $('podpis').textContent = t; $('podpis').hidden = false; clearTimeout(podpisTik); podpisTik = setTimeout(() => { $('podpis').hidden = true; }, 1800); }
+$('wroc').onclick = () => { sledz = true; $('wroc').setAttribute('aria-pressed', true); if (ostatni) pokazMnie(ostatni); };
 $('kierunek').onclick = () => {
   wgJazdy = !wgJazdy; $('kierunek').setAttribute('aria-pressed', wgJazdy);
-  $('kierunek').textContent = wgJazdy ? 'Kierunek jazdy u góry' : 'Północ u góry';
-  if (ostatni) pokazMnie(ostatni);
+  podpisz(wgJazdy ? 'Kierunek jazdy u góry' : 'Północ u góry');
+  if (ostatni) pokazMnie(ostatni); else mapa?.easeTo({bearing: 0});
 };
 
 /* ---------- głos ---------- */
