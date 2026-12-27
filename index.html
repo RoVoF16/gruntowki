@@ -18,8 +18,13 @@
 <div id="gora">
   <p id="stan" role="status">Naciśnij „Sprawdź telefon”</p>
   <div id="narzedzia">
-    <button id="kierunek" type="button" aria-pressed="false">Północ u góry</button>
-    <button id="wroc" type="button" hidden>Pokaż mnie</button>
+    <button id="kierunek" type="button" aria-pressed="false" aria-label="Obracaj mapę w kierunku jazdy">
+      <svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5 32 24H16Z" fill="#ff4a2b"/><path d="M24 43 16 24h16Z" fill="#fbf7ef"/><circle cx="24" cy="24" r="3" fill="#1b1611"/></svg>
+    </button>
+    <button id="wroc" type="button" aria-pressed="true" aria-label="Pokaż mnie na mapie" hidden>
+      <svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round"><circle cx="24" cy="24" r="12"/><path d="M24 5v7M24 36v7M5 24h7M36 24h7"/><circle cx="24" cy="24" r="5" fill="currentColor" stroke="none"/></svg>
+    </button>
+    <span id="podpis" role="status" hidden></span>
   </div>
 </div>
 
