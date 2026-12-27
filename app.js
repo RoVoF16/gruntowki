@@ -8,7 +8,9 @@ const pl = (x, m = 0) => x.toLocaleString('pl-PL', {minimumFractionDigits: m, ma
 const zegar = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
 
 /* ---------- mapa ---------- */
-let mapa = null, znacznik = null, sledz = true, wgJazdy = false, kurs = 0;
+// tryb obrotu mapy: 'polnoc' (północ u góry), 'jazda' (kierunek jazdy u góry), 'reczny' (obrócona palcami)
+let mapa = null, znacznik = null, sledz = true, tryb = 'polnoc', kurs = null, palce = 0;
+const obrot = () => tryb === 'polnoc' ? {bearing: 0} : tryb === 'jazda' && kurs != null ? {bearing: kurs} : {};
 function zrobMape() {
   try {
     mapa = new maplibregl.Map({container: 'mapa', style: 'https://tiles.openfreemap.org/styles/liberty',
@@ -23,6 +25,9 @@ function zrobMape() {
       paint: {'line-color': '#e0260b', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 13, 3.5, 16, 7]}});
   });
   mapa.on('dragstart', () => { sledz = false; $('wroc').setAttribute('aria-pressed', false); });
+  mapa.on('rotatestart', e => { if (e.originalEvent) ustawTryb('reczny'); });
+  // w trakcie gestu nie przesuwam mapy za autem, żeby nie wyrywać jej spod palców
+  for (const n of ['touchstart', 'touchend', 'touchcancel']) mapa.getCanvasContainer().addEventListener(n, e => { palce = e.touches.length; }, {passive: true});
   // igła kompasu zawsze pokazuje północ
   mapa.on('rotate', () => { $('kierunek').firstElementChild.style.transform = `rotate(${-mapa.getBearing()}deg)`; });
 }
@@ -36,16 +41,20 @@ function pokazMnie(p) {
     znacznik = new maplibregl.Marker({element: el, rotationAlignment: 'map', pitchAlignment: 'map'}).setLngLat(gdzie).addTo(mapa);
     mapa.jumpTo({center: gdzie, zoom: 14.5});
   }
-  znacznik.setLngLat(gdzie).setRotation(kurs);
-  if (sledz) mapa.easeTo({center: gdzie, bearing: wgJazdy ? kurs : 0, duration: 700});
+  znacznik.setLngLat(gdzie).setRotation(kurs ?? 0);
+  if (sledz && !palce) mapa.easeTo({center: gdzie, ...obrot(), duration: 700});
 }
 let podpisTik = 0;
 function podpisz(t) { $('podpis').textContent = t; $('podpis').hidden = false; clearTimeout(podpisTik); podpisTik = setTimeout(() => { $('podpis').hidden = true; }, 1800); }
 $('wroc').onclick = () => { sledz = true; $('wroc').setAttribute('aria-pressed', true); if (ostatni) pokazMnie(ostatni); };
+function ustawTryb(t) { tryb = t; $('kierunek').setAttribute('aria-pressed', t === 'jazda'); }
 $('kierunek').onclick = () => {
-  wgJazdy = !wgJazdy; $('kierunek').setAttribute('aria-pressed', wgJazdy);
-  podpisz(wgJazdy ? 'Kierunek jazdy u góry' : 'Północ u góry');
-  if (ostatni) pokazMnie(ostatni); else mapa?.easeTo({bearing: 0});
+  // z każdego obrotu najpierw wracam na północ, dopiero z północy włączam kierunek jazdy
+  const naPolnocy = tryb !== 'jazda' && (!mapa || Math.abs(mapa.getBearing()) < 1);
+  ustawTryb(naPolnocy ? 'jazda' : 'polnoc');
+  if (tryb === 'jazda') { sledz = true; $('wroc').setAttribute('aria-pressed', true); }
+  podpisz(tryb === 'polnoc' ? 'Północ u góry' : kurs == null ? 'Obrócę mapę, gdy ruszysz' : 'Kierunek jazdy u góry');
+  mapa?.easeTo({...(sledz && ostatni ? {center: [ostatni.coords.longitude, ostatni.coords.latitude]} : {}), ...obrot(), ...(tryb === 'polnoc' ? {pitch: 0} : {}), duration: 500});
 };
 
 /* ---------- głos ---------- */
