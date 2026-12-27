@@ -1,0 +1,11 @@
+{
+  "name": "Gruntówki",
+  "short_name": "Gruntówki",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#1b1611",
+  "theme_color": "#1b1611",
+  "icons": [{"src": "ikona.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any"}]
+}

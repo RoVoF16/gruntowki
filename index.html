@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Gruntówki: próba telefonu</title>
+<meta name="description" content="Próba GPS-u, głosu i ekranu w telefonie przed budową nawigacji po drogach gruntowych.">
+<meta name="theme-color" content="#1b1611">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="ikona.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css">
+<link rel="stylesheet" href="styl.css">
+</head>
+<body>
+<div id="mapa" aria-label="Mapa z czerwonymi drogami gruntowymi"></div>
+<p id="brakmapy" hidden>Mapa się nie wczytała. Próba GPS-u i głosu działa bez niej.</p>
+
+<div id="gora">
+  <p id="stan" role="status">Naciśnij „Sprawdź telefon”</p>
+  <div id="narzedzia">
+    <button id="kierunek" type="button" aria-pressed="false">Północ u góry</button>
+    <button id="wroc" type="button" hidden>Pokaż mnie</button>
+  </div>
+</div>
+
+<section id="panel">
+  <div id="przed">
+    <h1>Próba telefonu</h1>
+    <p>Jedź 20 minut z włączoną stroną. Zmierzę, czy GPS się nie zatrzymuje, a co 5 minut usłyszysz głos.</p>
+    <p id="przerwana" hidden></p>
+    <button id="sprawdz" class="glowny" type="button">Sprawdź telefon</button>
+    <button id="start" class="glowny" type="button" hidden>Zacznij próbę</button>
+    <p class="drobne">Uruchom ją na postoju, z telefonem w uchwycie i na ładowarce. Położenie zostaje w telefonie.</p>
+  </div>
+
+  <div id="jazda" hidden>
+    <div class="predkosc"><b id="kmh">0</b><span>km/h</span></div>
+    <dl>
+      <div><dt>Czas</dt><dd id="czas">0:00</dd></div>
+      <div><dt>Droga</dt><dd id="droga">0,0 km</dd></div>
+      <div><dt>Najdłuższa przerwa</dt><dd id="przerwa">0 s</dd></div>
+    </dl>
+    <div id="postep"><i></i></div>
+    <button id="stop" type="button">Zakończ próbę</button>
+  </div>
+
+  <div id="wynik" hidden>
+    <h2 id="werdykt"></h2>
+    <p id="opis"></p>
+    <dl id="liczby"></dl>
+    <fieldset id="slychac">
+      <legend>Czy głos było dobrze słychać?</legend>
+      <button type="button" data-v="tak">Tak</button>
+      <button type="button" data-v="za cicho">Za cicho</button>
+      <button type="button" data-v="nie">Wcale</button>
+    </fieldset>
+    <button id="kopiuj" class="glowny" type="button">Skopiuj wynik</button>
+    <textarea id="tekst" readonly hidden aria-label="Wynik próby do skopiowania"></textarea>
+    <button id="nowa" type="button">Nowa próba</button>
+  </div>
+</section>
+
+<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
