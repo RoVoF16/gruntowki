@@ -1,7 +1,7 @@
 // Trzyma w telefonie pliki strony, żeby otworzyła się bez zasięgu. Mapa offline dojdzie w etapie 5.
 // Przy każdej zmianie podnieś numer tutaj i w index.html (?v=).
-const PAMIEC = 'gruntowki-3';
-const PLIKI = ['./', 'styl.css?v=3', 'app.js?v=3', 'drogi.json', 'ikona.svg', 'manifest.webmanifest'];
+const PAMIEC = 'gruntowki-4';
+const PLIKI = ['./', 'styl.css?v=4', 'app.js?v=4', 'drogi.json', 'ikona.svg', 'manifest.webmanifest'];
 self.addEventListener('install', e => { e.waitUntil(caches.open(PAMIEC).then(c => c.addAll(PLIKI.map(p => new Request(p, {cache: 'reload'})))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== PAMIEC).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', e => {
