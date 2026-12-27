@@ -77,8 +77,18 @@ async function trzymajEkran() {
 }
 
 /* ---------- GPS ---------- */
-let ostatni = null, ostatniCzas = 0, nasluch = null, pytam = false;
-function stan(t, k = '') { $('stan').textContent = t; $('stan').className = k; }
+let ostatni = null, ostatniCzas = 0, nasluch = null, pytam = false, zgoda = true;
+// ikona GPS: metry i kolor widać zawsze, pełny opis po naciśnięciu albo gdy trzeba coś zrobić
+let opisDo = 0;
+function stan(krotko, opis, k = '', pokaz = false) {
+  $('metry').textContent = krotko; $('stan').className = k; $('stan').setAttribute('aria-label', opis);
+  $('stanopis').textContent = opis; $('stanopis').hidden = !pokaz && Date.now() > opisDo;
+}
+$('stan').onclick = () => {
+  const widac = !$('stanopis').hidden; opisDo = widac ? 0 : Date.now() + 4000;
+  $('stanopis').textContent = $('stan').getAttribute('aria-label'); $('stanopis').hidden = widac;
+  if (!widac) setTimeout(() => { if (Date.now() >= opisDo) $('stanopis').hidden = true; }, 4100);
+};
 function odleglosc(a, b) {
   const r = Math.PI / 180, dy = (b.latitude - a.latitude) * r, dx = (b.longitude - a.longitude) * r;
   const h = Math.sin(dy / 2) ** 2 + Math.cos(a.latitude * r) * Math.cos(b.latitude * r) * Math.sin(dx / 2) ** 2;
@@ -94,12 +104,12 @@ function pozycja(p) {
   ostatni = p; ostatniCzas = teraz;
   $('kmh').textContent = Math.round(v * 3.6);
   const d = Math.round(c.accuracy);
-  stan(d <= 25 ? `GPS działa, dokładność ${d} m` : `GPS słaby, dokładność ${d} m`, d <= 25 ? 'dobrze' : 'uwaga');
+  stan(`${d} m`, d <= 25 ? `GPS działa, dokładność ${d} m` : `GPS słaby, dokładność ${d} m`, d <= 25 ? 'dobrze' : 'uwaga');
   pokazMnie(p);
 }
 function bladGps(e) {
-  if (e.code === 1) { stan('Brak zgody na położenie. Zezwól na nie w ustawieniach tej strony i odśwież ją.', 'zle'); $('start').hidden = true; $('sprawdz').hidden = false; }
-  else if (!ostatni) stan('Szukam satelitów. Wyjdź na otwartą przestrzeń.', 'uwaga');
+  if (e.code === 1) { zgoda = false; stan('brak', 'Brak zgody na położenie. Zezwól na nie w ustawieniach tej strony i odśwież ją.', 'zle', true); $('start').hidden = true; $('sprawdz').hidden = false; }
+  else if (!ostatni) stan('…', 'Szukam satelitów. Wyjdź na otwartą przestrzeń.', 'uwaga', true);
 }
 const OPCJE = {enableHighAccuracy: true, maximumAge: 0, timeout: 20000};
 function wlaczGps() {
@@ -107,11 +117,23 @@ function wlaczGps() {
   nasluch = navigator.geolocation.watchPosition(p => { pozycja(p); if (!proba && !$('przed').hidden) { $('start').hidden = false; $('sprawdz').hidden = true; } }, bladGps, OPCJE);
 }
 $('sprawdz').onclick = async () => {
-  if (!navigator.geolocation) { stan('Ta przeglądarka nie obsługuje GPS-u.', 'zle'); return; }
-  stan('Szukam położenia. Zezwól, gdy telefon zapyta.', 'uwaga');
+  if (!navigator.geolocation) { stan('brak', 'Ta przeglądarka nie obsługuje GPS-u.', 'zle', true); return; }
+  zgoda = true; stan('…', 'Szukam położenia. Zezwól, gdy telefon zapyta.', 'uwaga', true);
   wlaczGps(); trzymajEkran();
   powiedz(polski || !mowa?.getVoices().length ? 'Cześć. Tak brzmi głos nawigacji.' : 'Test głosu.');
 };
+
+// pilnuje połączenia przez cały czas, nie tylko w trakcie próby
+setInterval(() => {
+  if (nasluch == null || !ostatni || !zgoda) return;
+  const cisza = (Date.now() - ostatniCzas) / 1000;
+  // na postoju telefon może milczeć, więc przed uznaniem przerwy dopytuję o położenie
+  if (cisza > 5 && !pytam) {
+    pytam = true;
+    navigator.geolocation.getCurrentPosition(p => { pytam = false; pozycja(p); }, () => { pytam = false; }, {enableHighAccuracy: true, maximumAge: 0, timeout: 4000});
+  }
+  if (cisza > DOPUSZCZALNA) stan('brak', `Brak GPS od ${Math.round(cisza)} s`, 'zle');
+}, 1000);
 
 /* ---------- próba ---------- */
 let proba = null, tik = null;
@@ -141,13 +163,7 @@ function sekunda() {
   $('droga').textContent = pl(proba.metry / 1000, 1) + ' km';
   $('przerwa').textContent = Math.round(Math.max(proba.max, cisza)) + ' s';
   $('postep').firstElementChild.style.width = Math.min(100, s / CEL_MIN / 0.6) + '%';
-  // na postoju telefon może milczeć, więc przed uznaniem przerwy dopytuję o położenie
-  if (cisza > 5 && !pytam) {
-    pytam = true;
-    navigator.geolocation.getCurrentPosition(p => { pytam = false; if (proba) pozycja(p); }, () => { pytam = false; }, {enableHighAccuracy: true, maximumAge: 0, timeout: 4000});
-  }
   if (cisza > DOPUSZCZALNA && !proba.zgubiony) { proba.zgubiony = true; powiedz('Uwaga, zgubiłem GPS.'); wlaczGps(); }
-  if (cisza > DOPUSZCZALNA) stan(`Brak GPS od ${Math.round(cisza)} s`, 'zle');
   const m = Math.floor(s / 60);
   if (m > proba.minuta) {
     if (m >= CEL_MIN && proba.minuta < CEL_MIN) powiedz('Minęło dwadzieścia minut. Możesz się zatrzymać i zakończyć próbę.');
