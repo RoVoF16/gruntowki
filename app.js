@@ -33,6 +33,7 @@ const MALUJ = [
   [/^(road|bridge|tunnel)_(motorway|trunk_primary)/, {'line-color': '#54504a'}],
   [/^(road|bridge|tunnel)_(minor|street|link|secondary)/, {'line-color': '#6b6862'}],
 ];
+const SCIEZKI = /^road_(service_track|path_pedestrian)/;
 async function styl() {
   try {
     const o = await fetch('https://tiles.openfreemap.org/styles/liberty');
@@ -44,11 +45,16 @@ async function styl() {
       if (m) w.paint = {...w.paint, ...m[1]};
       if (w.type === 'symbol' && w.paint?.['text-color']) Object.assign(w.paint, {'text-color': '#2b2118', 'text-halo-color': '#f4e8cb', 'text-halo-width': 1.6});
     }
-    s.sources.rzezba = {type: 'raster-dem', tiles: [RZEZBA], encoding: 'terrarium', tileSize: 256, maxzoom: 13,
+    s.sources.rzezba = {type: 'raster-dem', tiles: [RZEZBA], tileSize: 256, maxzoom: 13,
+      // wysokości trzy razy większe niż naprawdę, bo inaczej łagodnych wzgórz w ogóle nie widać
+      encoding: 'custom', redFactor: 768, greenFactor: 3, blueFactor: 3 / 256, baseShift: 98304,
       attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Rzeźba: Tilezen, EU-DEM, SRTM</a>'};
     const i = s.layers.findIndex(w => /^waterway_/.test(w.id));
     s.layers.splice(i < 0 ? 1 : i, 0, {id: 'cienie', type: 'hillshade', source: 'rzezba',
-      paint: {'hillshade-exaggeration': .75, 'hillshade-shadow-color': '#3d2b15', 'hillshade-highlight-color': '#fff1cf', 'hillshade-accent-color': '#6b5230'}});
+      paint: {'hillshade-exaggeration': .8, 'hillshade-shadow-color': '#3d2b15', 'hillshade-highlight-color': '#fff1cf', 'hillshade-accent-color': '#6b5230'}});
+    // ścieżki pod wszystkie inne drogi, żeby obszary działek mogły je zasłonić, a ulic już nie
+    const sciezki = s.layers.filter(w => SCIEZKI.test(w.id)); s.layers = s.layers.filter(w => !SCIEZKI.test(w.id));
+    const d = s.layers.findIndex(w => /^road_/.test(w.id)); s.layers.splice(d < 0 ? s.layers.length : d, 0, ...sciezki);
     return s;
   } catch {
     // bez zasięgu: samo tło, a na nim drogi zapisane w telefonie
@@ -58,8 +64,8 @@ async function styl() {
 }
 // drogi-klasy.json: linie według statusu i nawierzchni; przyrosty współrzędnych pomnożone przez 100000
 const rozpakuj = l => { let x = 0, y = 0; const o = []; for (let i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; o.push([x / 1e5, y / 1e5]); } return o; };
-// dane województwa w folderze d1: zielone drogi w całości, reszta w kafelkach 0,2° × 0,125°, pobieranych tam, gdzie patrzysz albo jedziesz
-const DANE = 'd1/', KX = .2, KY = .125, NA_MAPIE = 16;
+// dane województwa w folderze d2: zielone drogi w całości, reszta w kafelkach 0,2° × 0,125°, pobieranych tam, gdzie patrzysz albo jedziesz
+const DANE = 'd2/', KX = .2, KY = .125, NA_MAPIE = 16;
 let spis = null;
 const kafelki = new Map();      // nazwa → obietnica z zawartością
 const nazwaK = (x, y) => Math.floor(x / KX + 1e-9) + '_' + Math.floor(y / KY + 1e-9);
@@ -101,6 +107,11 @@ async function dodajDrogi() {
   mapa.addSource('wolno', {type: 'geojson', attribution: 'Drogi: BDOT10k (GUGiK), © OpenStreetMap', data: {type: 'FeatureCollection', features: zielone}});
   mapa.addSource('drogi', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
   const przed = mapa.getStyle().layers.find(w => w.type === 'symbol')?.id;
+  // ogródki działkowe: alejek nie ma w danych dróg, a te z podkładu zasłaniam jednym kolorem
+  fetch(DANE + 'dzialki.json').then(o => o.json()).then(l => {
+    mapa.addSource('dzialki', {type: 'geojson', data: {type: 'Feature', properties: {}, geometry: {type: 'MultiPolygon', coordinates: l.map(w => w.map(rozpakuj))}}});
+    mapa.addLayer({id: 'dzialki', type: 'fill', source: 'dzialki', minzoom: 11, paint: {'fill-color': '#bdb77f'}}, mapa.getStyle().layers.find(w => /^road_/.test(w.id) && !SCIEZKI.test(w.id))?.id || 'drogi-brzeg');
+  }).catch(() => {});
   const jest = s => ['==', ['get', 's'], s];
   // z daleka tylko zielone, bliżej żółte, na końcu zakazy
   const krycie = (zr, k) => zr === 'wolno' ? k : ['step', ['zoom'], 0, 11, ['case', jest('zakaz'), 0, k], 12, k];
@@ -451,7 +462,7 @@ document.querySelectorAll('#slychac button').forEach(b => b.onclick = () => {
 });
 function raport() {
   const w = wynik;
-  return ['Gruntówki, próba telefonu (wersja 14)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
+  return ['Gruntówki, próba telefonu (wersja 15)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
     `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}, w tym po zasłonięciu strony: ${w.przezUkrycie}`, `Odczyty: ${w.pozycji}`,
     `Średnia dokładność: ${w.pozycji ? Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'}`, `Strona zasłonięta: ${w.ukryta}`,
     `Ekran podtrzymany: ${w.ekran ? 'tak' : 'nie'}`, `Głos: słychać ${slychac}, komunikaty ${w.glos}, polski głos ${polski ? 'tak' : 'nie'}`,

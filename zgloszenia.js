@@ -44,7 +44,7 @@ function panelZ() {
     for (const w of CO[zgl.t].jak) s.append(guzikZ(JAK[w][0], () => { zgl.w = w; zatwierdzZ(); }, JAK[w][2] ? 'zleW' : ''));
   }
   $('zglosWroc').hidden = !zgl.g; $('zglosPalcem').hidden = !!zgl.g || !!zgl.stare; $('zglosLista').hidden = !!zgl.g || !zgloszenia.length;
-  odliczaj();
+  odliczaj(); rysujZgl();
 }
 function wybierzRodzaj(t) { zgl.t = t; zgl.w = ''; if (CO[t].jak) panelZ(); else zatwierdzZ(); }
 // w czasie jazdy nie czekam bez końca: po 10 s bez dotknięcia zapisuję sam punkt, do uzupełnienia później
@@ -52,11 +52,13 @@ function odliczaj() {
   clearTimeout(zglTik); const jade = zgl.zGps && srednia > 1.5 && !zgl.stare, p = $('zglosCzas'); p.hidden = !jade; p.style.animation = 'none'; if (!jade) return;
   void p.offsetWidth; p.style.animation = ''; zglTik = setTimeout(() => { if (!zgl) return; if (!zgl.g) zgl.g = 'inne'; if (zgl.t && CO[zgl.t].jak) zgl.w = ''; zatwierdzZ(true); }, ILE_CZEKAM * 1000);
 }
-function zamknijZ() { clearTimeout(zglTik); zgl = null; $('zglos').hidden = true; document.body.classList.remove('zglasza'); }
+function zamknijZ() { clearTimeout(zglTik); const byl = zgl; zgl = null; if (byl) rysujZgl(); $('zglos').hidden = true; document.body.classList.remove('zglasza'); }
 function zatwierdzZ(samo) {
   const {p, g, t = null, w = '', stare, zGps} = zgl; zamknijZ();
   if (stare) Object.assign(stare, {g, t, w}); else zgloszenia.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), g, t, w, p, kiedy: Date.now(), uwaga: ''});
-  const z = stare || zgloszenia[zgloszenia.length - 1]; swieze.add(z.id); zapiszZgl(); navigator.vibrate?.(30);
+  const z = stare || zgloszenia[zgloszenia.length - 1]; swieze.add(z.id); nowyZ = z.id;
+  if (!ust.pokZgl) { ust.pokZgl = true; zachowaj(USTAW, ust); pokazUstawienia(); }
+  zapiszZgl(); navigator.vibrate?.(30);
   podpisz(t ? 'Zapisane: ' + CO[t].n : 'Punkt zapisany, uzupełnisz później'); if (zGps && srednia > 1.5) mow(samo ? 'Punkt zapisany.' : 'Zapisane.');
   // droga nie do przejechania: od razu szukam objazdu
   if (blokuje(z)) { if (jazdaPo?.wTrasie && ostatni) { jazdaPo.tu = gdzieJa(); mow('Szukam objazdu.'); nowaStad(true); } else if (plan.cele.length && !jazdaPo?.wTrasie) przelicz(); }
@@ -66,27 +68,36 @@ function zglosTu() {
   const c = ostatni.coords; let p = [c.longitude, c.latitude];
   // przeszkoda jest tuż przed maską, nie pod kołami
   if (kurs != null) p = [p[0] + Math.sin(kurs * Math.PI / 180) * 10 / JX, p[1] + Math.cos(kurs * Math.PI / 180) * 10 / JY];
-  zgl = {p, zGps: true}; menu(false); panelZ();
+  zgl = {p, zGps: true}; nowyZ = 'teraz'; menu(false); panelZ(); if (srednia < 1.5) { sledz = false; $('wroc').setAttribute('aria-pressed', false); nadPanel(p); }
 }
 function zglosPalcem() {
   zamknijZ(); menu(false); $('zglDialog').open && $('zglDialog').close(); if (plan.otwarty) otworzPlan(false);
   zglPalec = true; sledz = false; $('wroc').setAttribute('aria-pressed', false); $('wskazTekst').textContent = 'Przytrzymaj palec na mapie w miejscu zgłoszenia'; $('wskaz').hidden = false;
 }
-function zlapZgloszenie(p) { if (!zglPalec) return false; zglPalec = null; $('wskaz').hidden = true; navigator.vibrate?.(30); zgl = {p: p.slice(0, 2)}; panelZ(); odslon(p); return true; }
+function zlapZgloszenie(p) { if (!zglPalec) return false; zglPalec = null; $('wskaz').hidden = true; navigator.vibrate?.(30); zgl = {p: p.slice(0, 2)}; nowyZ = 'teraz'; panelZ(); nadPanel(p); return true; }
 $('zglosPrzycisk').onclick = zglosTu; $('zglosAnuluj').onclick = zamknijZ; $('zglosPalcem').onclick = zglosPalcem; $('zglosLista').onclick = () => { zamknijZ(); otworzListe(); };
 $('zglosWroc').onclick = () => { if (zgl.t) { zgl.t = null; if (Object.values(CO).filter(c => c.g === zgl.g).length === 1) zgl.g = null; } else zgl.g = null; panelZ(); };
 $('wskazAnuluj').addEventListener('click', () => { zglPalec = null; });
 
 /* ---------- na mapie i na liście ---------- */
-let znakiZ = [];
+let znakiZ = [], nowyZ = '';
+// pinezka z obrazkiem rodzaju; ostry koniec stoi w miejscu zgłoszenia
 function rysujZgl() {
-  for (const z of znakiZ) z.remove(); znakiZ = []; if (!mapa || !ust.pokZgl) return;
-  for (const z of zgloszenia) {
-    const el = document.createElement('button'); el.type = 'button'; el.className = 'zgl' + (blokuje(z) ? ' blok' : z.g === 'widok' ? ' milo' : z.g === 'patrol' ? ' patrol' : '') + (z.t ? '' : ' pusty'); el.innerHTML = obrazZ(z.g); el.setAttribute('aria-label', nazwaZ(z));
-    el.onclick = e => { e.stopPropagation(); otworzListe(z.id); };
-    znakiZ.push(new maplibregl.Marker({element: el, anchor: 'center'}).setLngLat(z.p).addTo(mapa));
+  for (const z of znakiZ) z.remove(); znakiZ = []; if (!mapa) return;
+  const l = ust.pokZgl ? [...zgloszenia] : [];
+  // od razu po wskazaniu miejsca, jeszcze przed wyborem rodzaju
+  if (zgl && !zgl.stare) l.push({id: 'teraz', g: zgl.g || 'inne', t: null, w: '', p: zgl.p});
+  for (const z of l) {
+    const el = document.createElement('button'), [tlo, napis] = !z.t ? ['#fbf6ec', '#1b1611'] : blokuje(z) ? ['#8f1d0b', '#fff'] : z.g === 'widok' ? ['#2f6b3a', '#fff'] : z.g === 'patrol' ? ['#1d3f8f', '#fff'] : ['#ffc247', '#1b1611'];
+    el.type = 'button'; el.className = 'zgl' + (z.id === nowyZ ? ' nowy' : ''); el.setAttribute('aria-label', nazwaZ(z));
+    el.innerHTML = `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 58S4 37 4 22a20 20 0 0 1 40 0c0 15-20 36-20 36Z" fill="${tlo}" stroke="${z.t ? '#fff6e2' : '#1b1611'}" stroke-width="3"/><path transform="translate(11 9) scale(.54)" d="${GRUPY[z.g][1]}" fill="none" stroke="${napis}" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    if (z.id !== 'teraz') el.onclick = e => { e.stopPropagation(); otworzListe(z.id); };
+    znakiZ.push(new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(z.p).addTo(mapa));
   }
+  nowyZ = '';
 }
+// panel zasłania dół mapy, więc przesuwam ją tak, żeby pinezka była nad nim
+function nadPanel(p) { if (mapa) mapa.easeTo({center: p, offset: [0, Math.round((innerHeight - $('zglos').offsetHeight) / 2 + 40 - innerHeight / 2)], duration: 450}); }
 let otwarteZ = '';
 function otworzListe(id = '') { otwarteZ = id; menu(false); pokazListe(); if (!$('zglDialog').open) $('zglDialog').showModal(); $('zglDialog').querySelector('[aria-expanded=true]')?.scrollIntoView({block: 'center'}); }
 function pokazListe() {

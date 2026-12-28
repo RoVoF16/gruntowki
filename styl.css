@@ -57,12 +57,9 @@ button:disabled{opacity:.5}
 #karta>b{display:block;margin-bottom:12px;font-size:21px;line-height:1.2;color:var(--uwaga)}
 #karta button{min-height:72px;font-size:20px;font-weight:700}
 #kartaA{background:var(--kreda);color:var(--ziemia)}
-.zgl{display:grid;place-items:center;width:42px;height:42px;min-height:0;padding:0;border:3px solid #fff6e2;border-radius:12px;background:var(--uwaga);color:var(--ziemia)}
-.zgl svg{width:26px;height:26px}
-.zgl.blok{background:#8f1d0b;color:#fff}
-.zgl.milo{background:#2f6b3a;color:#fff}
-.zgl.patrol{background:#1d3f8f;color:#fff}
-.zgl.pusty{background:var(--kreda);border-color:var(--ziemia);border-style:dashed}
+.zgl{width:52px;height:65px;min-height:0;padding:0;border-radius:0;background:none}
+.zgl svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px rgb(27 22 17/.45))}
+.zgl.nowy svg{animation:spada .35s ease-out}
 #przeszkoda{display:flex;align-items:center;gap:12px;min-height:76px;padding:8px 18px 8px 14px;border-radius:14px;background:var(--uwaga);color:var(--ziemia);font-variant-numeric:tabular-nums}
 #przeszkodaRys{flex:none;width:44px;height:44px}
 #przeszkoda b{display:block;font:700 32px/.95 var(--cyfry)}
@@ -156,7 +153,7 @@ body:not(.menu) #gorap{z-index:1}
 @keyframes spada{from{transform:translateY(-40px);opacity:0}}
 #krag{position:fixed;z-index:1;width:96px;height:96px;margin:-48px 0 0 -48px;border:5px solid var(--droga);border-radius:50%;pointer-events:none;animation:krag .55s linear}
 @keyframes krag{0%,20%{transform:scale(1.5);opacity:0}100%{transform:scale(.55);opacity:1}}
-@media (prefers-reduced-motion:reduce){.punkt.nowy svg,#krag{animation:none}}
+@media (prefers-reduced-motion:reduce){.punkt.nowy svg,.zgl.nowy svg,#krag{animation:none}}
 /* moje miejsca i ustawienia */
 #miejsca{margin-bottom:12px}
 .miejsce{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:64px;text-align:left}

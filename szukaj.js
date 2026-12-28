@@ -1,5 +1,5 @@
 'use strict';
-// Wyszukiwarka miejsc i adresów z plików w folderze d1 (OpenStreetMap). Działa bez zasięgu i niczego nie wysyła.
+// Wyszukiwarka miejsc i adresów z plików w folderze d2 (OpenStreetMap). Działa bez zasięgu i niczego nie wysyła.
 // miejsca.json: k = rodzaje, d = [rodzaj, nazwa, gdzie, długość, szerokość]; adresy.json: [miejscowość, x, y, ulice, kafelek]; a_X_Y.json: numery domów
 const RODZAJE = {
   paliwo: ['Stacja paliw', ['stacja benzynowa', 'stacja paliw', 'stacje benzynowe', 'stacje paliw', 'stacja', 'paliwo', 'benzyna', 'tankowanie', 'cpn', 'lpg', 'diesel']],

@@ -1,8 +1,8 @@
 // Trzyma w telefonie pliki strony, żeby otworzyła się bez zasięgu.
-// Przy każdej zmianie podnieś numer tutaj i w index.html (?v=). Przy nowych danych zmień folder d1 na d2, tutaj, w app.js i trasa.js.
-const PAMIEC = 'gruntowki-14', DANE = 'gruntowki-d1';
-const PLIKI = ['./', 'styl.css?v=14', 'app.js?v=14', 'radary.js?v=14', 'jedz.js?v=14', 'ustawienia.js?v=14', 'plan.js?v=14', 'szukaj.js?v=14', 'zgloszenia.js?v=14', 'trasa.js?v=14', 'radary.json', 'ikona.svg', 'manifest.webmanifest'];
-const DROGI = ['d1/spis.json', 'd1/wolno.json', 'd1/siec.bin', 'd1/miejsca.json', 'd1/adresy.json'];
+// Przy każdej zmianie podnieś numer tutaj i w index.html (?v=). Przy nowych danych zmień folder d2 na d3, tutaj, w app.js i trasa.js.
+const PAMIEC = 'gruntowki-15', DANE = 'gruntowki-d2';
+const PLIKI = ['./', 'styl.css?v=15', 'app.js?v=15', 'radary.js?v=15', 'jedz.js?v=15', 'ustawienia.js?v=15', 'plan.js?v=15', 'szukaj.js?v=15', 'zgloszenia.js?v=15', 'trasa.js?v=15', 'radary.json', 'ikona.svg', 'manifest.webmanifest'];
+const DROGI = ['d2/spis.json', 'd2/wolno.json', 'd2/siec.bin', 'd2/miejsca.json', 'd2/adresy.json', 'd2/dzialki.json'];
 const swieze = p => new Request(p, {cache: 'reload'});
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(PAMIEC).then(c => c.addAll(PLIKI.map(swieze))).then(() => self.skipWaiting()));
@@ -14,7 +14,7 @@ self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), swoje = u.origin === location.origin;
   if (e.request.method !== 'GET' || (!swoje && !['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(u.hostname))) return;
   // dane dróg się nie zmieniają, więc raz pobrane biorę zawsze z telefonu
-  if (swoje && u.pathname.includes('/d1/')) {
+  if (swoje && u.pathname.includes('/d2/')) {
     e.respondWith(caches.open(DANE).then(async c => { const m = await c.match(e.request); if (m) return m; const r = await fetch(e.request); if (r.ok) c.put(e.request, r.clone()); return r; }));
     return;
   }

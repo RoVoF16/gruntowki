@@ -1,5 +1,5 @@
 'use strict';
-// Liczy trasy w osobnym wątku, żeby mapa się nie zacinała. Działa bez zasięgu, na pliku d1/siec.bin.
+// Liczy trasy w osobnym wątku, żeby mapa się nie zacinała. Działa bez zasięgu, na pliku d2/siec.bin.
 // siec.bin: liczby zmiennej długości; węzły i odcinki, współrzędne jako przyrosty ×100000.
 // Bajt odcinka: 0-2 rodzaj (0 ulica lokalna, 1 powiatowa i wojewódzka, 2 krajowa, 3 ekspresowa, 4 gruntowa wolno, 5 gruntowa niepewna),
 // 3 żwir, 4 jeden kierunek, 5 dostępny bez dróg niepewnych, 6 rondo.
@@ -205,7 +205,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   let siec = null;
   onmessage = async ({data}) => {
     try {
-      siec ||= fetch('d1/siec.bin').then(o => { if (!o.ok) throw 0; return o.arrayBuffer(); }).then(wczytaj);
+      siec ||= fetch('d2/siec.bin').then(o => { if (!o.ok) throw 0; return o.arrayBuffer(); }).then(wczytaj);
       await siec;
     } catch { siec = null; postMessage({nr: data.nr, blad: 'siec'}); return; }
     postMessage({nr: data.nr, ...policz(data)});

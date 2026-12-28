@@ -42,7 +42,7 @@ function przelicz(dopasuj = false) {
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=14');
+    liczydlo = new Worker('trasa.js?v=15');
     liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) pobierzWzdluz(data.czesci); if (plan.dopasuj && data.czesci && mapa) pokazCala(); };
     liczydlo.onerror = () => { plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }
@@ -172,7 +172,7 @@ function sluchajPalca() {
   const m = mapa.getCanvasContainer(); let tik = 0, x = 0, y = 0;
   const krag = $('krag'), stop = () => { clearTimeout(tik); tik = 0; krag.hidden = true; };
   const punkt = (cx, cy) => { const r = m.getBoundingClientRect(), g = mapa.unproject([cx - r.left, cy - r.top]); dodajPunkt([g.lng, g.lat]); };
-  m.addEventListener('touchstart', e => { stop(); if (e.touches.length > 1 || e.target.closest('.punkt')) return; x = e.touches[0].clientX; y = e.touches[0].clientY; tik = setTimeout(() => { stop(); punkt(x, y); }, 550); krag.style.left = x + 'px'; krag.style.top = y + 'px'; krag.hidden = false; }, {passive: true});
+  m.addEventListener('touchstart', e => { stop(); if (e.touches.length > 1 || e.target.closest('.punkt,.zgl')) return; x = e.touches[0].clientX; y = e.touches[0].clientY; tik = setTimeout(() => { stop(); punkt(x, y); }, 550); krag.style.left = x + 'px'; krag.style.top = y + 'px'; krag.hidden = false; }, {passive: true});
   m.addEventListener('touchmove', e => { if (Math.hypot(e.touches[0].clientX - x, e.touches[0].clientY - y) > 12) stop(); }, {passive: true});
   for (const n of ['touchend', 'touchcancel']) m.addEventListener(n, stop, {passive: true});
   // myszką: prawy przycisk
