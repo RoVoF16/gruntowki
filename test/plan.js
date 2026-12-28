@@ -33,7 +33,7 @@ function przelicz(dopasuj = false) {
   plan.liczy = true; odswiez();
   if (!liczydlo) {
     liczydlo = new Worker('trasa.js?v=7');
-    liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; plan.wynik = data; rysuj(); odswiez(); if (plan.dopasuj && data.czesci) pokazCala(); };
+    liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; plan.wynik = data; rysuj(); odswiez(); if (plan.dopasuj && data.czesci && mapa) pokazCala(); };
     liczydlo.onerror = () => { plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }
   plan.dopasuj = dopasuj;
@@ -63,7 +63,7 @@ function odswiez() {
   guzik(plan.start || plan.zMapy ? 'Start: z mapy' : 'Start: tu, gdzie jestem', plan.zMapy ? 'Start z mapy. Zmień na moją lokalizację' : 'Start z mojej lokalizacji. Zmień na punkt z mapy',
     () => { plan.zMapy = !(plan.zMapy || plan.start); plan.start = null; przelicz(); });
   plan.cele.forEach((_, i) => guzik(nazwa(i + 1) + ' ✕', 'Usuń: ' + nazwa(i + 1), () => { plan.cele.splice(i, 1); przelicz(); }));
-  $('trasaMenu').textContent = plan.cele.length ? 'Popraw trasę' : 'Nowa trasa'; $('trasaUsun').hidden = !plan.cele.length;
+  $('trasaMenu').textContent = plan.cele.length ? 'Popraw trasę' : 'Nowa trasa'; $('trasaUsun').hidden = $('trasaWyslij').hidden = !plan.cele.length;
   pokazZnaczniki();
 }
 function pokazZnaczniki() {
@@ -120,7 +120,21 @@ function sluchajPalca() {
 // przyciski na mapie stoją zawsze tuż nad dolną belką, niezależnie od jej wysokości
 new ResizeObserver(() => document.documentElement.style.setProperty('--nad', $('belka').offsetHeight + 'px')).observe($('belka'));
 
-try {
+// trasa w linku: #t=długość,szerokość;…&g=procent gruntówek&n=czy niepewne; nic nie idzie na serwer
+const link = () => `${location.origin}${location.pathname}#t=${[poczatek(), ...plan.cele].map(p => p.map(x => x.toFixed(5)).join(',')).join(';')}&g=${plan.cel}&n=${+plan.niepewne}`;
+$('trasaWyslij').onclick = async () => {
+  const u = link(), w = plan.wynik, tekst = w?.czesci ? `Trasa ${pl(w.metry / 1000, 1)} km, ${Math.round(w.udzial)}% gruntówek` : 'Trasa';
+  try { if (navigator.share) await navigator.share({title: 'Gruntówki', text: tekst, url: u}); else { await navigator.clipboard.writeText(u); podpisz('Link skopiowany'); } } catch {}
+};
+function zLinku() {
+  const z = new URLSearchParams(location.hash.slice(1)), p = (z.get('t') || '').split(';').map(x => x.split(',').map(Number));
+  if (p.length < 2 || !p.every(x => x.length === 2 && x.every(Number.isFinite) && Math.abs(x[0]) <= 180 && Math.abs(x[1]) <= 90)) return false;
+  Object.assign(plan, {start: p[0], zMapy: true, cele: p.slice(1, 30), cel: Math.max(0, Math.min(100, Math.round((Number(z.get('g')) || 0) / 10) * 10)), niepewne: z.get('n') !== '0'});
+  history.replaceState(null, '', location.pathname + location.search);
+  otworzPlan(true); przelicz(true); return true;
+}
+addEventListener('hashchange', zLinku);
+if (!zLinku()) try {
   const z = JSON.parse(localStorage.getItem(TRASA));
   if (z?.cele?.length && z.start) { Object.assign(plan, {start: z.start, zMapy: true, cele: z.cele, cel: z.cel, niepewne: z.niepewne}); przelicz(); }
 } catch {}
