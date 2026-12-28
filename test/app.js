@@ -82,7 +82,7 @@ async function zrobMape() {
   mapa.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
   // źródła mapy zwijają się po chwili do ikony „i”
   setTimeout(() => { const z = document.querySelector('.maplibregl-ctrl-attrib'); z?.classList.remove('maplibregl-compact-show'); z?.removeAttribute('open'); }, 7000);
-  mapa.on('load', () => dodajDrogi().catch(() => podpisz('Drogi się nie wczytały')).then(rysuj));
+  mapa.on('load', () => dodajDrogi().catch(() => podpisz('Drogi się nie wczytały')).then(() => { rysuj(); if (plan.dopasuj && plan.wynik?.czesci) pokazCala(); }));
   sluchajPalca(); pokazZnaczniki();
   mapa.on('dragstart', () => { sledz = false; $('wroc').setAttribute('aria-pressed', false); });
   mapa.on('rotatestart', e => { if (e.originalEvent) ustawTryb('reczny'); });
