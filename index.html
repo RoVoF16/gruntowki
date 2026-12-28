@@ -10,7 +10,7 @@
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=17">
+<link rel="stylesheet" href="styl.css?v=18">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
@@ -213,7 +213,13 @@
   <div class="dwa"><button id="zglNowe" type="button">Zgłoś na mapie</button><button id="zglWyslij" type="button">Wyślij ekipie</button></div>
   <p id="zglPusto">Nie masz jeszcze zgłoszeń. W trasie dotknij „Zgłoś”, a w domu „Zgłoś na mapie” i przytrzymaj palec w wybranym miejscu.</p>
   <div id="zglLista"></div>
-  <p class="drobne">Zgłoszenia są zapisane w tym telefonie. Ekipa zobaczy je dopiero, gdy wyślesz link. Tras nie prowadzę przez miejsca, których nie da się przejechać.</p>
+  <p class="drobne">Zgłoszenia i zdjęcia są zapisane w tym telefonie. Ekipa zobaczy zgłoszenia dopiero, gdy wyślesz link. Zdjęć w linku nie ma, każde możesz wysłać osobno. Tras nie prowadzę przez miejsca, których nie da się przejechać.</p>
+</dialog>
+
+<input id="zdjeciePlik" type="file" accept="image/*" hidden>
+<dialog id="zdjecieOkno" aria-label="Zdjęcie">
+  <img id="zdjecieDuze" alt="">
+  <div class="dwa"><button id="zdjecieWyslij" type="button">Wyślij</button><button id="zdjecieUsun" type="button">Usuń</button><button type="button" class="glowny" data-zamknij>Zamknij</button></div>
 </dialog>
 
 <dialog id="miejsceOkno" aria-labelledby="miejsceTytul">
@@ -226,13 +232,14 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=17"></script>
-<script src="radary.js?v=17"></script>
-<script src="jedz.js?v=17"></script>
-<script src="ustawienia.js?v=17"></script>
-<script src="plan.js?v=17"></script>
-<script src="szukaj.js?v=17"></script>
-<script src="auto.js?v=17"></script>
-<script src="zgloszenia.js?v=17"></script>
+<script src="app.js?v=18"></script>
+<script src="radary.js?v=18"></script>
+<script src="jedz.js?v=18"></script>
+<script src="ustawienia.js?v=18"></script>
+<script src="plan.js?v=18"></script>
+<script src="szukaj.js?v=18"></script>
+<script src="auto.js?v=18"></script>
+<script src="zdjecia.js?v=18"></script>
+<script src="zgloszenia.js?v=18"></script>
 </body>
 </html>

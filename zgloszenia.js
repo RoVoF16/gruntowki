@@ -66,6 +66,8 @@ function zatwierdzZ(samo) {
   podpisz(t ? 'Zapisane: ' + CO[t].n : 'Punkt zapisany, uzupełnisz później'); if (zGps && srednia > 1.5) mow(samo ? 'Punkt zapisany.' : 'Zapisane.');
   // droga nie do przejechania: od razu szukam objazdu
   if (blokuje(z)) { if (jazdaPo?.wTrasie && ostatni) { jazdaPo.tu = gdzieJa(); mow('Szukam objazdu.'); nowaStad(true); } else if (plan.cele.length && !jazdaPo?.wTrasie) przelicz(); }
+  // na postoju od razu pytam o zdjęcie; w czasie jazdy nie, można je dodać później z listy
+  if (!stare && t && t !== 'patrol' && srednia < 1.5) karta(`${CO[t].n}: zapisane. Dodać zdjęcie?`, zGps ? 'Zrób zdjęcie' : 'Z galerii', () => zrobZdjecie(z, zGps), 'Bez zdjęcia', null, 20);
 }
 function zglosTu() {
   if (!ostatni) { zglosPalcem(); return; }
@@ -116,19 +118,21 @@ function pokazListe() {
   const tu = gdzieJa();
   for (const z of [...zgloszenia].sort((a, b) => !!a.t - !!b.t || b.kiedy - a.kiedy)) {
     const w = document.createElement('div'), g = document.createElement('button'), b = document.createElement('b'), s = document.createElement('span'), d = document.createElement('i'), otw = otwarteZ === z.id;
-    g.type = 'button'; g.className = 'wynik'; g.setAttribute('aria-expanded', otw); b.textContent = nazwaZ(z); d.textContent = tu ? metryDo(metrow(z.p, tu)) : ''; s.textContent = [z.w && JAK[z.w][0], dawno(z.kiedy), z.uwaga].filter(Boolean).join(', ');
+    g.type = 'button'; g.className = 'wynik'; g.setAttribute('aria-expanded', otw); b.textContent = nazwaZ(z); d.textContent = tu ? metryDo(metrow(z.p, tu)) : ''; s.textContent = [z.w && JAK[z.w][0], dawno(z.kiedy), z.zdj && (z.zdj === 1 ? 'zdjęcie' : `zdjęcia: ${z.zdj}`), z.uwaga].filter(Boolean).join(', ');
     g.append(b, d, s); g.onclick = () => { otwarteZ = otw ? '' : z.id; pokazListe(); }; w.append(g);
     if (otw) {
       const u = document.createElement('input'); u.type = 'text'; u.maxLength = 120; u.placeholder = 'Dopisz notatkę'; u.setAttribute('aria-label', 'Notatka'); u.value = z.uwaga || ''; u.onchange = () => { z.uwaga = u.value.trim(); zapiszZgl(); };
       const a = document.createElement('div'); a.className = 'akcje';
       a.append(guzikZ(z.t ? 'Zmień rodzaj' : 'Uzupełnij', () => { $('zglDialog').close(); zgl = {p: z.p, stare: z, g: z.t || z.g === 'inne' ? null : z.g}; panelZ(); pokazNaMapieZ(z); }, z.t ? '' : 'glowny'),
         guzikZ('Pokaż na mapie', () => { $('zglDialog').close(); pokazNaMapieZ(z); }), guzikZ('Usuń', () => usunZ(z)));
-      w.append(u, a);
+      const f = document.createElement('div'); f.className = 'zdjecia'; pokazZdjecia(z, f);
+      if (z.t !== 'patrol' && (z.zdj || 0) < ILE_ZDJEC) a.prepend(guzikZ('Zrób zdjęcie', () => zrobZdjecie(z, true)), guzikZ('Z galerii', () => zrobZdjecie(z)));
+      w.append(u, f, a);
     }
     l.append(w);
   }
 }
-function usunZ(z) { const blok = blokuje(z); zgloszenia = zgloszenia.filter(x => x !== z); zapiszZgl(); podpisz('Usunięte'); if (blok && plan.cele.length && !jazdaPo?.wTrasie) przelicz(); }
+function usunZ(z) { const blok = blokuje(z); zgloszenia = zgloszenia.filter(x => x !== z); if (z.zdj) usunZdjecia(z.id); zapiszZgl(); podpisz('Usunięte'); if (blok && plan.cele.length && !jazdaPo?.wTrasie) przelicz(); }
 function pokazNaMapieZ(z) { if (!mapa) return; sledz = false; $('wroc').setAttribute('aria-pressed', false); mapa.easeTo({center: z.p, zoom: Math.max(15.5, mapa.getZoom()), offset: [0, -90], duration: 500}); }
 $('zglMenu').onclick = () => otworzListe(); $('zglNowe').onclick = zglosPalcem;
 
