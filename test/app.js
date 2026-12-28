@@ -74,8 +74,10 @@ async function dodajDrogi() {
       paint: {'line-color': ['match', ['get', 's'], 'wolno', KOLORY.wolno, 'niepewna', KOLORY.niepewna, KOLORY.zakaz], 'line-opacity': krycie(1), 'line-width': szer(0), 'line-dasharray': kreski}}, przed);
 }
 async function zrobMape() {
+  // adres z końcówką #przybliżenie/szerokość/długość otwiera mapę w tym miejscu
+  const h = location.hash.slice(1).split('/').map(Number), miejsce = h.length === 3 && h.every(Number.isFinite) ? h : null;
   try {
-    mapa = new maplibregl.Map({container: 'mapa', style: await styl(), center: [16.75, 50.93], zoom: 10.2, attributionControl: false});
+    mapa = new maplibregl.Map({container: 'mapa', style: await styl(), center: miejsce ? [miejsce[2], miejsce[1]] : [16.75, 50.93], zoom: miejsce ? miejsce[0] : 10.2, attributionControl: false});
   } catch (e) { mapa = null; $('brakmapy').hidden = false; return; }
   mapa.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
   mapa.on('load', () => dodajDrogi().catch(() => podpisz('Drogi się nie wczytały')));
