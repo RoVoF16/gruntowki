@@ -48,7 +48,7 @@ async function styl() {
       attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Rzeźba: Tilezen, EU-DEM, SRTM</a>'};
     const i = s.layers.findIndex(w => /^waterway_/.test(w.id));
     s.layers.splice(i < 0 ? 1 : i, 0, {id: 'cienie', type: 'hillshade', source: 'rzezba',
-      paint: {'hillshade-exaggeration': .6, 'hillshade-shadow-color': '#3d2b15', 'hillshade-highlight-color': '#fff1cf', 'hillshade-accent-color': '#6b5230'}});
+      paint: {'hillshade-exaggeration': .75, 'hillshade-shadow-color': '#3d2b15', 'hillshade-highlight-color': '#fff1cf', 'hillshade-accent-color': '#6b5230'}});
     return s;
   } catch {
     // bez zasięgu: samo tło, a na nim drogi zapisane w telefonie
@@ -80,6 +80,8 @@ async function zrobMape() {
     mapa = new maplibregl.Map({container: 'mapa', style: await styl(), center: miejsce ? [miejsce[2], miejsce[1]] : [16.75, 50.93], zoom: miejsce ? miejsce[0] : 10.2, attributionControl: false});
   } catch (e) { mapa = null; $('brakmapy').hidden = false; return; }
   mapa.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
+  // źródła mapy zwijają się po chwili do ikony „i”
+  setTimeout(() => { const z = document.querySelector('.maplibregl-ctrl-attrib'); z?.classList.remove('maplibregl-compact-show'); z?.removeAttribute('open'); }, 7000);
   mapa.on('load', () => dodajDrogi().catch(() => podpisz('Drogi się nie wczytały')));
   mapa.on('dragstart', () => { sledz = false; $('wroc').setAttribute('aria-pressed', false); });
   mapa.on('rotatestart', e => { if (e.originalEvent) ustawTryb('reczny'); });
