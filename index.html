@@ -10,7 +10,7 @@
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=5">
+<link rel="stylesheet" href="styl.css?v=6">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
@@ -42,8 +42,8 @@
     <button id="uchwyt" type="button" aria-label="Wysuń menu" aria-expanded="false" aria-controls="menu"><i></i></button>
     <button id="wlacz" class="glowny" type="button">Włącz GPS</button>
     <div id="kafle" hidden>
-      <div class="szybko"><b id="kmh">0</b><span>km/h</span></div>
-      <div><b id="wysokosc">–</b><span><svg id="klin" viewBox="0 0 24 16" aria-hidden="true" hidden><path d="M1 15H23V5Z" fill="#ffc247"/></svg><i id="nachylenie">n.p.m.</i></span></div>
+      <div class="szybko"><div><b id="kmh">0</b><em id="limit" role="img" hidden></em></div><span>km/h</span></div>
+      <div><b id="wysokosc">–</b><span>n.p.m.<svg id="klin" viewBox="0 0 24 16" aria-hidden="true" hidden><path d="M1 15H23V5Z" fill="#ffc247"/></svg><i id="nachylenie"></i></span></div>
       <div><b id="przejechane">0,0 km</b><span>przejechane</span></div>
     </div>
   </div>
@@ -56,7 +56,7 @@
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#fff6e2" stroke-width="9"/><path d="M1 7H43" stroke="#6b6862" stroke-width="6"/></svg><span><b>Szara:</b> asfalt</span></li>
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#1fa04e" stroke-width="6" stroke-dasharray="20 5"/></svg><span>długie kreski: żwir, krótkie: ziemia</span></li>
     </ul>
-    <p class="drobne">Znak przy drodze jest zawsze ważniejszy niż mapa. Kolory są na razie dla okolic Ślęży i Wrocławia.</p>
+    <p class="drobne">Znak przy drodze jest zawsze ważniejszy niż mapa. Kolory i ograniczenia prędkości są na razie dla okolic Ślęży i Wrocławia.</p>
     <div id="proba">
       <h2>Próba telefonu</h2>
       <div id="przed">
@@ -92,6 +92,6 @@
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=5"></script>
+<script src="app.js?v=6"></script>
 </body>
 </html>

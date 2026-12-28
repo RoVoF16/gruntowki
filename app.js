@@ -192,9 +192,51 @@ async function zmierzWysokosc(c) {
 }
 function pokazNachylenie(p) {
   const r = p == null ? null : Math.round(p), plasko = r != null && Math.abs(r) < 2;
-  $('nachylenie').textContent = r == null ? 'n.p.m.' : plasko ? 'płasko' : Math.abs(r) + '%';
+  $('nachylenie').textContent = r == null ? '' : plasko ? 'płasko' : Math.abs(r) + '%';
   $('klin').toggleAttribute('hidden', r == null || plasko); $('klin').style.transform = r < 0 ? 'scaleX(-1)' : '';
   $('nachylenie').setAttribute('aria-label', r == null || plasko ? $('nachylenie').textContent : `${r > 0 ? 'pod górę' : 'w dół'} ${Math.abs(r)} procent`);
+}
+
+/* ---------- ograniczenie prędkości ---------- */
+// predkosc.json: asfalty według ograniczenia z OpenStreetMap; 0 = nieznane, „>” = tylko w kierunku rysowania linii
+const OCZKO = .004;           // bok oczka siatki w stopniach, żeby nie przeglądać wszystkich dróg
+let siatka = null, limit = 0, nowyLimit = 0, zgodnych = 0;
+const oczko = (x, y) => Math.floor(x / OCZKO) + ':' + Math.floor(y / OCZKO);
+async function wczytajLimity() {
+  const klasy = await (await fetch('predkosc.json')).json(), s = new Map();
+  for (const [k, linie] of Object.entries(klasy)) for (const l of linie) {
+    const p = rozpakuj(l);
+    for (let i = 1; i < p.length; i++) {
+      const o = {a: p[i - 1], b: p[i], v: parseInt(k), wprost: k.endsWith('>')};
+      const x0 = Math.floor(Math.min(o.a[0], o.b[0]) / OCZKO), x1 = Math.floor(Math.max(o.a[0], o.b[0]) / OCZKO), y0 = Math.floor(Math.min(o.a[1], o.b[1]) / OCZKO), y1 = Math.floor(Math.max(o.a[1], o.b[1]) / OCZKO);
+      for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const n = x + ':' + y; if (s.has(n)) s.get(n).push(o); else s.set(n, [o]); }
+    }
+  }
+  siatka = s;
+}
+function znajdzLimit(c) {
+  const kx = 111320 * Math.cos(c.latitude * Math.PI / 180), ky = 111320, kier = kurs * Math.PI / 180, jx = Math.sin(kier), jy = Math.cos(kier);
+  const blisko = new Set();
+  for (const dx of [-3e-4, 3e-4]) for (const dy of [-2e-4, 2e-4]) for (const o of siatka.get(oczko(c.longitude + dx, c.latitude + dy)) || []) blisko.add(o);
+  let naj = null, ile = Infinity;
+  for (const o of blisko) {
+    const ax = (o.a[0] - c.longitude) * kx, ay = (o.a[1] - c.latitude) * ky, dx = (o.b[0] - o.a[0]) * kx, dy = (o.b[1] - o.a[1]) * ky, dl = Math.hypot(dx, dy) || 1;
+    const zgoda = (dx * jx + dy * jy) / dl;
+    // droga musi iść mniej więcej w stronę jazdy, inaczej łapałbym przecznice
+    if ((o.wprost ? zgoda : Math.abs(zgoda)) < .82) continue;
+    const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dl * dl))), d = Math.hypot(ax + t * dx, ay + t * dy);
+    if (d < ile) { ile = d; naj = o; }
+  }
+  return naj && ile <= Math.min(22, 10 + c.accuracy) ? naj.v : 0;
+}
+function pokazLimit(c, v) {
+  // na postoju kierunek jest niepewny, więc zostawiam ostatni znak
+  if (!siatka || kurs == null || v < 2.5) return;
+  const w = znajdzLimit(c);
+  zgodnych = w === nowyLimit ? zgodnych + 1 : 1; nowyLimit = w;
+  // znak zmieniam po 2 zgodnych odczytach, a chowam dopiero po 5, żeby nie migał
+  if (w === limit || zgodnych < (w ? 2 : 5)) return;
+  limit = w; $('limit').textContent = w || ''; $('limit').hidden = !w; $('limit').classList.toggle('trzy', w > 99); $('limit').setAttribute('aria-label', `Ograniczenie ${w} km/h`);
 }
 
 /* ---------- GPS ---------- */
@@ -221,7 +263,7 @@ function pozycja(p) {
   if (v == null && ostatni && teraz > ostatniCzas) v = odleglosc(ostatni.coords, c) / ((teraz - ostatniCzas) / 1000);
   v = v || 0;
   if (v > 1.5 && c.heading != null && !Number.isNaN(c.heading)) kurs = c.heading;
-  policzDroge(c);
+  policzDroge(c); pokazLimit(c, v);
   if (proba) zapiszPozycje(p, teraz);
   if (!ostatni || !$('wlacz').hidden) { $('wlacz').hidden = true; $('kafle').hidden = false; $('start').disabled = false; }
   ostatni = p; ostatniCzas = teraz;
@@ -324,7 +366,7 @@ document.querySelectorAll('#slychac button').forEach(b => b.onclick = () => {
 });
 function raport() {
   const w = wynik;
-  return ['Gruntówki, próba telefonu (wersja 5)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
+  return ['Gruntówki, próba telefonu (wersja 6)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
     `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}, w tym po zasłonięciu strony: ${w.przezUkrycie}`, `Odczyty: ${w.pozycji}`,
     `Średnia dokładność: ${w.pozycji ? Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'}`, `Strona zasłonięta: ${w.ukryta}`,
     `Ekran podtrzymany: ${w.ekran ? 'tak' : 'nie'}`, `Głos: słychać ${slychac}, komunikaty ${w.glos}, polski głos ${polski ? 'tak' : 'nie'}`,
@@ -354,6 +396,7 @@ try {
   if (z) { menu(true); $('przerwana').hidden = false; $('przerwana').textContent = `Poprzednia próba urwała się po ${z.min} min, bo strona została zamknięta. Napisz mi o tym w czacie.`; localStorage.removeItem(KLUCZ); }
 } catch {}
 $('przejechane').textContent = pl(metry / 1000, 1) + ' km';
+wczytajLimity().catch(() => {});
 if (window.maplibregl) zrobMape(); else $('brakmapy').hidden = false;
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
 // kto już raz pozwolił na położenie, nie musi nic naciskać

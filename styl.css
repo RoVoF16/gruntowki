@@ -35,12 +35,16 @@ button:disabled{opacity:.5}
 .menu #belka{height:var(--belka)}
 #uchwyt{display:flex;align-items:center;justify-content:center;width:100%;min-height:28px;height:28px;padding:0;background:none}
 #uchwyt i{width:54px;height:5px;border-radius:3px;background:#a3947d}
-#kafle{display:grid;grid-template-columns:1.1fr 1fr 1fr;gap:12px;align-items:end;font-variant-numeric:tabular-nums}
-#kafle>div{display:flex;flex-direction:column;gap:5px;white-space:nowrap}
+#kafle{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px;align-items:end;font-variant-numeric:tabular-nums}
+#kafle>div{display:flex;flex-direction:column;gap:5px;min-width:max-content;white-space:nowrap}
 #kafle b{font:700 33px/.9 var(--cyfry)}
 #kafle .szybko b{font-size:66px;line-height:.82}
 #kafle span{display:flex;align-items:center;gap:6px;font-size:16px;line-height:1.2;font-weight:600;color:var(--pyl)}
 #kafle i{font-style:normal}
+#kafle>div>div{display:flex;align-items:baseline;gap:4px}
+#kafle>div>div>*{flex:none}
+#limit{align-self:flex-start;display:grid;place-items:center;flex:none;width:40px;height:40px;margin:-2px 0 0 2px;border:5px solid #c8201a;border-radius:50%;background:#fff;color:#111;font:700 21px/1 var(--cyfry);letter-spacing:-.02em}
+#limit.trzy{font-size:18px;letter-spacing:-.05em}
 #klin{width:24px;height:16px}
 #menu{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 0 calc(20px + var(--dolem))}
 h2{margin:0 0 10px;font-size:21px;line-height:1.2}
@@ -75,7 +79,6 @@ textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-
   #uchwyt{min-height:22px;height:22px}
   #narzedzia{display:grid;grid-template-columns:repeat(2,60px)}
   #podpis{right:144px;bottom:10px}
-  #kafle{grid-template-columns:repeat(3,auto);justify-content:space-between}
   #kafle>div{flex-direction:row;align-items:baseline;gap:9px}
   #kafle .szybko b{font-size:54px}
   #wlacz{min-height:52px}
