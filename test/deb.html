@@ -162,5 +162,5 @@
 setInterval(()=>{_k++;try{mapa&&!mapa._x&&(mapa._x=1,mapa.on('error',e=>_z.push('M:'+(e.error&&e.error.message||e).toString().slice(0,120))));
 if(_k==8&&jazdaPo){const g=naTrasie(0,0,0,0);window._m=jazdaPo.skrety[+(new URLSearchParams(location.search).get('s')||2)].m-120;otworzPlan(false);ustawTryb('jazda')}
 if(_k>=8&&jazdaPo&&window._m){const l=kawalek(jazdaPo,_m,_m+15),a=l[0],b=l[l.length-1];_m+=_k<14?8:0;pozycja({coords:{longitude:a[0],latitude:a[1],accuracy:5,speed:8,heading:(Math.atan2((b[0]-a[0])*JX,(b[1]-a[1])*JY)*180/Math.PI+360)%360}})}}catch(e){_z.push('X:'+e.message)}
-document.title='t'+_k+' '+$('skretM').textContent+' '+$('skretOpis').textContent+' limit '+limit+' wys '+$('wysokosc').textContent+' warstwy '+(mapa?['skret-linia','radary','trasa-wstega'].map(x=>!!mapa.getLayer(x)):'')+' || '+[...new Set(_z)].join(' ; ')},1000)</script></body>
+document.title='t'+_k+' '+$('skretM').textContent+' '+$('skretOpis').textContent+' zoom '+(mapa?mapa.getZoom().toFixed(1)+' obrot '+mapa.getBearing().toFixed(0):'')+' sledz '+sledz+' limit '+limit+' wys '+$('wysokosc').textContent+' warstwy '+(mapa?['skret-linia','radary','trasa-wstega'].map(x=>!!mapa.getLayer(x)):'')+' || '+[...new Set(_z)].join(' ; ')},1000)</script></body>
 </html>
