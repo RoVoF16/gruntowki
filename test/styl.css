@@ -67,7 +67,7 @@ fieldset button[aria-pressed=true]{background:var(--kreda);color:var(--ziemia)}
 textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-radius:10px;border:0;padding:10px}
 /* podpis źródeł mapy nad belką */
 .maplibregl-ctrl-bottom-left{bottom:calc(var(--belka) + var(--dolem))!important;left:env(safe-area-inset-left)!important}
-.maplibregl-ctrl-attrib{max-width:calc(100vw - 96px);font-size:12px}
+.maplibregl-ctrl-attrib{max-width:calc(100vw - 108px);font-size:12px;line-height:1.35;color:#2b2118}
 @media (max-width:380px){#kafle b{font-size:28px}#kafle .szybko b{font-size:60px}}
 @media (min-width:600px){#menu>*{max-width:560px}}
 @media (orientation:landscape) and (max-height:560px){
