@@ -1,8 +1,8 @@
 // Trzyma w telefonie pliki strony, żeby otworzyła się bez zasięgu.
 // Przy każdej zmianie podnieś numer tutaj i w index.html (?v=). Przy nowych danych zmień folder d1 na d2, tutaj, w app.js i trasa.js.
-const PAMIEC = 'gruntowki-11', DANE = 'gruntowki-d1';
-const PLIKI = ['./', 'styl.css?v=11', 'app.js?v=11', 'radary.js?v=11', 'jedz.js?v=11', 'ustawienia.js?v=11', 'plan.js?v=11', 'trasa.js?v=11', 'radary.json', 'ikona.svg', 'manifest.webmanifest'];
-const DROGI = ['d1/spis.json', 'd1/wolno.json', 'd1/siec.bin'];
+const PAMIEC = 'gruntowki-12', DANE = 'gruntowki-d1';
+const PLIKI = ['./', 'styl.css?v=12', 'app.js?v=12', 'radary.js?v=12', 'jedz.js?v=12', 'ustawienia.js?v=12', 'plan.js?v=12', 'szukaj.js?v=12', 'trasa.js?v=12', 'radary.json', 'ikona.svg', 'manifest.webmanifest'];
+const DROGI = ['d1/spis.json', 'd1/wolno.json', 'd1/siec.bin', 'd1/miejsca.json', 'd1/adresy.json'];
 const swieze = p => new Request(p, {cache: 'reload'});
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(PAMIEC).then(c => c.addAll(PLIKI.map(swieze))).then(() => self.skipWaiting()));

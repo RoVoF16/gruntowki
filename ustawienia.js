@@ -82,7 +82,7 @@ function zlapMiejsce(p) {
 }
 function jedzDo(m) {
   if (plan.cele.length > 1 && !confirm(`Zastąpić obecną trasę dojazdem do: ${m.n}?`)) return;
-  Object.assign(plan, {start: null, zMapy: false, cele: [m.p], powrot: ''}); otworzPlan(true); przelicz(true);
+  Object.assign(plan, {start: null, zMapy: false, cele: [[m.p[0], m.p[1], m.n]], powrot: ''}); otworzPlan(true); przelicz(true);
 }
 
 /* ---------- strefa prywatności ---------- */

@@ -1,7 +1,7 @@
 'use strict';
 // Układanie trasy: punkty przez przytrzymanie palcem, suwak proporcji gruntówek i asfaltu.
 const TRASA = 'gruntowki-trasa';
-const plan = {otwarty: false, zMapy: false, start: null, cele: [], cel: 70, niepewne: true, powrot: '', wynik: null, nr: 0};
+const plan = {otwarty: false, zMapy: false, start: null, cele: [], cel: 70, niepewne: true, powrot: '', wynik: null, nr: 0, wybrany: -1, nowy: null};
 let liczydlo = null, znaczniki = [], warstwyTrasy = false;
 const gdzieJa = () => ostatni ? [ostatni.coords.longitude, ostatni.coords.latitude] : null;
 const poczatek = () => plan.start || (plan.zMapy ? null : gdzieJa());
@@ -14,7 +14,7 @@ function zapisz() {
   } catch {}
 }
 function otworzPlan(tak) {
-  plan.otwarty = tak; document.body.classList.toggle('planuje', tak);
+  plan.wybrany = -1; plan.otwarty = tak; document.body.classList.toggle('planuje', tak);
   $('plan').hidden = !tak; $('kafle').hidden = tak || !ostatni; $('wlacz').hidden = tak || !!ostatni;
   // po dojechaniu do mety ta sama trasa jest znowu gotowa do jazdy
   if (tak && dojechane) { nowaTrasa(plan.wynik); rysuj(); }
@@ -25,9 +25,16 @@ function otworzPlan(tak) {
 function dodajPunkt(p) {
   if (zlapMiejsce(p)) return;
   if (!poczatek()) { plan.start = p; plan.zMapy = true; } else plan.cele.push(p);
-  navigator.vibrate?.(30);
+  navigator.vibrate?.(30); plan.nowy = p;
   if (!plan.otwarty) otworzPlan(true);
-  przelicz(plan.cele.length === 1);
+  przelicz(plan.cele.length === 1); odslon(p);
+  podpisz(plan.cele.includes(p) ? `Punkt ${plan.cele.length} zaznaczony` : 'Start zaznaczony');
+}
+// panel wysuwa się na pół ekranu, więc przesuwam mapę, żeby nowy punkt nie schował się pod nim
+function odslon(p) {
+  if (!mapa) return;
+  const q = mapa.project(p), dol = $('dol').offsetHeight, H = innerHeight;
+  if (q.y < 150 || q.y > H - dol - 24 || q.x < 40 || q.x > innerWidth - 100) mapa.easeTo({center: p, offset: [-20, Math.round((100 + H - dol) / 2 + 24 - H / 2)], duration: 450});
 }
 function przelicz(dopasuj = false) {
   zapisz(); odswiez();
@@ -35,12 +42,12 @@ function przelicz(dopasuj = false) {
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=11');
+    liczydlo = new Worker('trasa.js?v=12');
     liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) pobierzWzdluz(data.czesci); if (plan.dopasuj && data.czesci && mapa) pokazCala(); };
     liczydlo.onerror = () => { plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }
   plan.dopasuj = dopasuj;
-  plan.uzyte = [...plan.cele]; plan.skad = s;
+  plan.uzyte = [...plan.cele]; plan.skad = plan.od = s;
   liczydlo.postMessage({nr, punkty: [s, ...plan.cele], cel: plan.cel, niepewne: plan.niepewne, powrot: plan.powrot});
 }
 // zjechałem z trasy: liczę z bieżącego miejsca przez punkty, których jeszcze nie minąłem
@@ -49,7 +56,7 @@ function trasaStad(tu, minalem) {
   const zostaly = plan.uzyte.filter((_, i) => m[i] > minalem + 30);
   if (!zostaly.length && plan.powrot) zostaly.push(plan.skad); else if (!zostaly.length) zostaly.push(plan.uzyte[plan.uzyte.length - 1]);
   const wraca = plan.powrot && zostaly[zostaly.length - 1] !== plan.skad;
-  plan.uzyte = zostaly; plan.dopasuj = false;
+  plan.uzyte = zostaly; plan.od = tu; plan.dopasuj = false;
   liczydlo.postMessage({nr: ++plan.nr, punkty: [tu, ...zostaly], cel: plan.cel, niepewne: plan.niepewne, powrot: wraca ? plan.powrot : '', koniec: plan.skad});
 }
 function opisTrasy() {
@@ -62,10 +69,14 @@ function opisTrasy() {
   if (w.blad) return ['Nie ma przejazdu', plan.niepewne ? 'Przesuń ostatni punkt trochę dalej' : 'Włącz niepewne drogi albo przesuń punkt'];
   const u = Math.round(w.udzial);
   const uwaga = Math.abs(plan.cel - w.udzial) <= 8 ? '' : w.najw < plan.cel ? '. Więcej się tu nie da' : w.najm > plan.cel ? '. Mniej się tu nie da' : `. Bliżej ${plan.cel}% nie ma przejazdu`;
+  const d = w.odsun ? w.odsun.findIndex(x => x > 150) : -1, daleko = d < 0 ? '' : `. ${nazwa(d)}: ${metryDo(w.odsun[d])} od drogi`;
   const nazad = plan.powrot === 'asfalt' ? `, z tego powrót ${pl(w.nazad / 1000, 1)} km` : '';
-  return [`${pl(w.metry / 1000, 1)} km, ok. ${godz(w.sekundy)}`, `${u}% gruntówek` + (nazad ? ' w tamtą stronę' : '') + (w.niepewna > 50 ? `, w tym ${pl(w.niepewna / 1000, 1)} km niepewnych` : '') + nazad + uwaga];
+  return [`${pl(w.metry / 1000, 1)} km, ok. ${godz(w.sekundy)}`, `${u}% gruntówek` + (nazad ? ' w tamtą stronę' : '') + (w.niepewna > 50 ? `, w tym ${pl(w.niepewna / 1000, 1)} km niepewnych` : '') + nazad + uwaga + daleko];
 }
-const nazwa = i => i === 0 ? 'Start' : i > plan.cele.length ? 'Powrót' : i === plan.cele.length && plan.powrot !== 'petla' ? 'Meta' : 'Punkt ' + i;
+const meta = i => i > 0 && i === plan.cele.length && plan.powrot !== 'petla';
+const nazwa = i => i === 0 ? 'Start' : i > plan.cele.length ? 'Powrót' : `Punkt ${i}${meta(i) ? ' (meta)' : ''}`;
+const krotko = t => t.length > 20 ? t.slice(0, 19) + '…' : t;
+const jest = m => [plan.start, ...plan.cele].some(c => c && c[0] === m.p[0] && c[1] === m.p[1]);
 function odswiez() {
   const [a, b] = opisTrasy(), w = plan.wynik, ok = w?.czesci && !plan.liczy;
   $('planTytul').textContent = a; $('planOpis').textContent = b;
@@ -77,33 +88,49 @@ function odswiez() {
   const guzik = (t, opis, f) => { const g = document.createElement('button'); g.type = 'button'; g.textContent = t; g.setAttribute('aria-label', opis); g.onclick = f; l.append(g); };
   guzik(plan.start || plan.zMapy ? 'Start: z mapy' : 'Start: tu, gdzie jestem', plan.zMapy ? 'Start z mapy. Zmień na moją lokalizację' : 'Start z mojej lokalizacji. Zmień na punkt z mapy',
     () => { plan.zMapy = !(plan.zMapy || plan.start); plan.start = null; przelicz(); });
-  plan.cele.forEach((_, i) => guzik(nazwa(i + 1) + ' ✕', 'Usuń: ' + nazwa(i + 1), () => { plan.cele.splice(i, 1); przelicz(); }));
-  for (const m of miejsca) if (m.p && !plan.cele.includes(m.p) && plan.start !== m.p) guzik('+ ' + m.n, 'Dodaj do trasy: ' + m.n, () => dodajPunkt(m.p));
+  // dotknięty punkt można przesunąć w kolejności albo usunąć
+  const w1 = plan.wybrany; if (w1 >= plan.cele.length) plan.wybrany = -1;
+  if (plan.wybrany >= 0) {
+    l.replaceChildren(); l.scrollLeft = 0; const zmien = o => { const [c] = plan.cele.splice(w1, 1); plan.cele.splice(w1 + o, 0, c); plan.wybrany = w1 + o; przelicz(); };
+    guzik('‹', 'Wróć do listy punktów', () => { plan.wybrany = -1; odswiez(); });
+    const n = document.createElement('b'); n.textContent = `Punkt ${w1 + 1}`; l.append(n);
+    guzik('Usuń', 'Usuń: ' + nazwa(w1 + 1), () => { plan.cele.splice(w1, 1); plan.wybrany = -1; przelicz(); });
+    if (w1 > 0) guzik('Wcześniej', 'Przesuń wcześniej w kolejności', () => zmien(-1));
+    if (w1 < plan.cele.length - 1) guzik('Później', 'Przesuń później w kolejności', () => zmien(1));
+  } else {
+    plan.cele.forEach((c, i) => guzik(`${i + 1}. ${c[2] ? krotko(c[2]) : meta(i + 1) ? 'Meta' : 'Punkt'}`, `${nazwa(i + 1)}${c[2] ? ', ' + c[2] : ''}. Zmień kolejność albo usuń`, () => { plan.wybrany = i; odswiez(); odslon(c); }));
+    for (const m of miejsca) if (m.p && !jest(m)) guzik('+ ' + m.n, 'Dodaj do trasy: ' + m.n, () => dodajPunkt([...m.p, m.n]));
+  }
+  if (plan.nowy) l.scrollLeft = 1e4;
   $('planGotowe').textContent = ok ? 'Jedź' : 'Gotowe';
   $('trasaMenu').textContent = plan.cele.length ? 'Popraw trasę' : 'Nowa trasa'; $('trasaUsun').hidden = $('trasaWyslij').hidden = !plan.cele.length;
   pokazZnaczniki();
 }
+// pinezka: jej ostry koniec stoi dokładnie w zaznaczonym miejscu
+const pinezka = (t, tlo, napis, flaga) => `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 58S5 36 5 22a19 19 0 0 1 38 0c0 14-19 36-19 36Z" fill="${tlo}" stroke="#fff6e2" stroke-width="3"/>${t === '' ? `<circle cx="24" cy="22" r="7" fill="${napis}"/>` : `<text x="24" y="30" text-anchor="middle" fill="${napis}">${t}</text>`}${flaga ? '<path d="M35 20V2h12l-4 4 4 4H35" fill="#ff5a1f" stroke="#1b1611" stroke-width="2" stroke-linejoin="round"/>' : ''}</svg>`;
 function pokazZnaczniki() {
   for (const z of znaczniki) z.remove(); znaczniki = [];
   if (!mapa) return;
   const p = [plan.start, ...plan.cele];
   p.forEach((c, i) => {
     if (!c) return;
-    const meta = i > 0 && i === p.length - 1 && plan.powrot !== 'petla';
-    const el = document.createElement('div'); el.className = 'punkt' + (i === 0 ? ' start' : meta ? ' meta' : ''); el.setAttribute('aria-label', nazwa(i));
-    el.innerHTML = i === 0 ? '<b>S</b>' : meta ? '<svg viewBox="0 0 34 40"><path d="M6 38V4" stroke="#1b1611" stroke-width="5" stroke-linecap="round"/><path d="M7 4h24l-6 8 6 8H7Z" fill="#ff5a1f" stroke="#1b1611" stroke-width="2.500" stroke-linejoin="round"/></svg>' : `<b>${i}</b>`;
-    const z = new maplibregl.Marker({element: el, draggable: plan.otwarty, anchor: meta ? 'bottom-left' : 'center', offset: meta ? [-8, 2] : [0, 0]}).setLngLat(c).addTo(mapa);
+    const el = document.createElement('div'), m = meta(i); el.className = 'punkt' + (i === 0 ? ' start' : m ? ' meta' : '') + (c === plan.nowy ? ' nowy' : '') + (i - 1 === plan.wybrany ? ' wybrany' : ''); el.setAttribute('aria-label', nazwa(i));
+    el.innerHTML = i === 0 ? pinezka('S', '#ff5a1f', '#1b1611') : pinezka(i, m ? '#ffc247' : '#1b1611', m ? '#1b1611' : '#fff', m);
+    const z = new maplibregl.Marker({element: el, draggable: plan.otwarty, anchor: 'bottom'}).setLngLat(c).addTo(mapa);
     z.on('dragend', () => { const g = z.getLngLat(), n = [g.lng, g.lat]; if (i === 0) plan.start = n; else plan.cele[i - 1] = n; przelicz(); });
     znaczniki.push(z);
   });
+  plan.nowy = null;
 }
 function rysuj() {
   if (!mapa || !mapa.getSource?.('drogi')) return;     // mapa jeszcze się wczytuje; app.js woła rysuj(), gdy skończy
   const {reszta, minione: za} = doNarysowania(), kolekcja = features => ({type: 'FeatureCollection', features}), linia = (r, p) => ({type: 'Feature', properties: {r}, geometry: {type: 'LineString', coordinates: p}});
   const dane = kolekcja(reszta.map(k => linia(k.r, k.p))), stare = kolekcja(za.map(p => linia('za', p)));
-  if (warstwyTrasy) { mapa.getSource('trasa').setData(dane); mapa.getSource('minione').setData(stare); return; }
+  // gdy punkt nie leży przy drodze, kropkowana linia pokazuje, skąd trasa naprawdę rusza
+  const w0 = plan.wynik, pk = w0?.czesci && plan.uzyte ? [plan.od, ...plan.uzyte] : [], doDrogi = kolekcja(pk.flatMap((p, i) => w0.odsun[i] > 25 ? [linia('do', [p.slice(0, 2), w0.miejsca[i]])] : []));
+  if (warstwyTrasy) { mapa.getSource('trasa').setData(dane); mapa.getSource('minione').setData(stare); mapa.getSource('doDrogi').setData(doDrogi); return; }
   warstwyTrasy = true;
-  mapa.addSource('minione', {type: 'geojson', data: stare}); mapa.addSource('trasa', {type: 'geojson', data: dane});
+  mapa.addSource('minione', {type: 'geojson', data: stare}); mapa.addSource('trasa', {type: 'geojson', data: dane}); mapa.addSource('doDrogi', {type: 'geojson', data: doDrogi});
   const przed = mapa.getStyle().layers.find(w => w.type === 'symbol')?.id, w = (a, b) => ['interpolate', ['linear'], ['zoom'], 9, a, 15, b], uklad = {'line-join': 'round', 'line-cap': 'round'};
   const warstwa = (id, source, paint, reszta = {}) => mapa.addLayer({id, type: 'line', source, layout: uklad, paint, ...reszta}, przed);
   // przejechany kawałek leży pod spodem, więc droga powrotna tą samą drogą zostaje widoczna
@@ -114,6 +141,7 @@ function rysuj() {
   warstwa('trasa-niepewna', 'trasa', {'line-color': '#ffc247', 'line-width': w(1.6, 4), 'line-dasharray': [2, 2]}, {filter: ['==', ['get', 'r'], 'niepewna'], layout: {'line-join': 'round'}});
   warstwa('trasa-asfalt', 'trasa', {'line-color': '#6b6862', 'line-width': w(2, 5)}, {filter: ['==', ['get', 'r'], 'asfalt'], layout: {}});
   warstwa('trasa-grunt', 'trasa', {'line-color': ['match', ['get', 'r'], 'wolno', KOLORY.wolno, KOLORY.niepewna], 'line-width': w(3, 6.5), 'line-dasharray': [1.8, .6]}, {filter: ['!=', ['get', 'r'], 'asfalt'], layout: {}});
+  warstwa('doDrogi', 'doDrogi', {'line-color': '#1b1611', 'line-width': 4, 'line-dasharray': [.1, 2]});
   kolorujTrase();
 }
 const KOLOR_TRASY = {niebieska: '#1257e6', fioletowa: '#7a2bd6', czarna: '#1b1611'};
@@ -142,9 +170,9 @@ $('trasaUsun').onclick = () => { plan.cele = []; plan.start = null; plan.zMapy =
 // przytrzymanie palca na mapie stawia punkt; ruch, drugi palec albo dotknięcie znacznika to nie to
 function sluchajPalca() {
   const m = mapa.getCanvasContainer(); let tik = 0, x = 0, y = 0;
-  const stop = () => { clearTimeout(tik); tik = 0; };
+  const krag = $('krag'), stop = () => { clearTimeout(tik); tik = 0; krag.hidden = true; };
   const punkt = (cx, cy) => { const r = m.getBoundingClientRect(), g = mapa.unproject([cx - r.left, cy - r.top]); dodajPunkt([g.lng, g.lat]); };
-  m.addEventListener('touchstart', e => { stop(); if (e.touches.length > 1 || e.target.closest('.punkt')) return; x = e.touches[0].clientX; y = e.touches[0].clientY; tik = setTimeout(() => { tik = 0; punkt(x, y); }, 550); }, {passive: true});
+  m.addEventListener('touchstart', e => { stop(); if (e.touches.length > 1 || e.target.closest('.punkt')) return; x = e.touches[0].clientX; y = e.touches[0].clientY; tik = setTimeout(() => { stop(); punkt(x, y); }, 550); krag.style.left = x + 'px'; krag.style.top = y + 'px'; krag.hidden = false; }, {passive: true});
   m.addEventListener('touchmove', e => { if (Math.hypot(e.touches[0].clientX - x, e.touches[0].clientY - y) > 12) stop(); }, {passive: true});
   for (const n of ['touchend', 'touchcancel']) m.addEventListener(n, stop, {passive: true});
   // myszką: prawy przycisk
@@ -154,7 +182,7 @@ function sluchajPalca() {
 new ResizeObserver(() => document.documentElement.style.setProperty('--nad', $('belka').offsetHeight + 'px')).observe($('belka'));
 
 // trasa w linku: #t=długość,szerokość;…&g=procent gruntówek&n=czy niepewne; nic nie idzie na serwer
-const link = () => { const t = bezDomu([poczatek(), ...plan.cele]); return t && `${location.origin}${location.pathname}#t=${t.map(p => p.map(x => x.toFixed(5)).join(',')).join(';')}&g=${plan.cel}&n=${+plan.niepewne}${plan.powrot ? '&p=' + plan.powrot : ''}`; };
+const link = () => { const t = bezDomu([poczatek(), ...plan.cele]); return t && `${location.origin}${location.pathname}#t=${t.map(p => p.slice(0, 2).map(x => x.toFixed(5)).join(',')).join(';')}&g=${plan.cel}&n=${+plan.niepewne}${plan.powrot ? '&p=' + plan.powrot : ''}`; };
 $('trasaWyslij').onclick = async () => {
   if (!poczatek()) { podpisz('Najpierw ustaw start'); return; }
   const u = link(); if (!u) { podpisz('Cała trasa jest blisko domu, więc jej nie wysyłam'); return; }

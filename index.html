@@ -10,10 +10,11 @@
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=11">
+<link rel="stylesheet" href="styl.css?v=12">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
+<div id="krag" hidden></div>
 <p id="brakmapy" hidden>Brak zasięgu, więc nie ma podkładu mapy. GPS i drogi działają.</p>
 
 <div id="gps">
@@ -24,6 +25,7 @@
   <p id="stanopis" role="status" hidden></p>
 </div>
 <button id="cisza" type="button" aria-pressed="false" aria-label="Wycisz głos nawigacji"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18h8l12-10v32L14 30H6Z" fill="currentColor"/><path class="fale" d="M33 17a10 10 0 0 1 0 14M38.500 11a18 18 0 0 1 0 26"/><path class="iks" d="m34 19 10 10M44 19 34 29"/></svg></button>
+<button id="lupa" type="button" aria-label="Szukaj miejsca albo adresu"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="21" cy="21" r="13"/><path d="m31 31 11 11"/></svg></button>
 <div id="gorap">
 <div id="skret" hidden>
   <div id="skretRys"></div>
@@ -65,7 +67,7 @@
     <div id="plan" hidden>
       <div class="glowa"><div><h2 id="planTytul"></h2><p id="planOpis" role="status"></p></div><button id="planGotowe" type="button">Gotowe</button></div>
       <div id="udzial" aria-hidden="true" hidden><i></i><i></i><i></i></div>
-      <div id="punkty"></div>
+      <div id="rzad"><button id="szukajPlan" type="button" aria-label="Szukaj miejsca albo adresu"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="21" cy="21" r="13"/><path d="m31 31 11 11"/></svg></button><div id="punkty"></div></div>
       <div id="powrot" role="group" aria-label="Rodzaj trasy"><button type="button" value="">W jedną stronę</button><button type="button" value="petla">Pętla</button><button type="button" value="asfalt">Powrót asfaltem</button></div>
       <label for="proporcja"><span>Asfalt</span><output id="proporcjaIle">70%</output><span>Gruntówki</span></label>
       <input id="proporcja" type="range" min="0" max="100" step="5" value="70" aria-label="Ile procent gruntówek">
@@ -75,9 +77,10 @@
   <div id="menu" hidden>
     <h2>Trasa</h2>
     <div class="dwa trasy"><button id="trasaMenu" class="glowny" type="button">Nowa trasa</button><button id="trasaWyslij" type="button" hidden>Wyślij ekipie</button><button id="trasaUsun" type="button" hidden>Usuń trasę</button></div>
+    <button id="szukajMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="21" cy="21" r="13"/><path d="m31 31 11 11"/></svg>Szukaj miejsca albo adresu</button>
     <h2>Moje miejsca</h2>
     <div id="miejsca" class="dwa"></div>
-    <button id="ustawieniaMenu" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 14h20M38 14h4M6 34h4M22 34h20"/><circle cx="32" cy="14" r="6"/><circle cx="16" cy="34" r="6"/></svg>Ustawienia</button>
+    <button id="ustawieniaMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 14h20M38 14h4M6 34h4M22 34h20"/><circle cx="32" cy="14" r="6"/><circle cx="16" cy="34" r="6"/></svg>Ustawienia</button>
     <h2>Kolory dróg</h2>
     <ul class="legenda">
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#1fa04e" stroke-width="6" stroke-dasharray="7.200 4.800"/></svg><span><b>Zielona:</b> gminna gruntowa, można jechać</span></li>
@@ -121,6 +124,7 @@
   </div>
 </section>
 
+<div id="podglad" role="status" hidden><b id="podgladNazwa"></b><button id="podgladJedz" type="button">Jedź tu</button><button id="podgladZamknij" type="button">Zamknij</button></div>
 <div id="wskaz" role="status" hidden><p id="wskazTekst"></p><button id="wskazAnuluj" type="button">Anuluj</button></div>
 
 <dialog id="ustawienia" aria-labelledby="ustawieniaTytul">
@@ -160,6 +164,14 @@
   </div></details>
 </dialog>
 
+<dialog id="szukaj" aria-label="Szukaj miejsca albo adresu">
+  <div class="naglowek"><form id="szukajFormularz" role="search"><input id="szukajPole" type="search" enterkeyhint="search" autocomplete="off" placeholder="Adres, miejsce, stacja…" aria-label="Czego szukasz"></form><button type="button" data-zamknij>Zamknij</button></div>
+  <div id="szukajSkroty" role="group" aria-label="Rodzaje miejsc w pobliżu"></div>
+  <p id="szukajInfo" role="status"></p>
+  <div id="szukajWyniki"></div>
+  <p class="drobne">Miejsca i adresy z OpenStreetMap, stan z 28.12.2026. Mogą być niepełne. Wyszukiwanie działa w telefonie i niczego nie wysyła.</p>
+</dialog>
+
 <dialog id="miejsceOkno" aria-labelledby="miejsceTytul">
   <h2 id="miejsceTytul"></h2>
   <label id="miejsceNazwaPole">Nazwa<input id="miejsceNazwa" type="text" maxlength="24" autocomplete="off"></label>
@@ -170,10 +182,11 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=11"></script>
-<script src="radary.js?v=11"></script>
-<script src="jedz.js?v=11"></script>
-<script src="ustawienia.js?v=11"></script>
-<script src="plan.js?v=11"></script>
+<script src="app.js?v=12"></script>
+<script src="radary.js?v=12"></script>
+<script src="jedz.js?v=12"></script>
+<script src="ustawienia.js?v=12"></script>
+<script src="plan.js?v=12"></script>
+<script src="szukaj.js?v=12"></script>
 </body>
 </html>

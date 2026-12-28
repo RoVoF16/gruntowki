@@ -4,7 +4,7 @@
 html,body{height:100%}
 body{margin:0;background:#d9c69c;color:var(--kreda);font:500 17px/1.4 Barlow,system-ui,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
 #mapa{position:fixed;inset:0}
-#brakmapy{position:fixed;top:calc(166px + env(safe-area-inset-top));left:12px;right:84px;margin:0;padding:9px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
+#brakmapy{position:fixed;top:calc(232px + env(safe-area-inset-top));left:12px;right:84px;margin:0;padding:9px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
 button{font:inherit;font-weight:600;min-height:52px;padding:0 18px;border:0;border-radius:14px;background:var(--ziemia2);color:var(--kreda);touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--uwaga);outline-offset:2px}
 button:disabled{opacity:.5}
@@ -22,6 +22,8 @@ button:disabled{opacity:.5}
 #stanopis{margin:0;max-width:240px;padding:10px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
 #cisza{position:fixed;top:calc(100px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:grid;place-items:center;width:62px;height:56px;padding:0;background:var(--ziemia)}
 #cisza svg{width:32px;height:32px}
+#lupa{position:fixed;top:calc(166px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:grid;place-items:center;width:62px;height:56px;padding:0;background:var(--ziemia)}
+#lupa svg{width:28px;height:28px}
 #cisza .iks,#cisza[aria-pressed=true] .fale{display:none}
 #cisza[aria-pressed=true]{color:var(--uwaga)}
 #cisza[aria-pressed=true] .iks{display:inline}
@@ -86,8 +88,12 @@ body:not(.menu) #gorap{z-index:1}
 #udzial i{flex:1 1 0;border-radius:3px;background:#1fa04e}
 #udzial i:nth-child(2){background:#f2a900}
 #udzial i:nth-child(3){background:#8f8b83}
-#punkty{display:flex;gap:8px;overflow-x:auto;margin:12px -16px 0;padding:0 16px;touch-action:pan-x;scrollbar-width:none}
-#punkty button{flex:none;min-height:44px;padding:0 14px;font-size:16px}
+#rzad{display:flex;gap:8px;margin:12px -16px 0 0}
+#szukajPlan{flex:none;display:grid;place-items:center;width:52px;min-height:44px;padding:0;color:var(--uwaga)}
+#szukajPlan svg{width:24px;height:24px}
+#punkty{flex:1;display:flex;align-items:center;gap:8px;overflow-x:auto;padding:0 16px 0 0;touch-action:pan-x;scrollbar-width:none}
+#punkty button{flex:none;min-height:44px;padding:0 14px;font-size:16px;white-space:nowrap}
+#punkty b{flex:none;color:var(--uwaga);white-space:nowrap}
 #plan label{display:flex;justify-content:space-between;margin-top:12px;font-weight:600}
 #plan output{color:var(--uwaga);font-weight:700}
 #proporcja{display:block;width:100%;height:36px;margin:0 0 8px;accent-color:var(--uwaga)}
@@ -101,20 +107,25 @@ body:not(.menu) #gorap{z-index:1}
 #planCofnij{padding:0 10px}
 .trasy{margin-bottom:24px}
 .trasy .glowny{grid-column:1/-1}
-.punkt{display:grid;place-items:center;width:44px;height:44px;cursor:grab;touch-action:none}
-.punkt b{display:grid;place-items:center;width:32px;height:32px;border:3px solid #fff6e2;border-radius:50%;background:var(--ziemia);color:#fff;font:700 18px/1 var(--cyfry)}
-.punkt.start b{background:#ff5a1f;color:#1b1611}
-.punkt.meta svg{width:34px;height:40px}
+.punkt{width:48px;height:60px;cursor:grab;touch-action:none}
+.punkt svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px rgb(27 22 17/.45))}
+.punkt text{font:700 25px/1 var(--cyfry)}
+.punkt.wybrany svg{transform:scale(1.25);transform-origin:50% 100%}
+.punkt.nowy svg{animation:spada .35s ease-out}
+@keyframes spada{from{transform:translateY(-40px);opacity:0}}
+#krag{position:fixed;z-index:1;width:96px;height:96px;margin:-48px 0 0 -48px;border:5px solid var(--droga);border-radius:50%;pointer-events:none;animation:krag .55s linear}
+@keyframes krag{0%,20%{transform:scale(1.5);opacity:0}100%{transform:scale(.55);opacity:1}}
+@media (prefers-reduced-motion:reduce){.punkt.nowy svg,#krag{animation:none}}
 /* moje miejsca i ustawienia */
 #miejsca{margin-bottom:12px}
 .miejsce{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:64px;text-align:left}
 .miejsce b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:19px;line-height:1.2}
 .miejsce span{font-size:15px;line-height:1.2;color:var(--pyl)}
-#ustawieniaMenu{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:24px}
-#ustawieniaMenu svg{width:28px;height:28px}
+.zIkona{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:24px}
+.zIkona svg{width:28px;height:28px}
 dialog{border:2px solid #4f4031;color:var(--kreda);background:var(--ziemia);overscroll-behavior:contain}
 dialog::backdrop{background:rgb(27 22 17/.6)}
-#ustawienia{width:100%;max-width:560px;height:100%;max-height:100%;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right)) calc(28px + var(--dolem)) calc(16px + env(safe-area-inset-left))}
+#ustawienia,#szukaj{width:100%;max-width:560px;height:100%;max-height:100%;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right)) calc(28px + var(--dolem)) calc(16px + env(safe-area-inset-left))}
 .naglowek{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 -16px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--ziemia)}
 .naglowek h2{margin:0;font:700 30px/1.05 var(--cyfry)}
 .naglowek button{background:var(--uwaga);color:var(--ziemia);font-weight:700}
@@ -147,6 +158,26 @@ dialog .przel{width:100%;margin-bottom:10px;padding:0 14px;justify-content:flex-
 #miejsceNazwaPole{display:block;font-weight:600}
 #miejsceNazwa{display:block;width:100%;height:52px;margin-top:6px;padding:0 14px;border:2px solid #a3947d;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
 #miejsceBlad{margin:8px 0 0;color:var(--uwaga);font-weight:600}
+#szukajFormularz{flex:1;margin-right:10px}
+#szukajPole{display:block;width:100%;height:56px;padding:0 14px;border:0;border-radius:14px;background:var(--kreda);color:var(--ziemia);font:600 18px/1 Barlow,system-ui,sans-serif}
+#szukajPole:focus-visible{outline:3px solid var(--uwaga);outline-offset:2px}
+#szukaj .naglowek button{background:var(--ziemia2);color:var(--kreda)}
+#szukajSkroty{display:flex;gap:8px;overflow-x:auto;margin:4px -16px 16px;padding:3px 16px;scrollbar-width:none}
+#szukajSkroty button{flex:none;white-space:nowrap;min-height:46px;padding:0 14px;font-size:16px}
+#szukajSkroty button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia)}
+#szukajWyniki{display:grid;gap:8px;margin-bottom:18px}
+#szukajWyniki>div{border-radius:14px;background:var(--ziemia2)}
+.wynik{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;min-height:64px;padding:10px 14px;text-align:left;line-height:1.25;background:none}
+.wynik b{font-size:18px;overflow-wrap:anywhere}
+.wynik i{font-style:normal;color:var(--uwaga);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wynik span{grid-column:1/-1;font-size:16px;font-weight:500;color:var(--pyl)}
+.akcje{display:flex;flex-wrap:wrap;gap:8px;padding:2px 12px 12px}
+.akcje button{flex:1 1 40%;background:#4a3c2e}
+.akcje .glowny{flex:1 1 100%;min-height:56px;font-size:19px;background:var(--uwaga)}
+#podglad{position:fixed;z-index:2;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--nad,118px) + 12px);display:flex;align-items:center;gap:8px;max-width:560px;margin:auto;padding:12px;border-radius:16px;background:var(--ziemia);line-height:1.2}
+#podglad b{flex:1;overflow-wrap:anywhere}
+#podgladJedz{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+.podglada #narzedzia,.planuje #lupa{display:none}
 #wskaz{position:fixed;z-index:2;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--nad,118px) + 12px);display:flex;align-items:center;gap:12px;max-width:560px;margin:auto;padding:12px 12px 12px 16px;border-radius:16px;background:var(--ziemia);font-weight:600;line-height:1.25}
 #wskaz p{flex:1;margin:0}
 body:has(#wskaz:not([hidden])) #narzedzia{display:none}
@@ -195,7 +226,7 @@ textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-
   #plan{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}
   #plan .glowa{grid-area:1/1/3/2}
   #udzial{grid-column:1;grid-row:3;margin-top:4px}
-  #punkty{grid-column:1;grid-row:4;margin:6px 0 0;padding:0}
+  #rzad{grid-column:1;grid-row:4;margin:6px 0 0}
   #powrot{grid-column:2;grid-row:1;margin:0}
   #plan label{grid-column:2;grid-row:2;margin-top:6px}
   #proporcja{grid-column:2;grid-row:3;height:28px}
