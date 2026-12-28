@@ -58,20 +58,66 @@ async function styl() {
 }
 // drogi-klasy.json: linie według statusu i nawierzchni; przyrosty współrzędnych pomnożone przez 100000
 const rozpakuj = l => { let x = 0, y = 0; const o = []; for (let i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; o.push([x / 1e5, y / 1e5]); } return o; };
+// dane województwa w folderze d1: zielone drogi w całości, reszta w kafelkach 0,2° × 0,125°, pobieranych tam, gdzie patrzysz albo jedziesz
+const DANE = 'd1/', KX = .2, KY = .125, NA_MAPIE = 16;
+let spis = null;
+const kafelki = new Map();      // nazwa → obietnica z zawartością
+const nazwaK = (x, y) => Math.floor(x / KX + 1e-9) + '_' + Math.floor(y / KY + 1e-9);
+const wezSpis = () => spis ||= fetch(DANE + 'spis.json').then(o => { if (!o.ok) throw 0; return o.json(); }).then(l => new Set(l)).catch(e => { spis = null; throw e; });
+function kafelek(n) {
+  if (!kafelki.has(n)) {
+    if (kafelki.size > 40) kafelki.delete(kafelki.keys().next().value);
+    kafelki.set(n, fetch(DANE + n + '.json').then(o => { if (!o.ok) throw 0; return o.json(); }).catch(e => { kafelki.delete(n); throw e; }));
+  }
+  return kafelki.get(n);
+}
+// kafelki w prostokącie, najpierw te najbliżej środka
+async function kafelkiW(x0, y0, x1, y1) {
+  const s = await wezSpis(), o = [], sx = (x0 + x1) / 2 / KX - .5, sy = (y0 + y1) / 2 / KY - .5;
+  for (let i = Math.floor(x0 / KX); i <= Math.floor(x1 / KX); i++) for (let j = Math.floor(y0 / KY); j <= Math.floor(y1 / KY); j++) if (s.has(i + '_' + j)) o.push([Math.hypot(i - sx, j - sy), i + '_' + j]);
+  return o.sort((a, b) => a[0] - b[0]).map(q => q[1]);
+}
+const cechy = klasy => Object.entries(klasy).filter(([k]) => k !== 'p').map(([k, linie]) => ({type: 'Feature', properties: {s: k.split('-')[0], n: k.split('-')[1]}, geometry: {type: 'MultiLineString', coordinates: linie.map(rozpakuj)}}));
+const naMapie = new Map();      // nazwa → gotowe linie
+let doczytuje = false, jeszczeRaz = false;
+async function dociagnij() {
+  if (!mapa?.getSource?.('drogi') || mapa.getZoom() < 10.4) return;
+  if (doczytuje) { jeszczeRaz = true; return; }
+  doczytuje = true;
+  try {
+    const g = mapa.getBounds(), chce = (await kafelkiW(g.getWest(), g.getSouth(), g.getEast(), g.getNorth())).slice(0, NA_MAPIE);
+    const brak = chce.filter(n => !naMapie.has(n));
+    if (brak.length) {
+      const w = await Promise.allSettled(brak.map(kafelek)); let nowe = 0;
+      w.forEach((o, i) => { if (o.status === 'fulfilled') { naMapie.set(brak[i], cechy(o.value)); nowe++; } });
+      // zostawiam trochę kafelków obok, żeby powrót nie migał
+      for (const n of naMapie.keys()) if (naMapie.size > NA_MAPIE && !chce.includes(n)) naMapie.delete(n);
+      if (nowe) mapa.getSource('drogi').setData({type: 'FeatureCollection', features: [...naMapie.values()].flat()});
+    }
+  } catch {} finally { doczytuje = false; if (jeszczeRaz) { jeszczeRaz = false; dociagnij(); } }
+}
 async function dodajDrogi() {
-  const klasy = await (await fetch('drogi-klasy.json')).json();
-  const features = Object.entries(klasy).map(([k, linie]) => ({type: 'Feature', properties: {s: k.split('-')[0], n: k.split('-')[1]}, geometry: {type: 'MultiLineString', coordinates: linie.map(rozpakuj)}}));
-  mapa.addSource('drogi', {type: 'geojson', attribution: 'Drogi: BDOT10k (GUGiK), © OpenStreetMap', data: {type: 'FeatureCollection', features}});
+  const zielone = cechy(await (await fetch(DANE + 'wolno.json')).json());
+  mapa.addSource('wolno', {type: 'geojson', attribution: 'Drogi: BDOT10k (GUGiK), © OpenStreetMap', data: {type: 'FeatureCollection', features: zielone}});
+  mapa.addSource('drogi', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
   const przed = mapa.getStyle().layers.find(w => w.type === 'symbol')?.id;
   const jest = s => ['==', ['get', 's'], s];
   // z daleka tylko zielone, bliżej żółte, na końcu zakazy
-  const krycie = k => ['step', ['zoom'], ['case', jest('wolno'), k, 0], 11, ['case', jest('zakaz'), 0, k], 12, k];
+  const krycie = (zr, k) => zr === 'wolno' ? k : ['step', ['zoom'], 0, 11, ['case', jest('zakaz'), 0, k], 12, k];
   const szer = d => ['interpolate', ['linear'], ['zoom'], 9, 1.2 + d * .4, 12, ['case', jest('wolno'), 3, 1.8] , 14, ['case', jest('wolno'), 5 + d, 3.6 + d], 17, ['case', jest('wolno'), 9 + d, 7 + d]];
-  mapa.addLayer({id: 'drogi-brzeg', type: 'line', source: 'drogi', layout: {'line-join': 'round'}, paint: {'line-color': '#33271a', 'line-opacity': krycie(.75), 'line-width': szer(2.4)}}, przed);
+  const ZR = ['drogi', 'wolno'], blisko = zr => zr === 'drogi' ? {minzoom: 10.5} : {};
+  for (const zr of ZR) mapa.addLayer({id: zr + '-brzeg', type: 'line', source: zr, ...blisko(zr), layout: {'line-join': 'round'}, paint: {'line-color': '#33271a', 'line-opacity': krycie(zr, .75), 'line-width': szer(2.4)}}, przed);
   // krótkie kreski: ziemia, długie: żwir i tłuczeń
-  for (const [n, kreski] of [['g', [1.2, .8]], ['z', [3.4, .9]]])
-    mapa.addLayer({id: 'drogi-' + n, type: 'line', source: 'drogi', filter: ['==', ['get', 'n'], n], layout: {'line-join': 'round'},
-      paint: {'line-color': ['match', ['get', 's'], 'wolno', KOLORY.wolno, 'niepewna', KOLORY.niepewna, KOLORY.zakaz], 'line-opacity': krycie(1), 'line-width': szer(0), 'line-dasharray': kreski}}, przed);
+  for (const zr of ZR) for (const [n, kreski] of [['g', [1.2, .8]], ['z', [3.4, .9]]])
+    mapa.addLayer({id: zr + '-' + n, type: 'line', source: zr, ...blisko(zr), filter: ['==', ['get', 'n'], n], layout: {'line-join': 'round'},
+      paint: {'line-color': ['match', ['get', 's'], 'wolno', KOLORY.wolno, 'niepewna', KOLORY.niepewna, KOLORY.zakaz], 'line-opacity': krycie(zr, 1), 'line-width': szer(0), 'line-dasharray': kreski}}, przed);
+  mapa.on('moveend', dociagnij); dociagnij();
+}
+// obszary wzdłuż trasy pobieram zawczasu, żeby w lesie bez zasięgu drogi i limity już były w telefonie
+let pobieramTrase = 0;
+async function pobierzWzdluz(czesci) {
+  const nr = ++pobieramTrase, n = new Set(); for (const c of czesci) for (const [x, y] of c.p) n.add(nazwaK(x, y));
+  try { const s = await wezSpis(); for (const k of n) { if (nr !== pobieramTrase) return; if (s.has(k)) await fetch(DANE + k + '.json').then(o => o.arrayBuffer()).catch(() => {}); } } catch {}
 }
 const dodajRadaryGdyGotowe = () => { if (mapa?.getSource?.('drogi')) dodajRadary(); };
 async function zrobMape() {
@@ -225,12 +271,11 @@ function pokazNachylenie(p) {
 }
 
 /* ---------- ograniczenie prędkości ---------- */
-// predkosc.json: asfalty według ograniczenia z OpenStreetMap; 0 = nieznane, „>” = tylko w kierunku rysowania linii
+// w kafelku „p”: asfalty według ograniczenia z OpenStreetMap; 0 = nieznane, „>” = tylko w kierunku rysowania linii
 const OCZKO = .004;           // bok oczka siatki w stopniach, żeby nie przeglądać wszystkich dróg
 let siatka = null, limit = 0, nowyLimit = 0, zgodnych = 0;
 const oczko = (x, y) => Math.floor(x / OCZKO) + ':' + Math.floor(y / OCZKO);
-async function wczytajLimity() {
-  const klasy = await (await fetch('predkosc.json')).json(), s = new Map();
+function dodajLimity(s, klasy) {
   for (const [k, linie] of Object.entries(klasy)) for (const l of linie) {
     const p = rozpakuj(l);
     for (let i = 1; i < p.length; i++) {
@@ -239,7 +284,16 @@ async function wczytajLimity() {
       for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const n = x + ':' + y; if (s.has(n)) s.get(n).push(o); else s.set(n, [o]); }
     }
   }
-  siatka = s;
+}
+// limity mam zawsze dla kafelka z autem i sąsiednich w promieniu kilku kilometrów
+let limityZ = '', limityCzekaja = 0;
+async function wczytajLimity(c) {
+  if (Date.now() < limityCzekaja) return;
+  const d = .035, blisko = await kafelkiW(c.longitude - d, c.latitude - d, c.longitude + d, c.latitude + d), klucz = blisko.slice().sort().join();
+  if (klucz === limityZ || blisko.every(n => limityZ.split(',').includes(n))) return;
+  limityCzekaja = Date.now() + 15000;      // bez zasięgu ponawiam co 15 s
+  const w = await Promise.all(blisko.map(kafelek)), s = new Map(); for (const k of w) dodajLimity(s, k.p || {});
+  siatka = s; limityZ = klucz; limityCzekaja = 0;
 }
 function znajdzLimit(c) {
   const kx = 111320 * Math.cos(c.latitude * Math.PI / 180), ky = 111320, kier = kurs * Math.PI / 180, jx = Math.sin(kier), jy = Math.cos(kier);
@@ -291,7 +345,7 @@ function pozycja(p) {
   v = v || 0;
   if (v > 1.5 && c.heading != null && !Number.isNaN(c.heading)) kurs = c.heading;
   srednia = srednia * .6 + v * .4;
-  policzDroge(c); pokazLimit(c, v);
+  policzDroge(c); wczytajLimity(c).catch(() => {}); pokazLimit(c, v);
   if (proba) zapiszPozycje(p, teraz);
   const pierwszy = !ostatni;
   if (pierwszy || !$('wlacz').hidden) { $('wlacz').hidden = true; $('kafle').hidden = plan.otwarty; $('start').disabled = false; }
@@ -397,7 +451,7 @@ document.querySelectorAll('#slychac button').forEach(b => b.onclick = () => {
 });
 function raport() {
   const w = wynik;
-  return ['Gruntówki, próba telefonu (wersja 10)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
+  return ['Gruntówki, próba telefonu (wersja 11)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
     `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}, w tym po zasłonięciu strony: ${w.przezUkrycie}`, `Odczyty: ${w.pozycji}`,
     `Średnia dokładność: ${w.pozycji ? Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'}`, `Strona zasłonięta: ${w.ukryta}`,
     `Ekran podtrzymany: ${w.ekran ? 'tak' : 'nie'}`, `Głos: słychać ${slychac}, komunikaty ${w.glos}, polski głos ${polski ? 'tak' : 'nie'}`,
@@ -429,7 +483,6 @@ try {
 // czeka na radary.js i plan.js, które wczytują się zaraz po tym pliku
 addEventListener('DOMContentLoaded', () => {
   $('przejechane').textContent = pl(metry / 1000, 1) + ' km';
-  wczytajLimity().catch(() => {});
   wczytajRadary().then(dodajRadaryGdyGotowe).catch(() => {});
   if (window.maplibregl) zrobMape(); else $('brakmapy').hidden = false;
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');

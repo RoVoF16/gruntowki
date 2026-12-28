@@ -8,9 +8,8 @@ Teraz: **ekran dzienny, układanie trasy i prowadzenie**. Mapa z cieniowaniem te
 - `radary.js`: czerwony licznik, piknięcia, fotoradary; `radary.json`: radary i odcinkowe pomiary (OpenStreetMap)
 - `jedz.js`: prowadzenie po trasie, okienko ze skrętem i głos
 - `ustawienia.js`: okienko ustawień, dom i garaż, ukrywanie okolicy domu w linku
-- `plan.js`: układanie trasy na ekranie, `trasa.js`: liczenie trasy w telefonie, `siec.bin`: sieć dróg
-- `drogi-klasy.json`: drogi gruntowe okolic Ślęży i Wrocławia, podzielone na `wolno`, `niepewna`, `zakaz` oraz `g` (ziemia) i `z` (żwir)
-- `predkosc.json`: ograniczenia prędkości na asfaltach (OpenStreetMap)
+- `plan.js`: układanie trasy na ekranie, `trasa.js`: liczenie trasy w telefonie, `d1/siec.bin`: sieć dróg
+- `d1/`: dane całego Dolnego Śląska z 28.12.2026. `wolno.json`: gminne drogi gruntowe; `X_Y.json`: kafelki 0,2° × 0,125° z drogami `niepewna` i `zakaz` (`g` ziemia, `z` żwir) oraz ograniczeniami prędkości na asfaltach (`p`); `spis.json`: lista kafelków. Dane pochodne OpenStreetMap na licencji ODbL
 - Drogi: BDOT10k (GUGiK) i OpenStreetMap (ODbL). Podkład: OpenFreeMap, © OpenMapTiles. Rzeźba: Tilezen Terrain Tiles (EU-DEM, SRTM)
 
 Zielona linia na mapie nie gwarantuje, że wolno wjechać. W terenie decydują znaki.

@@ -35,8 +35,8 @@ function przelicz(dopasuj = false) {
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=10');
-    liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (plan.dopasuj && data.czesci && mapa) pokazCala(); };
+    liczydlo = new Worker('trasa.js?v=11');
+    liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) pobierzWzdluz(data.czesci); if (plan.dopasuj && data.czesci && mapa) pokazCala(); };
     liczydlo.onerror = () => { plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }
   plan.dopasuj = dopasuj;
@@ -58,7 +58,7 @@ function opisTrasy() {
   if (!plan.cele.length) return ['Dokąd?', 'Przytrzymaj palec na mapie w miejscu, do którego chcesz dojechać'];
   if (plan.liczy || !w) return ['Liczę trasę…', 'Szukam gruntówek po drodze'];
   if (w.blad === 'siec') return ['Brak danych dróg', 'Otwórz stronę raz z zasięgiem, potem zadziała bez niego'];
-  if (w.blad === 'daleko') return ['Za daleko od drogi', `${nazwa(w.punkt)}: nie znam drogi w pobliżu. Mam na razie okolice Ślęży i Wrocławia`];
+  if (w.blad === 'daleko') return ['Za daleko od drogi', `${nazwa(w.punkt)}: nie znam drogi w pobliżu. Mam na razie tylko Dolny Śląsk`];
   if (w.blad) return ['Nie ma przejazdu', plan.niepewne ? 'Przesuń ostatni punkt trochę dalej' : 'Włącz niepewne drogi albo przesuń punkt'];
   const u = Math.round(w.udzial);
   const uwaga = Math.abs(plan.cel - w.udzial) <= 8 ? '' : w.najw < plan.cel ? '. Więcej się tu nie da' : w.najm > plan.cel ? '. Mniej się tu nie da' : `. Bliżej ${plan.cel}% nie ma przejazdu`;

@@ -121,17 +121,17 @@ dialog::backdrop{background:rgb(27 22 17/.6)}
 h3{margin:26px 0 10px;font-size:19px;line-height:1.2}
 .naglowek+h3{margin-top:8px}
 dialog .przel{width:100%;margin-bottom:10px;padding:0 14px;justify-content:flex-start;text-align:left;line-height:1.2}
-details{margin-bottom:10px;border-radius:14px;background:#251d15}
-summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;font-weight:600;cursor:pointer;list-style:none;touch-action:manipulation}
-summary::-webkit-details-marker{display:none}
-summary::after{content:"";width:10px;height:10px;margin:0 4px 6px 0;border:solid var(--pyl);border-width:0 3px 3px 0;transform:rotate(45deg)}
-details[open]>summary::after{margin-bottom:-6px;transform:rotate(225deg)}
-summary:focus-visible{outline:3px solid var(--uwaga);outline-offset:-3px;border-radius:14px}
-details>div{padding:4px 12px 14px}
-details p{margin:12px 0 8px;font-weight:600}
-details p:first-child{margin-top:0}
-details p.drobne{font-weight:500}
-details .przel:last-child{margin-bottom:0}
+#ustawienia details{margin-bottom:10px;border-radius:14px;background:#251d15}
+#ustawienia summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;font-weight:600;cursor:pointer;list-style:none;touch-action:manipulation}
+#ustawienia summary::-webkit-details-marker{display:none}
+#ustawienia summary::after{content:"";width:10px;height:10px;margin:0 4px 6px 0;border:solid var(--pyl);border-width:0 3px 3px 0;transform:rotate(45deg)}
+#ustawienia details[open]>summary::after{margin-bottom:-6px;transform:rotate(225deg)}
+#ustawienia summary:focus-visible{outline:3px solid var(--uwaga);outline-offset:-3px;border-radius:14px}
+#ustawienia details>div{padding:4px 12px 14px}
+#ustawienia details p{margin:12px 0 8px;font-weight:600}
+#ustawienia details p:first-child{margin-top:0}
+#ustawienia details p.drobne{font-weight:500}
+#ustawienia details .przel:last-child{margin-bottom:0}
 .wybor{display:flex;gap:8px}
 #glosy{display:grid;grid-template-columns:1fr 1fr}
 .wybor button{flex:1 1 0;padding:0 8px;line-height:1.15}
