@@ -1,5 +1,6 @@
 'use strict';
-// Etap 1: próba telefonu. Mierzy, czy GPS, głos i ekran wytrzymają jazdę.
+// Ekran dzienny: mapa z cieniowaniem, drogi według tego, czy wolno jechać, prędkość, wysokość i nachylenie.
+// Próba telefonu z etapu 1 jest w menu.
 const CEL_MIN = 20;          // tyle ma trwać próba
 const DOPUSZCZALNA = 10;     // dłuższa przerwa GPS (w sekundach) oznacza, że się zatrzymał
 const KLUCZ = 'gruntowki-proba';
@@ -9,27 +10,86 @@ const zegar = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s
 
 /* ---------- mapa ---------- */
 // tryb obrotu mapy: 'polnoc' (północ u góry), 'jazda' (kierunek jazdy u góry), 'reczny' (obrócona palcami)
-let mapa = null, znacznik = null, sledz = true, tryb = 'polnoc', kurs = null, palce = 0;
+let mapa = null, znacznik = null, sledz = true, tryb = 'polnoc', kurs = null, palce = 0, celZoom = null, zoomDo = 0;
+const RZEZBA = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
+const KOLORY = {wolno: '#1fa04e', niepewna: '#f2a900', zakaz: '#b3200f'};
 const obrot = () => tryb === 'polnoc' ? {bearing: 0} : tryb === 'jazda' && kurs != null ? {bearing: kurs} : {};
-function zrobMape() {
+// w kierunku jazdy auto stoi niżej, żeby widać było więcej drogi przed nim
+const widok = () => ({...obrot(), offset: [0, tryb === 'jazda' ? innerHeight * .14 : -40]});
+
+// podkład w kolorach ziemi: przemalowuję gotowy styl OpenFreeMap
+const USUN = /^(natural_earth|park|poi_|building-3d|landuse_(pitch|track|cemetery|hospital|school))/;
+const MALUJ = [
+  [/^background$/, {'background-color': '#d9c69c'}],
+  [/^landuse_residential$/, {'fill-color': '#c9b48c'}],
+  [/^landcover_wood$/, {'fill-color': '#8a965c', 'fill-opacity': .8}],
+  [/^landcover_grass$/, {'fill-color': '#b9b77d', 'fill-opacity': .5}],
+  [/^waterway_(tunnel|river|other)$/, {'line-color': '#5d8c9c'}],
+  [/^water$/, {'fill-color': '#7ba3ae'}],
+  [/^building$/, {'fill-color': '#b09a74', 'fill-outline-color': '#94805d'}],
+  [/^(road|bridge|tunnel)_(service_track|path_pedestrian)(_casing)?$/, {'line-color': '#a8946b'}],
+  [/^(road|bridge|tunnel)_.*_casing$/, {'line-color': '#fff6e2'}],
+  [/^(road|bridge|tunnel)_(major_|transit_)?rail/, {'line-color': '#85775f'}],
+  [/^(road|bridge|tunnel)_(motorway|trunk_primary)/, {'line-color': '#54504a'}],
+  [/^(road|bridge|tunnel)_(minor|street|link|secondary)/, {'line-color': '#6b6862'}],
+];
+async function styl() {
   try {
-    mapa = new maplibregl.Map({container: 'mapa', style: 'https://tiles.openfreemap.org/styles/liberty',
-      center: [16.72, 50.9], zoom: 10.2, attributionControl: {compact: true}});
-  } catch (e) { $('brakmapy').hidden = false; return; }
-  mapa.on('load', async () => {
-    const linie = await (await fetch('drogi.json')).json();
-    // drogi.json: przyrosty współrzędnych pomnożone przez 100000
-    const wsp = linie.map(l => { let x = 0, y = 0; const o = []; for (let i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; o.push([x / 1e5, y / 1e5]); } return o; });
-    mapa.addSource('drogi', {type: 'geojson', attribution: 'Drogi: BDOT10k, GUGiK', data: {type: 'Feature', properties: {}, geometry: {type: 'MultiLineString', coordinates: wsp}}});
-    mapa.addLayer({id: 'drogi', type: 'line', source: 'drogi', layout: {'line-cap': 'round', 'line-join': 'round'},
-      paint: {'line-color': '#e0260b', 'line-width': ['interpolate', ['linear'], ['zoom'], 9, 1.2, 13, 3.5, 16, 7]}});
-  });
+    const o = await fetch('https://tiles.openfreemap.org/styles/liberty');
+    if (!o.ok) throw 0;
+    const s = await o.json();
+    s.layers = s.layers.filter(w => !USUN.test(w.id));
+    for (const w of s.layers) {
+      const m = MALUJ.find(([wzor]) => wzor.test(w.id));
+      if (m) w.paint = {...w.paint, ...m[1]};
+      if (w.type === 'symbol' && w.paint?.['text-color']) Object.assign(w.paint, {'text-color': '#2b2118', 'text-halo-color': '#f4e8cb', 'text-halo-width': 1.6});
+    }
+    s.sources.rzezba = {type: 'raster-dem', tiles: [RZEZBA], encoding: 'terrarium', tileSize: 256, maxzoom: 13,
+      attribution: '<a href="https://github.com/tilezen/joerd/blob/master/docs/attribution.md">Rzeźba: Tilezen, EU-DEM, SRTM</a>'};
+    const i = s.layers.findIndex(w => /^waterway_/.test(w.id));
+    s.layers.splice(i < 0 ? 1 : i, 0, {id: 'cienie', type: 'hillshade', source: 'rzezba',
+      paint: {'hillshade-exaggeration': .75, 'hillshade-shadow-color': '#3d2b15', 'hillshade-highlight-color': '#fff1cf', 'hillshade-accent-color': '#6b5230'}});
+    return s;
+  } catch {
+    // bez zasięgu: samo tło, a na nim drogi zapisane w telefonie
+    $('brakmapy').hidden = false;
+    return {version: 8, sources: {}, layers: [{id: 'background', type: 'background', paint: {'background-color': '#d9c69c'}}]};
+  }
+}
+// drogi-klasy.json: linie według statusu i nawierzchni; przyrosty współrzędnych pomnożone przez 100000
+const rozpakuj = l => { let x = 0, y = 0; const o = []; for (let i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; o.push([x / 1e5, y / 1e5]); } return o; };
+async function dodajDrogi() {
+  const klasy = await (await fetch('drogi-klasy.json')).json();
+  const features = Object.entries(klasy).map(([k, linie]) => ({type: 'Feature', properties: {s: k.split('-')[0], n: k.split('-')[1]}, geometry: {type: 'MultiLineString', coordinates: linie.map(rozpakuj)}}));
+  mapa.addSource('drogi', {type: 'geojson', attribution: 'Drogi: BDOT10k (GUGiK), © OpenStreetMap', data: {type: 'FeatureCollection', features}});
+  const przed = mapa.getStyle().layers.find(w => w.type === 'symbol')?.id;
+  const jest = s => ['==', ['get', 's'], s];
+  // z daleka tylko zielone, bliżej żółte, na końcu zakazy
+  const krycie = k => ['step', ['zoom'], ['case', jest('wolno'), k, 0], 11, ['case', jest('zakaz'), 0, k], 12, k];
+  const szer = d => ['interpolate', ['linear'], ['zoom'], 9, 1.2 + d * .4, 12, ['case', jest('wolno'), 3, 1.8] , 14, ['case', jest('wolno'), 5 + d, 3.6 + d], 17, ['case', jest('wolno'), 9 + d, 7 + d]];
+  mapa.addLayer({id: 'drogi-brzeg', type: 'line', source: 'drogi', layout: {'line-join': 'round'}, paint: {'line-color': '#33271a', 'line-opacity': krycie(.75), 'line-width': szer(2.4)}}, przed);
+  // krótkie kreski: ziemia, długie: żwir i tłuczeń
+  for (const [n, kreski] of [['g', [1.2, .8]], ['z', [3.4, .9]]])
+    mapa.addLayer({id: 'drogi-' + n, type: 'line', source: 'drogi', filter: ['==', ['get', 'n'], n], layout: {'line-join': 'round'},
+      paint: {'line-color': ['match', ['get', 's'], 'wolno', KOLORY.wolno, 'niepewna', KOLORY.niepewna, KOLORY.zakaz], 'line-opacity': krycie(1), 'line-width': szer(0), 'line-dasharray': kreski}}, przed);
+}
+async function zrobMape() {
+  // adres z końcówką #przybliżenie/szerokość/długość otwiera mapę w tym miejscu
+  const h = location.hash.slice(1).split('/').map(Number), miejsce = h.length === 3 && h.every(Number.isFinite) ? h : null;
+  try {
+    mapa = new maplibregl.Map({container: 'mapa', style: await styl(), center: miejsce ? [miejsce[2], miejsce[1]] : [16.75, 50.93], zoom: miejsce ? miejsce[0] : 10.2, attributionControl: false});
+  } catch (e) { mapa = null; $('brakmapy').hidden = false; return; }
+  mapa.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
+  // źródła mapy zwijają się po chwili do ikony „i”
+  setTimeout(() => { const z = document.querySelector('.maplibregl-ctrl-attrib'); z?.classList.remove('maplibregl-compact-show'); z?.removeAttribute('open'); }, 7000);
+  mapa.on('load', () => dodajDrogi().catch(() => podpisz('Drogi się nie wczytały')));
   mapa.on('dragstart', () => { sledz = false; $('wroc').setAttribute('aria-pressed', false); });
   mapa.on('rotatestart', e => { if (e.originalEvent) ustawTryb('reczny'); });
   // w trakcie gestu nie przesuwam mapy za autem, żeby nie wyrywać jej spod palców
-  for (const n of ['touchstart', 'touchend', 'touchcancel']) mapa.getCanvasContainer().addEventListener(n, e => { palce = e.touches.length; }, {passive: true});
+  for (const n of ['touchstart', 'touchend', 'touchcancel']) mapa.getCanvasContainer().addEventListener(n, e => { palce = e.touches.length; if (palce) zoomDo = 0; }, {passive: true});
   // igła kompasu zawsze pokazuje północ
   mapa.on('rotate', () => { $('kierunek').firstElementChild.style.transform = `rotate(${-mapa.getBearing()}deg)`; });
+  if (ostatni) pokazMnie(ostatni);
 }
 function pokazMnie(p) {
   if (!mapa) return;
@@ -37,13 +97,22 @@ function pokazMnie(p) {
   $('wroc').hidden = false;
   if (!znacznik) {
     const el = document.createElement('div'); el.className = 'ja';
-    el.innerHTML = '<svg viewBox="0 0 44 44"><path d="M22 3 37 39 22 31 7 39Z" fill="#1257e6" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>';
+    el.innerHTML = '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#1b1611" fill-opacity=".22"/><path d="M32 7 52 52 32 42 12 52Z" fill="#ff5a1f" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/></svg>';
     znacznik = new maplibregl.Marker({element: el, rotationAlignment: 'map', pitchAlignment: 'map'}).setLngLat(gdzie).addTo(mapa);
     mapa.jumpTo({center: gdzie, zoom: 14.5});
   }
   znacznik.setLngLat(gdzie).setRotation(kurs ?? 0);
-  if (sledz && !palce) mapa.easeTo({center: gdzie, ...obrot(), duration: 700});
+  // odczyt GPS przerywa trwającą animację, więc niedokończone przybliżanie prowadzę dalej
+  if (sledz && !palce) mapa.easeTo({center: gdzie, ...widok(), ...(Date.now() < zoomDo ? {zoom: celZoom} : {}), duration: 700});
 }
+function przybliz(o) {
+  if (!mapa) return;
+  const teraz = Date.now();
+  celZoom = Math.max(6, Math.min(18, (teraz < zoomDo ? celZoom : mapa.getZoom()) + o)); zoomDo = teraz + 900;
+  mapa.easeTo({zoom: celZoom, ...(sledz && ostatni ? {center: [ostatni.coords.longitude, ostatni.coords.latitude], ...widok()} : {}), duration: 300});
+}
+$('plus').onclick = () => przybliz(1);
+$('minus').onclick = () => przybliz(-1);
 let podpisTik = 0;
 function podpisz(t) { $('podpis').textContent = t; $('podpis').hidden = false; clearTimeout(podpisTik); podpisTik = setTimeout(() => { $('podpis').hidden = true; }, 1800); }
 $('wroc').onclick = () => { sledz = true; $('wroc').setAttribute('aria-pressed', true); if (ostatni) pokazMnie(ostatni); };
@@ -54,7 +123,7 @@ $('kierunek').onclick = () => {
   ustawTryb(naPolnocy ? 'jazda' : 'polnoc');
   if (tryb === 'jazda') { sledz = true; $('wroc').setAttribute('aria-pressed', true); }
   podpisz(tryb === 'polnoc' ? 'Północ u góry' : kurs == null ? 'Obrócę mapę, gdy ruszysz' : 'Kierunek jazdy u góry');
-  mapa?.easeTo({...(sledz && ostatni ? {center: [ostatni.coords.longitude, ostatni.coords.latitude]} : {}), ...obrot(), ...(tryb === 'polnoc' ? {pitch: 0} : {}), duration: 500});
+  mapa?.easeTo({...(sledz && ostatni ? {center: [ostatni.coords.longitude, ostatni.coords.latitude]} : {}), ...(sledz ? widok() : obrot()), ...(tryb === 'polnoc' ? {pitch: 0} : {}), duration: 500});
 };
 
 /* ---------- głos ---------- */
@@ -74,6 +143,58 @@ let blokada = null;
 async function trzymajEkran() {
   if (!('wakeLock' in navigator)) return false;
   try { blokada = await navigator.wakeLock.request('screen'); return true; } catch { return false; }
+}
+
+/* ---------- przejechane kilometry, wysokość, nachylenie ---------- */
+let metry = 0, kotwica = null, slad = [];
+const LICZNIK = 'gruntowki-licznik';
+try { const z = JSON.parse(localStorage.getItem(LICZNIK)); if (z && Date.now() - z.kiedy < 3 * 3600e3) metry = z.metry; } catch {}
+function policzDroge(c) {
+  // liczę od ostatniego pewnego punktu, żeby drgania na postoju się nie sumowały
+  if (c.accuracy > 30) return;
+  if (!kotwica) { kotwica = c; zmierzWysokosc(c); return; }
+  const d = odleglosc(kotwica, c);
+  if (d <= Math.max(12, c.accuracy)) return;
+  metry += d; kotwica = c; zmierzWysokosc(c);
+  $('przejechane').textContent = pl(metry / 1000, 1) + ' km';
+  try { localStorage.setItem(LICZNIK, JSON.stringify({metry, kiedy: Date.now()})); } catch {}
+}
+// wysokość biorę z modelu terenu, bo GPS w telefonie potrafi zawyżać ją o kilkadziesiąt metrów
+const kafle = new Map();
+function kafel(x, y) {
+  const k = x + '/' + y;
+  if (!kafle.has(k)) {
+    if (kafle.size > 12) kafle.delete(kafle.keys().next().value);
+    kafle.set(k, (async () => {
+      const o = await fetch(RZEZBA.replace('{z}', 12).replace('{x}', x).replace('{y}', y)); if (!o.ok) throw 0;
+      const b = await createImageBitmap(await o.blob(), {premultiplyAlpha: 'none', colorSpaceConversion: 'none'});
+      const c = document.createElement('canvas'); c.width = c.height = 256;
+      const g = c.getContext('2d', {willReadFrequently: true}); g.drawImage(b, 0, 0); return g.getImageData(0, 0, 256, 256).data;
+    })().catch(e => { kafle.delete(k); throw e; }));
+  }
+  return kafle.get(k);
+}
+async function wysokosc(c) {
+  const n = 4096, r = c.latitude * Math.PI / 180;
+  const X = (c.longitude + 180) / 360 * n, Y = (1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n, x = Math.floor(X), y = Math.floor(Y);
+  const d = await kafel(x, y), w = (i, j) => { const k = (j * 256 + i) * 4; return d[k] * 256 + d[k + 1] + d[k + 2] / 256 - 32768; };
+  const a = Math.min(254.999, Math.max(0, (X - x) * 256 - .5)), b = Math.min(254.999, Math.max(0, (Y - y) * 256 - .5)), i = Math.floor(a), j = Math.floor(b), p = a - i, q = b - j;
+  return (w(i, j) * (1 - p) + w(i + 1, j) * p) * (1 - q) + (w(i, j + 1) * (1 - p) + w(i + 1, j + 1) * p) * q;
+}
+async function zmierzWysokosc(c) {
+  const m = metry; let h;
+  try { h = await wysokosc(c); } catch { slad = []; $('wysokosc').textContent = '–'; pokazNachylenie(null); return; }
+  if (slad.length && slad[slad.length - 1].m > m) return;
+  slad.push({m, h}); while (slad.length > 2 && m - slad[1].m >= 80) slad.shift();
+  $('wysokosc').textContent = Math.round(h) + ' m';
+  const dl = m - slad[0].m;
+  pokazNachylenie(dl >= 60 ? (h - slad[0].h) / dl * 100 : null);
+}
+function pokazNachylenie(p) {
+  const r = p == null ? null : Math.round(p), plasko = r != null && Math.abs(r) < 2;
+  $('nachylenie').textContent = r == null ? 'n.p.m.' : plasko ? 'płasko' : Math.abs(r) + '%';
+  $('klin').toggleAttribute('hidden', r == null || plasko); $('klin').style.transform = r < 0 ? 'scaleX(-1)' : '';
+  $('nachylenie').setAttribute('aria-label', r == null || plasko ? $('nachylenie').textContent : `${r > 0 ? 'pod górę' : 'w dół'} ${Math.abs(r)} procent`);
 }
 
 /* ---------- GPS ---------- */
@@ -100,7 +221,9 @@ function pozycja(p) {
   if (v == null && ostatni && teraz > ostatniCzas) v = odleglosc(ostatni.coords, c) / ((teraz - ostatniCzas) / 1000);
   v = v || 0;
   if (v > 1.5 && c.heading != null && !Number.isNaN(c.heading)) kurs = c.heading;
+  policzDroge(c);
   if (proba) zapiszPozycje(p, teraz);
+  if (!ostatni || !$('wlacz').hidden) { $('wlacz').hidden = true; $('kafle').hidden = false; $('start').disabled = false; }
   ostatni = p; ostatniCzas = teraz;
   $('kmh').textContent = Math.round(v * 3.6);
   const d = Math.round(c.accuracy);
@@ -108,20 +231,21 @@ function pozycja(p) {
   pokazMnie(p);
 }
 function bladGps(e) {
-  if (e.code === 1) { zgoda = false; stan('brak', 'Brak zgody na położenie. Zezwól na nie w ustawieniach tej strony i odśwież ją.', 'zle', true); $('start').hidden = true; $('sprawdz').hidden = false; }
+  if (e.code === 1) { zgoda = false; stan('brak', 'Brak zgody na położenie. Zezwól na nie w ustawieniach tej strony i odśwież ją.', 'zle', true); $('wlacz').hidden = false; $('kafle').hidden = true; $('start').disabled = true; }
   else if (!ostatni) stan('…', 'Szukam satelitów. Wyjdź na otwartą przestrzeń.', 'uwaga', true);
 }
 const OPCJE = {enableHighAccuracy: true, maximumAge: 0, timeout: 20000};
 function wlaczGps() {
   if (nasluch != null) navigator.geolocation.clearWatch(nasluch);
-  nasluch = navigator.geolocation.watchPosition(p => { pozycja(p); if (!proba && !$('przed').hidden) { $('start').hidden = false; $('sprawdz').hidden = true; } }, bladGps, OPCJE);
+  nasluch = navigator.geolocation.watchPosition(pozycja, bladGps, OPCJE);
 }
-$('sprawdz').onclick = async () => {
+function ruszGps() {
   if (!navigator.geolocation) { stan('brak', 'Ta przeglądarka nie obsługuje GPS-u.', 'zle', true); return; }
   zgoda = true; stan('…', 'Szukam położenia. Zezwól, gdy telefon zapyta.', 'uwaga', true);
   wlaczGps(); trzymajEkran();
-  powiedz(polski || !mowa?.getVoices().length ? 'Cześć. Tak brzmi głos nawigacji.' : 'Test głosu.');
-};
+}
+$('wlacz').onclick = ruszGps;
+$('glos').onclick = () => powiedz(polski || !mowa?.getVoices().length ? 'Cześć. Tak brzmi głos nawigacji.' : 'Test głosu.');
 
 // pilnuje połączenia przez cały czas, nie tylko w trakcie próby
 setInterval(() => {
@@ -139,27 +263,22 @@ setInterval(() => {
 let proba = null, tik = null;
 $('start').onclick = async () => {
   const t = Date.now();
-  proba = {od: t, metry: 0, pozycji: 0, sumaDokl: 0, max: 0, zatrzyman: 0, ukryta: 0, glos: 0, minuta: 0, zgubiony: false, poprz: t, kotwica: ostatni?.coords || null};
+  proba = {od: t, metry: 0, pozycji: 0, sumaDokl: 0, max: 0, zatrzyman: 0, ukryta: 0, glos: 0, minuta: 0, zgubiony: false, poprz: t, start: metry, ukrytaTeraz: false, przezUkrycie: 0};
   proba.ekran = await trzymajEkran();
-  $('przed').hidden = true; $('jazda').hidden = false;
+  $('przed').hidden = true; $('jazda').hidden = false; $('pasek').hidden = false; menu(false);
   powiedz('Próba rozpoczęta. Możesz jechać.');
   tik = setInterval(sekunda, 1000); sekunda();
 };
 function zapiszPozycje(p, teraz) {
   const przerwa = (teraz - proba.poprz) / 1000;
   proba.max = Math.max(proba.max, przerwa);
-  if (przerwa > DOPUSZCZALNA) { proba.zatrzyman++; if (proba.zgubiony) powiedz('GPS wrócił.'); }
-  proba.zgubiony = false; proba.poprz = teraz; proba.pozycji++; proba.sumaDokl += p.coords.accuracy;
-  // kilometry liczę od ostatniego pewnego punktu, żeby drgania na postoju się nie sumowały
-  if (p.coords.accuracy <= 30) {
-    if (!proba.kotwica) proba.kotwica = p.coords;
-    const d = odleglosc(proba.kotwica, p.coords);
-    if (d > Math.max(12, p.coords.accuracy)) { proba.metry += d; proba.kotwica = p.coords; }
-  }
+  if (przerwa > DOPUSZCZALNA) { proba.zatrzyman++; if (proba.ukrytaTeraz) proba.przezUkrycie++; if (proba.zgubiony) powiedz('GPS wrócił.'); }
+  proba.zgubiony = false; proba.ukrytaTeraz = document.visibilityState === 'hidden'; proba.poprz = teraz; proba.pozycji++; proba.sumaDokl += p.coords.accuracy;
+  proba.metry = metry - proba.start;
 }
 function sekunda() {
   const teraz = Date.now(), s = (teraz - proba.od) / 1000, cisza = (teraz - proba.poprz) / 1000;
-  $('czas').textContent = zegar(s);
+  $('czas').textContent = zegar(s); $('pasek').textContent = 'Próba ' + zegar(s);
   $('droga').textContent = pl(proba.metry / 1000, 1) + ' km';
   $('przerwa').textContent = Math.round(Math.max(proba.max, cisza)) + ' s';
   $('postep').firstElementChild.style.width = Math.min(100, s / CEL_MIN / 0.6) + '%';
@@ -173,13 +292,13 @@ function sekunda() {
   try { localStorage.setItem(KLUCZ, JSON.stringify({min: Math.floor(s / 60)})); } catch {}
 }
 document.addEventListener('visibilitychange', () => {
-  if (document.visibilityState === 'hidden') { if (proba) proba.ukryta++; }
+  if (document.visibilityState === 'hidden') { if (proba) { proba.ukryta++; proba.ukrytaTeraz = true; } }
   else if (nasluch != null) { trzymajEkran(); }
 });
 $('stop').onclick = () => {
   clearInterval(tik);
   const teraz = Date.now(), s = (teraz - proba.od) / 1000, cisza = (teraz - proba.poprz) / 1000;
-  if (cisza > DOPUSZCZALNA) proba.zatrzyman++;
+  if (cisza > DOPUSZCZALNA) { proba.zatrzyman++; if (proba.ukrytaTeraz) proba.przezUkrycie++; }
   const w = {...proba, sek: s, max: Math.max(proba.max, cisza)};
   proba = null; try { localStorage.removeItem(KLUCZ); } catch {}
   pokazWynik(w);
@@ -190,11 +309,11 @@ let wynik = null, slychac = 'bez odpowiedzi';
 function pokazWynik(w) {
   wynik = w; slychac = 'bez odpowiedzi';
   document.querySelectorAll('#slychac button').forEach(b => b.setAttribute('aria-pressed', 'false'));
-  $('jazda').hidden = true; $('wynik').hidden = false; $('tekst').hidden = true; $('kopiuj').textContent = 'Skopiuj wynik';
+  $('jazda').hidden = true; $('pasek').hidden = true; $('wynik').hidden = false; $('tekst').hidden = true; $('kopiuj').textContent = 'Skopiuj wynik';
   const dosc = w.sek >= CEL_MIN * 60, czysto = !w.zatrzyman && w.pozycji > 0;
-  $('werdykt').textContent = !czysto ? 'GPS się zatrzymywał' : dosc ? 'Telefon zdał próbę' : 'Na razie dobrze, ale za krótko';
+  $('werdykt').textContent = !czysto ? (w.przezUkrycie === w.zatrzyman ? 'GPS stawał tylko po zasłonięciu strony' : 'GPS się zatrzymywał') : dosc ? 'Telefon zdał próbę' : 'Na razie dobrze, ale za krótko';
   $('opis').textContent = !czysto
-    ? (w.ukryta ? 'Strona była zasłonięta lub ekran zgasł. Powtórz próbę bez wychodzenia z niej.' : 'Wyślij mi wynik, poszukam przyczyny.')
+    ? (w.przezUkrycie === w.zatrzyman ? 'To normalne: zasłonięta strona zasypia. Przy otwartej GPS działał bez przerw.' : 'Wyślij mi wynik, poszukam przyczyny.')
     : dosc ? 'GPS nie zatrzymał się ani razu. Możemy budować dalej.' : `Do pełnej próby brakuje ${Math.ceil(CEL_MIN - w.sek / 60)} min.`;
   const poz = [['Czas', zegar(w.sek)], ['Droga', pl(w.metry / 1000, 1) + ' km'], ['Najdłuższa przerwa', Math.round(w.max) + ' s'],
     ['Zatrzymania GPS', w.zatrzyman], ['Dokładność', w.pozycji ? '±' + Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'], ['Strona zasłonięta', w.ukryta + ' razy']];
@@ -205,8 +324,8 @@ document.querySelectorAll('#slychac button').forEach(b => b.onclick = () => {
 });
 function raport() {
   const w = wynik;
-  return ['Gruntówki, etap 1: próba telefonu', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
-    `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}`, `Odczyty: ${w.pozycji}`,
+  return ['Gruntówki, próba telefonu (wersja 5)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
+    `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}, w tym po zasłonięciu strony: ${w.przezUkrycie}`, `Odczyty: ${w.pozycji}`,
     `Średnia dokładność: ${w.pozycji ? Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'}`, `Strona zasłonięta: ${w.ukryta}`,
     `Ekran podtrzymany: ${w.ekran ? 'tak' : 'nie'}`, `Głos: słychać ${slychac}, komunikaty ${w.glos}, polski głos ${polski ? 'tak' : 'nie'}`,
     `Telefon: ${navigator.userAgent}`].join('\n');
@@ -218,10 +337,24 @@ $('kopiuj').onclick = async () => {
 };
 $('nowa').onclick = () => { $('wynik').hidden = true; $('przed').hidden = false; $('przerwana').hidden = true; };
 
+/* ---------- menu wysuwane z dołu ---------- */
+function menu(otworz) {
+  $('menu').hidden = !otworz; $('uchwyt').setAttribute('aria-expanded', otworz); $('uchwyt').setAttribute('aria-label', otworz ? 'Zsuń menu' : 'Wysuń menu');
+  document.body.classList.toggle('menu', otworz);
+}
+$('uchwyt').onclick = () => menu($('menu').hidden);
+$('pasek').onclick = () => { menu(true); $('proba').scrollIntoView({block: 'start'}); };
+let dotyk = null;
+$('belka').addEventListener('touchstart', e => { dotyk = e.touches[0].clientY; }, {passive: true});
+$('belka').addEventListener('touchend', e => { const d = e.changedTouches[0].clientY - dotyk; if (Math.abs(d) > 24) { e.preventDefault(); menu(d < 0); } });
+
 /* ---------- start strony ---------- */
 try {
   const z = JSON.parse(localStorage.getItem(KLUCZ));
-  if (z) { $('przerwana').hidden = false; $('przerwana').textContent = `Poprzednia próba urwała się po ${z.min} min, bo strona została zamknięta. Napisz mi o tym w czacie.`; localStorage.removeItem(KLUCZ); }
+  if (z) { menu(true); $('przerwana').hidden = false; $('przerwana').textContent = `Poprzednia próba urwała się po ${z.min} min, bo strona została zamknięta. Napisz mi o tym w czacie.`; localStorage.removeItem(KLUCZ); }
 } catch {}
+$('przejechane').textContent = pl(metry / 1000, 1) + ' km';
 if (window.maplibregl) zrobMape(); else $('brakmapy').hidden = false;
 if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+// kto już raz pozwolił na położenie, nie musi nic naciskać
+navigator.permissions?.query({name: 'geolocation'}).then(z => { if (z.state === 'granted') ruszGps(); }).catch(() => {});
