@@ -1,7 +1,7 @@
 // Trzyma w telefonie pliki strony, żeby otworzyła się bez zasięgu.
 // Przy każdej zmianie podnieś numer tutaj i w index.html (?v=). Przy nowych danych zmień folder d1 na d2, tutaj, w app.js i trasa.js.
-const PAMIEC = 'gruntowki-13', DANE = 'gruntowki-d1';
-const PLIKI = ['./', 'styl.css?v=13', 'app.js?v=13', 'radary.js?v=13', 'jedz.js?v=13', 'ustawienia.js?v=13', 'plan.js?v=13', 'szukaj.js?v=13', 'trasa.js?v=13', 'radary.json', 'ikona.svg', 'manifest.webmanifest'];
+const PAMIEC = 'gruntowki-14', DANE = 'gruntowki-d1';
+const PLIKI = ['./', 'styl.css?v=14', 'app.js?v=14', 'radary.js?v=14', 'jedz.js?v=14', 'ustawienia.js?v=14', 'plan.js?v=14', 'szukaj.js?v=14', 'zgloszenia.js?v=14', 'trasa.js?v=14', 'radary.json', 'ikona.svg', 'manifest.webmanifest'];
 const DROGI = ['d1/spis.json', 'd1/wolno.json', 'd1/siec.bin', 'd1/miejsca.json', 'd1/adresy.json'];
 const swieze = p => new Request(p, {cache: 'reload'});
 self.addEventListener('install', e => {

@@ -7,7 +7,7 @@ const KX = 111320 * Math.cos(50.93 * Math.PI / 180) / 1e5, KY = 1.1132;
 const PREDKOSC = [35, 55, 75, 95, 20, 18];                 // km/h do szacowania czasu
 const WAGA = [1.2, 1, 1.05, 3, 1, 1.5];                    // asfaltem raczej głównymi, żeby nie kluczyć po osiedlach
 const DALEKO = 1500;                                       // metry od najbliższej drogi, przy których punkt jest poza mapą
-let S = null;
+let S = null, BLOK = new Map();                              // odcinek → metry, w których drogi nie da się przejechać
 
 function wczytaj(buf) {
   const b = new Uint8Array(buf); let i = 0;
@@ -68,15 +68,16 @@ function odcinek(s, t, mn, uzyte) {
   const cena = (e, m) => m * mn[ef[e] & 7] * (uzyte.has(e) ? 3 : 1), jedno = e => ef[e] & 16;
   const zost = n => Math.hypot((nx[n] - t.x) * KX, (ny[n] - t.y) * KY) * .999;
   hk = []; hv = []; let naj = Infinity, koniec = -1, kDo = 0;
+  const stoi = (e, a, b) => BLOK.get(e)?.some(m => m > Math.min(a, b) && m < Math.max(a, b));
   const ruch = (n, k, e) => { if (znak[n] === r && koszt[n] <= k) return; znak[n] = r; koszt[n] = k; zE[n] = e; wloz(k + zost(n), n); };
-  if (s.e === t.e && (t.m >= s.m || !jedno(s.e))) { naj = cena(s.e, Math.abs(t.m - s.m)); koniec = -2; }
-  ruch(eb[s.e], cena(s.e, el[s.e] - s.m), -1); if (!jedno(s.e)) ruch(ea[s.e], cena(s.e, s.m), -2);
+  if (s.e === t.e && (t.m >= s.m || !jedno(s.e)) && !stoi(s.e, s.m, t.m)) { naj = cena(s.e, Math.abs(t.m - s.m)); koniec = -2; }
+  if (!stoi(s.e, s.m, el[s.e])) ruch(eb[s.e], cena(s.e, el[s.e] - s.m), -1); if (!jedno(s.e) && !stoi(s.e, 0, s.m)) ruch(ea[s.e], cena(s.e, s.m), -2);
   while (hk.length) {
     const g = hk[0]; if (g >= naj) break;
     const n = wyjmij(), k = koszt[n]; if (g > k + zost(n) + 1e-6) continue;
-    if (n === ea[t.e]) { const c = k + cena(t.e, t.m); if (c < naj) { naj = c; koniec = n; kDo = 1; } }
-    if (n === eb[t.e] && !jedno(t.e)) { const c = k + cena(t.e, el[t.e] - t.m); if (c < naj) { naj = c; koniec = n; kDo = -1; } }
-    for (let i = od[n]; i < od[n + 1]; i++) { const e = as[i], m = mn[ef[e] & 7]; if (m === Infinity) continue; ruch(ea[e] === n ? eb[e] : ea[e], k + cena(e, el[e]), e); }
+    if (n === ea[t.e] && !stoi(t.e, 0, t.m)) { const c = k + cena(t.e, t.m); if (c < naj) { naj = c; koniec = n; kDo = 1; } }
+    if (n === eb[t.e] && !jedno(t.e) && !stoi(t.e, t.m, el[t.e])) { const c = k + cena(t.e, el[t.e] - t.m); if (c < naj) { naj = c; koniec = n; kDo = -1; } }
+    for (let i = od[n]; i < od[n + 1]; i++) { const e = as[i], m = mn[ef[e] & 7]; if (m === Infinity || BLOK.has(e)) continue; ruch(ea[e] === n ? eb[e] : ea[e], k + cena(e, el[e]), e); }
   }
   if (naj === Infinity) return null;
   if (koniec === -2) return [{e: s.e, a: s.m, b: t.m}];
@@ -169,7 +170,12 @@ function zakrety(kroki, nogi) {
   return {zakrety: o, punktyM: nogi.map(k => k ? konce[k - 1] : 0)};
 }
 
-function policz({punkty, cel, niepewne, powrot = '', koniec = null}) {
+function policz(q) {
+  BLOK = new Map(); for (const p of q.blokady || []) { const b = przyklej(p, true); if (b && b.d < 30) BLOK.set(b.e, [...(BLOK.get(b.e) || []), b.m]); }
+  const w = policzRaz(q); if (w.blad !== 'brak' || !BLOK.size) return w;
+  BLOK = new Map(); return {...policzRaz(q), mimoBlokad: true};
+}
+function policzRaz({punkty, cel, niepewne, powrot = '', koniec = null}) {
   const miejsca = [];
   for (let i = 0; i < punkty.length; i++) { const p = przyklej(punkty[i], niepewne); if (!p || p.d > DALEKO) return {blad: 'daleko', punkt: i}; miejsca.push(p); }
   const doDomu = powrot ? koniec ? przyklej(koniec, niepewne) : miejsca[0] : null;

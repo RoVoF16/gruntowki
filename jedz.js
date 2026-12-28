@@ -78,6 +78,12 @@ function prowadz(c, v) {
   j.poza = 0; j.gdzie = g.m;
   if (Math.abs(j.gdzie - j.szaro) >= 20) { j.szaro = j.gdzie; rysuj(); }
   while (j.i < j.skrety.length && j.skrety[j.i].m < j.gdzie - 12) j.i++;
+  // trasa prowadzi w drugą stronę niż stoi auto: zaraz po objeździe mówię od razu, w trakcie jazdy po trzech pomiarach
+  const kaw = kurs == null || j.dl - j.gdzie < 40 ? [] : kawalek(j, j.gdzie, j.gdzie + 15), k0 = kaw[0], k1 = kaw[kaw.length - 1];
+  const tylem = kaw.length > 1 && kat(Math.atan2((k1[0] - k0[0]) * JX, (k1[1] - k0[1]) * JY) * 180 / Math.PI, kurs) > 135;
+  j.tyl = tylem ? (j.tyl || (j.szukam && j.gdzie < 30 ? 2 : 0)) + (j.gdzie < 30 && j.szukam || v > 1.5 ? 1 : 0) : 0;
+  if (j.tyl >= 3) { if (!j.zawrocone) { j.zawrocone = true; mow('Zawróć.'); } pokazSkret({t: 'zawroc'}, 0, 'trasa prowadzi w drugą stronę'); $('skretM').textContent = 'Zawróć'; rysujSkret(null); pokazCel(); return; }
+  if (!tylem) j.zawrocone = false;
   const s = j.skrety[j.i]; pokazCel();
   if (!s) return;
   const d = Math.max(0, s.m - j.gdzie), n = j.skrety[j.i + 1], potem = n && n.m - s.m < 70 && n.t !== 'niepewna' && n.t !== 'meta' ? n : null;

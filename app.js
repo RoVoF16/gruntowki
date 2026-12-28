@@ -119,7 +119,7 @@ async function pobierzWzdluz(czesci) {
   const nr = ++pobieramTrase, n = new Set(); for (const c of czesci) for (const [x, y] of c.p) n.add(nazwaK(x, y));
   try { const s = await wezSpis(); for (const k of n) { if (nr !== pobieramTrase) return; if (s.has(k)) await fetch(DANE + k + '.json').then(o => o.arrayBuffer()).catch(() => {}); } } catch {}
 }
-const dodajRadaryGdyGotowe = () => { if (mapa?.getSource?.('drogi')) dodajRadary(); };
+const dodajRadaryGdyGotowe = () => { if (mapa?.getSource?.('drogi')) { dodajRadary(); ustawWarstwy(); } };
 async function zrobMape() {
   // adres z końcówką #przybliżenie/szerokość/długość otwiera mapę w tym miejscu
   const h = location.hash.slice(1).split('/').map(Number), miejsce = h.length === 3 && h.every(Number.isFinite) ? h : null;
@@ -129,7 +129,7 @@ async function zrobMape() {
   mapa.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
   // źródła mapy zwijają się po chwili do ikony „i”
   setTimeout(() => { const z = document.querySelector('.maplibregl-ctrl-attrib'); z?.classList.remove('maplibregl-compact-show'); z?.removeAttribute('open'); }, 7000);
-  mapa.on('load', () => dodajDrogi().catch(() => podpisz('Drogi się nie wczytały')).then(() => { rysuj(); dodajRadary(); if (plan.dopasuj && plan.wynik?.czesci) pokazCala(); }));
+  mapa.on('load', () => dodajDrogi().catch(() => podpisz('Drogi się nie wczytały')).then(() => { rysuj(); dodajRadary(); ustawWarstwy(); if (plan.dopasuj && plan.wynik?.czesci) pokazCala(); }));
   sluchajPalca(); pokazZnaczniki();
   mapa.on('dragstart', () => { sledz = false; $('wroc').setAttribute('aria-pressed', false); });
   let zPalcow = null;
@@ -352,7 +352,7 @@ function pozycja(p) {
   ostatni = p; ostatniCzas = teraz;
   if (pierwszy && plan.otwarty) przelicz();
   $('kmh').textContent = Math.round(v * 3.6);
-  jazda(c, v, teraz); prowadz(c, v);
+  jazda(c, v, teraz); prowadz(c, v); pilnujPrzeszkod(c, v);
   const d = Math.round(c.accuracy);
   stan(`${d} m`, d <= 25 ? `GPS działa, dokładność ${d} m` : `GPS słaby, dokładność ${d} m`, d <= 25 ? 'dobrze' : 'uwaga');
   pokazMnie(p);
@@ -451,7 +451,7 @@ document.querySelectorAll('#slychac button').forEach(b => b.onclick = () => {
 });
 function raport() {
   const w = wynik;
-  return ['Gruntówki, próba telefonu (wersja 13)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
+  return ['Gruntówki, próba telefonu (wersja 14)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
     `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}, w tym po zasłonięciu strony: ${w.przezUkrycie}`, `Odczyty: ${w.pozycji}`,
     `Średnia dokładność: ${w.pozycji ? Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'}`, `Strona zasłonięta: ${w.ukryta}`,
     `Ekran podtrzymany: ${w.ekran ? 'tak' : 'nie'}`, `Głos: słychać ${slychac}, komunikaty ${w.glos}, polski głos ${polski ? 'tak' : 'nie'}`,

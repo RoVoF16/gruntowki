@@ -10,7 +10,7 @@
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=13">
+<link rel="stylesheet" href="styl.css?v=14">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
@@ -26,6 +26,15 @@
 </div>
 <button id="cisza" type="button" aria-pressed="false" aria-label="Wycisz głos nawigacji"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18h8l12-10v32L14 30H6Z" fill="currentColor"/><path class="fale" d="M33 17a10 10 0 0 1 0 14M38.500 11a18 18 0 0 1 0 26"/><path class="iks" d="m34 19 10 10M44 19 34 29"/></svg></button>
 <button id="lupa" type="button" aria-label="Szukaj miejsca albo adresu"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="21" cy="21" r="13"/><path d="m31 31 11 11"/></svg></button>
+<button id="warstwy" type="button" aria-label="Warstwy mapy" aria-expanded="false" aria-controls="warstwyOkno"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M24 6 44 17 24 28 4 17Z"/><path d="m6 26 18 10 18-10M6 34l18 10 18-10"/></svg></button>
+<div id="warstwyOkno" hidden>
+  <div class="wybor" role="group" aria-label="Podkład mapy"><button type="button" data-ust="podklad" value="teren">Teren</button><button type="button" data-ust="podklad" value="mapa">Mapa</button><button type="button" data-ust="podklad" value="zdjecia">Satelita</button></div>
+  <button class="przel" type="button" role="switch" data-ust="zolte"><i></i>Żółte drogi</button>
+  <button class="przel" type="button" role="switch" data-ust="czerwone"><i></i>Czerwone drogi</button>
+  <button class="przel" type="button" role="switch" data-ust="pokZgl"><i></i>Zgłoszenia</button>
+  <button class="przel" type="button" role="switch" data-ust="pokRad"><i></i>Fotoradary</button>
+</div>
+<button id="zglosPrzycisk" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M12 44V6h26l-7 9 7 9H12"/></svg>Zgłoś<b id="zglosIle" aria-label="do uzupełnienia" hidden></b></button>
 <div id="gorap">
 <div id="skret" hidden>
   <div id="skretRys"></div>
@@ -34,6 +43,10 @@
 <div id="alarm" role="status" hidden>
   <svg viewBox="0 0 48 48" aria-hidden="true" fill="currentColor"><path d="M17 11h14l3 6h8v22H6V17h8Z"/><circle cx="24" cy="27" r="8" fill="#1b1611"/><circle cx="24" cy="27" r="3.500"/></svg>
   <div><b id="alarmTytul"></b><span id="alarmOpis"></span></div>
+</div>
+<div id="przeszkoda" role="status" hidden>
+  <div id="przeszkodaRys"></div>
+  <div><b id="przeszkodaM"></b><span id="przeszkodaOpis"></span></div>
 </div>
 <button id="pasek" type="button" hidden>Próba 0:00</button>
 </div>
@@ -80,6 +93,7 @@
     <button id="szukajMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="21" cy="21" r="13"/><path d="m31 31 11 11"/></svg>Szukaj miejsca albo adresu</button>
     <h2>Moje miejsca</h2>
     <div id="miejsca" class="dwa"></div>
+    <button id="zglMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M12 44V6h26l-7 9 7 9H12"/></svg>Moje zgłoszenia</button>
     <button id="ustawieniaMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 14h20M38 14h4M6 34h4M22 34h20"/><circle cx="32" cy="14" r="6"/><circle cx="16" cy="34" r="6"/></svg>Ustawienia</button>
     <h2>Kolory dróg</h2>
     <ul class="legenda">
@@ -124,6 +138,13 @@
   </div>
 </section>
 
+<section id="zglos" aria-labelledby="zglosTytul" hidden>
+  <i id="zglosCzas" hidden></i>
+  <div class="zglosGora"><h2 id="zglosTytul"></h2><button id="zglosWroc" type="button">Wróć</button><button id="zglosAnuluj" type="button">Anuluj</button></div>
+  <div id="zglosSiatka"></div>
+  <div class="dwa"><button id="zglosPalcem" type="button">Inne miejsce na mapie</button><button id="zglosLista" type="button">Moje zgłoszenia</button></div>
+</section>
+<div id="karta" role="alertdialog" aria-labelledby="kartaTekst" hidden><b id="kartaTekst"></b><div class="dwa"><button id="kartaA" type="button"></button><button id="kartaB" type="button"></button></div></div>
 <div id="podglad" role="status" hidden><b id="podgladNazwa"></b><button id="podgladJedz" type="button">Jedź tu</button><button id="podgladZamknij" type="button">Zamknij</button></div>
 <div id="wskaz" role="status" hidden><p id="wskazTekst"></p><button id="wskazAnuluj" type="button">Anuluj</button></div>
 
@@ -138,6 +159,7 @@
     <button class="przel" type="button" role="switch" data-ust="pikPredkosc"><i></i>Piknij, gdy jadę ponad 10 km/h za szybko</button>
     <button class="przel" type="button" role="switch" data-ust="pikRadar"><i></i>Piknij przed fotoradarem</button>
     <button class="przel" type="button" role="switch" data-ust="pikTrasa"><i></i>Piknij, gdy zjadę z trasy</button>
+    <button class="przel" type="button" role="switch" data-ust="pikPrzeszkoda"><i></i>Piknij przed zgłoszoną przeszkodą</button>
     <p class="drobne">Radary są z OpenStreetMap, stan z 28.12.2026. Mogą być niepełne.</p>
   </div></details>
   <details><summary>Głos i głośność</summary><div>
@@ -147,6 +169,8 @@
     <div class="wybor" role="group" aria-labelledby="glosnoscOpis"><button type="button" data-ust="glosnosc" value="reczna">Z przycisków telefonu</button><button type="button" data-ust="glosnosc" value="auto">Rośnie z prędkością</button></div>
     <p class="drobne">Przy automatycznej ustaw telefon głośno. Apka sama mówi ciszej, gdy jedziesz wolno.</p>
     <button class="przel" type="button" role="switch" data-ust="zapowiedz"><i></i>Zapowiadaj skręt już z 500 metrów</button>
+    <button class="przel" type="button" role="switch" data-ust="ostrzegaj"><i></i>Ostrzegaj przed zgłoszonymi przeszkodami</button>
+    <button class="przel" type="button" role="switch" data-ust="rada"><i></i>Przy drzewie i wyrwie mów „zatrzymaj się i sprawdź”</button>
   </div></details>
   <details><summary>Prowadzenie</summary><div>
     <button class="przel" type="button" role="switch" data-ust="zoomSkret"><i></i>Przybliżaj mapę przed skrętem</button>
@@ -172,6 +196,14 @@
   <p class="drobne">Miejsca i adresy z OpenStreetMap, stan z 28.12.2026. Mogą być niepełne. Wyszukiwanie działa w telefonie i niczego nie wysyła.</p>
 </dialog>
 
+<dialog id="zglDialog" aria-labelledby="zglTytul">
+  <div class="naglowek"><h2 id="zglTytul">Moje zgłoszenia</h2><button type="button" data-zamknij>Gotowe</button></div>
+  <div class="dwa"><button id="zglNowe" type="button">Zgłoś na mapie</button><button id="zglWyslij" type="button">Wyślij ekipie</button></div>
+  <p id="zglPusto">Nie masz jeszcze zgłoszeń. W trasie dotknij „Zgłoś”, a w domu „Zgłoś na mapie” i przytrzymaj palec w wybranym miejscu.</p>
+  <div id="zglLista"></div>
+  <p class="drobne">Zgłoszenia są zapisane w tym telefonie. Ekipa zobaczy je dopiero, gdy wyślesz link. Tras nie prowadzę przez miejsca, których nie da się przejechać.</p>
+</dialog>
+
 <dialog id="miejsceOkno" aria-labelledby="miejsceTytul">
   <h2 id="miejsceTytul"></h2>
   <label id="miejsceNazwaPole">Nazwa<input id="miejsceNazwa" type="text" maxlength="24" autocomplete="off"></label>
@@ -182,11 +214,12 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=13"></script>
-<script src="radary.js?v=13"></script>
-<script src="jedz.js?v=13"></script>
-<script src="ustawienia.js?v=13"></script>
-<script src="plan.js?v=13"></script>
-<script src="szukaj.js?v=13"></script>
+<script src="app.js?v=14"></script>
+<script src="radary.js?v=14"></script>
+<script src="jedz.js?v=14"></script>
+<script src="ustawienia.js?v=14"></script>
+<script src="plan.js?v=14"></script>
+<script src="szukaj.js?v=14"></script>
+<script src="zgloszenia.js?v=14"></script>
 </body>
 </html>

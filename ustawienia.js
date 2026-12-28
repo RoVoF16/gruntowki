@@ -1,7 +1,7 @@
 'use strict';
 // Okienko ustawień oraz moje miejsca: dom, garaż i własne. Wszystko zostaje w pamięci telefonu.
 const USTAW = 'gruntowki-ustawienia', MIEJSCA = 'gruntowki-miejsca';
-const ust = {pikPredkosc: true, pikRadar: true, pikTrasa: true, zapowiedz: true, glos: '', glosnosc: 'reczna', zoomSkret: true, zoomPredkosc: true, kolor: 'niebieska', przyciski: 'zwykle', ukryj: '500'};
+const ust = {pikPrzeszkoda: true, ostrzegaj: true, rada: true, podklad: 'teren', zolte: true, czerwone: true, pokZgl: true, pokRad: true, pikPredkosc: true, pikRadar: true, pikTrasa: true, zapowiedz: true, glos: '', glosnosc: 'reczna', zoomSkret: true, zoomPredkosc: true, kolor: 'niebieska', przyciski: 'zwykle', ukryj: '500'};
 const wczytaj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const zachowaj = (k, w) => { try { localStorage.setItem(k, JSON.stringify(w)); } catch {} };
 for (const [k, w] of Object.entries(wczytaj(USTAW, {}))) if (typeof ust[k] === typeof w) ust[k] = w;
