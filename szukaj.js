@@ -148,5 +148,5 @@ function dodajPoDrodze(p) {
   const l = [poczatek(), ...plan.cele], n = l.length; if (plan.powrot && l[0]) l.push(l[0]);
   let gdzie = plan.cele.length, naj = Infinity;
   for (let i = 0; i < l.length - 1; i++) if (l[i]) { const d = metrow(l[i], p) + metrow(p, l[i + 1]) - metrow(l[i], l[i + 1]); if (d < naj) { naj = d; gdzie = Math.min(i, n - 1); } }
-  plan.cele.splice(gdzie, 0, p); plan.nowy = p; otworzPlan(true); przelicz(true); podpisz(`Dodane jako punkt ${gdzie + 1}`);
+  zapamietaj(); plan.cele.splice(gdzie, 0, p); plan.nowy = p; otworzPlan(true); przelicz(true); podpisz(`Dodane jako punkt ${gdzie + 1}`);
 }

@@ -82,19 +82,19 @@ function zlapMiejsce(p) {
 }
 function jedzDo(m) {
   if (plan.cele.length > 1 && !confirm(`Zastąpić obecną trasę dojazdem do: ${m.n}?`)) return;
-  Object.assign(plan, {start: null, zMapy: false, cele: [[m.p[0], m.p[1], m.n]], powrot: ''}); otworzPlan(true); przelicz(true);
+  zapamietaj(); Object.assign(plan, {zapis: null, start: null, zMapy: false, cele: [[m.p[0], m.p[1], m.n]], powrot: ''}); otworzPlan(true); przelicz(true);
 }
 
 /* ---------- strefa prywatności ---------- */
 // w wysyłanym linku punkty blisko domu i garażu zastępuję miejscem na trasie poza strefą; null = nie ma czego wysłać
-function bezDomu(punkty) {
+function bezDomu(punkty, linia, powrot) {
   const r = +ust.ukryj, dom = miejsca.filter(m => STALE.includes(m.n) && m.p).map(m => m.p);
   const jawny = q => dom.every(d => Math.hypot((q[0] - d[0]) * JX, (q[1] - d[1]) * JY) >= r);
   if (!r || punkty.every(jawny)) return punkty;
-  const linia = plan.liczy ? [] : (plan.wynik?.czesci || []).flatMap(c => c.p), o = punkty.filter((q, i) => i === 0 || i === punkty.length - 1 || jawny(q));
+  const o = punkty.filter((q, i) => i === 0 || i === punkty.length - 1 || jawny(q));
   const pierwszy = linia.find(jawny), ostatniP = linia.findLast(jawny); if (!pierwszy) return null;
   if (!jawny(o[0])) o[0] = pierwszy;
-  if (!jawny(o[o.length - 1])) { if (plan.powrot && o.length > 2) o.pop(); else o[o.length - 1] = ostatniP; }
+  if (!jawny(o[o.length - 1])) { if (powrot && o.length > 2) o.pop(); else o[o.length - 1] = ostatniP; }
   return o[0] === o[o.length - 1] ? null : o;
 }
 pokazMiejsca();
