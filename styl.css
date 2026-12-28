@@ -20,7 +20,30 @@ button:disabled{opacity:.5}
 #stan.zle{background:#8f1d0b;color:#fff}
 #stan.zle .skos{display:inline}
 #stanopis{margin:0;max-width:240px;padding:10px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
-#pasek{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));background:var(--ziemia);font-variant-numeric:tabular-nums}
+#gorap{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:10px;max-width:calc(100vw - 104px);pointer-events:none}
+#gorap>*{pointer-events:auto}
+#skret{display:flex;align-items:center;gap:14px;min-height:76px;padding:8px 18px 8px 14px;border-radius:14px;background:var(--ziemia);font-variant-numeric:tabular-nums}
+#skretRys{flex:none;width:48px;height:48px}
+#skretRys svg{display:block;width:100%;height:100%}
+#skret b{display:block;font:700 38px/.95 var(--cyfry);white-space:nowrap}
+#skret span{display:block;margin-top:3px;font-size:16px;line-height:1.2;font-weight:600;color:var(--pyl)}
+#skret.blisko{min-height:120px}
+#skret.blisko #skretRys{width:78px;height:78px;color:var(--uwaga)}
+#skret.blisko b{font-size:56px}
+#skret.blisko span{font-size:18px}
+#skret.uwaga #skretRys{color:var(--uwaga)}
+#pasek{background:var(--ziemia);font-variant-numeric:tabular-nums}
+#alarm{display:flex;align-items:center;gap:12px;min-height:76px;padding:8px 18px 8px 14px;border-radius:14px;background:var(--ziemia);color:var(--uwaga);font-variant-numeric:tabular-nums}
+#alarm svg{flex:none;width:42px;height:42px}
+#alarm b{display:block;font:700 28px/1 var(--cyfry);color:var(--kreda)}
+#alarm span{display:block;margin-top:4px;font-size:16px;line-height:1.2;font-weight:600;color:var(--pyl)}
+#alarm.zle{background:#8f1d0b;color:#fff}
+#alarm.zle span{color:#fff}
+#pytanie{position:fixed;z-index:2;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--nad,118px) + 12px);max-width:560px;margin:auto;padding:16px;border-radius:18px;background:var(--ziemia)}
+#pytanie b{display:block;margin-bottom:12px;font-size:24px;line-height:1.15;color:var(--uwaga)}
+#pytanie button{min-height:84px;font-size:24px;font-weight:700;border-radius:16px}
+#wracam{background:var(--kreda);color:var(--ziemia)}
+#zmienTrase{background:none;border:3px solid var(--uwaga);color:var(--uwaga)}
 /* przyciski na mapie */
 #narzedzia{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--nad,118px) + 14px);display:flex;flex-direction:column;gap:12px}
 #narzedzia button{width:60px;height:60px;padding:13px;border-radius:50%;background:var(--ziemia)}
@@ -41,6 +64,7 @@ button:disabled{opacity:.5}
 #kafle .szybko b{font-size:66px;line-height:.82}
 #kafle span{display:flex;align-items:center;gap:6px;font-size:16px;line-height:1.2;font-weight:600;color:var(--pyl)}
 #kafle i{font-style:normal}
+#kmh.zaszybko{color:#ff6a52}
 #kafle>div>div{display:flex;align-items:baseline;gap:4px}
 #kafle>div>div>*{flex:none}
 #limit{align-self:flex-start;display:grid;place-items:center;flex:none;width:40px;height:40px;margin:-2px 0 0 2px;border:5px solid #c8201a;border-radius:50%;background:#fff;color:#111;font:700 21px/1 var(--cyfry);letter-spacing:-.02em}
@@ -60,11 +84,15 @@ button:disabled{opacity:.5}
 #punkty button{flex:none;min-height:44px;padding:0 14px;font-size:16px}
 #plan label{display:flex;justify-content:space-between;margin-top:12px;font-weight:600}
 #plan output{color:var(--uwaga);font-weight:700}
-#proporcja{display:block;width:100%;height:36px;margin:0;accent-color:var(--uwaga)}
-.krance{display:flex;justify-content:space-between;margin:-2px 0 12px;font-size:15px;color:var(--pyl)}
-#niepewne{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 10px}
-#niepewne i{flex:none;width:40px;height:24px;border-radius:12px;background:radial-gradient(circle at 12px 12px,#1b1611 8px,#a3947d 8.5px)}
-#niepewne[aria-checked=true] i{background:radial-gradient(circle at 28px 12px,#1b1611 8px,var(--uwaga) 8.5px)}
+#proporcja{display:block;width:100%;height:36px;margin:0 0 8px;accent-color:var(--uwaga)}
+#pikaj,#glosNaw{width:100%;margin-bottom:10px;justify-content:flex-start;text-align:left}
+@media (max-height:720px){.planuje #narzedzia{display:grid;grid-template-columns:repeat(2,60px)}}
+#powrot{display:grid;grid-template-columns:auto auto auto;gap:6px;margin-top:12px}
+#powrot button{min-height:46px;padding:0 6px;font-size:16px;line-height:1.1}
+#powrot button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+.przel{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 10px}
+.przel i{flex:none;width:40px;height:24px;border-radius:12px;background:radial-gradient(circle at 12px 12px,#1b1611 8px,#a3947d 8.5px)}
+.przel[aria-checked=true] i{background:radial-gradient(circle at 28px 12px,#1b1611 8px,var(--uwaga) 8.5px)}
 #planCofnij{padding:0 10px}
 .trasy{margin-bottom:24px}
 .trasy .glowny{grid-column:1/-1}
@@ -110,12 +138,13 @@ textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-
   #wlacz{min-height:52px}
   #dol{max-height:100%}
   #plan{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}
-  #plan .glowa{grid-row:1/3}
-  #udzial{grid-column:1}
-  #plan label{grid-column:2;grid-row:1;margin-top:0}
-  #proporcja{grid-column:2;grid-row:2;height:28px}
-  .krance{grid-column:2;grid-row:3;margin-bottom:6px}
-  #plan .dwa{grid-column:2;grid-row:4/6}
-  #punkty{grid-column:1;margin:6px 0 0;padding:0}
+  #plan .glowa{grid-area:1/1/3/2}
+  #udzial{grid-column:1;grid-row:3;margin-top:4px}
+  #punkty{grid-column:1;grid-row:4;margin:6px 0 0;padding:0}
+  #powrot{grid-column:2;grid-row:1;margin:0}
+  #plan label{grid-column:2;grid-row:2;margin-top:6px}
+  #proporcja{grid-column:2;grid-row:3;height:28px}
+  #plan .dwa{grid-column:2;grid-row:4}
+  #pytanie{right:auto;width:430px}
   .planuje #narzedzia{display:none}
 }

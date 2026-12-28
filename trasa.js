@@ -1,11 +1,11 @@
 'use strict';
 // Liczy trasy w osobnym wątku, żeby mapa się nie zacinała. Działa bez zasięgu, na pliku siec.bin.
 // siec.bin: liczby zmiennej długości; węzły i odcinki, współrzędne jako przyrosty ×100000.
-// Bajt odcinka: 0-2 rodzaj (0 asfalt lokalny, 1 wojewódzka, 2 krajowa, 3 ekspresowa, 4 gruntowa wolno, 5 gruntowa niepewna),
-// 3 żwir, 4 jeden kierunek, 5 dostępny bez dróg niepewnych.
+// Bajt odcinka: 0-2 rodzaj (0 ulica lokalna, 1 powiatowa i wojewódzka, 2 krajowa, 3 ekspresowa, 4 gruntowa wolno, 5 gruntowa niepewna),
+// 3 żwir, 4 jeden kierunek, 5 dostępny bez dróg niepewnych, 6 rondo.
 const KX = 111320 * Math.cos(50.93 * Math.PI / 180) / 1e5, KY = 1.1132;
-const PREDKOSC = [45, 65, 75, 95, 20, 18];                 // km/h do szacowania czasu
-const WAGA = [1, 1.15, 1.4, 3, 1, 1.5];                    // spokojniejsze i pewniejsze drogi mają pierwszeństwo
+const PREDKOSC = [35, 55, 75, 95, 20, 18];                 // km/h do szacowania czasu
+const WAGA = [1.2, 1, 1.05, 3, 1, 1.5];                    // asfaltem raczej głównymi, żeby nie kluczyć po osiedlach
 const DALEKO = 1500;                                       // metry od najbliższej drogi, przy których punkt jest poza mapą
 let S = null;
 
@@ -29,7 +29,10 @@ function wczytaj(buf) {
   for (let k = 0; k < n; k++) od[k + 1] += od[k];
   const w = od.slice(), as = new Int32Array(od[n]);
   for (let k = 0; k < e; k++) { as[w[ea[k]]++] = k; if (!(ef[k] & 16)) as[w[eb[k]]++] = k; }
-  S = {n, e, nx, ny, ea, eb, ef, eo, el, gx: Int32Array.from(gx), gy: Int32Array.from(gy), od, as,
+  const wo = new Int32Array(n + 1); for (let k = 0; k < e; k++) { wo[ea[k] + 1]++; wo[eb[k] + 1]++; }
+  for (let k = 0; k < n; k++) wo[k + 1] += wo[k];
+  const wp = wo.slice(), ws = new Int32Array(2 * e); for (let k = 0; k < e; k++) { ws[wp[ea[k]]++] = k; ws[wp[eb[k]]++] = k; }
+  S = {n, e, wo, ws, nx, ny, ea, eb, ef, eo, el, gx: Int32Array.from(gx), gy: Int32Array.from(gy), od, as,
     koszt: new Float64Array(n), znak: new Int32Array(n), zE: new Int32Array(n), runda: 0};
 }
 
@@ -96,26 +99,82 @@ function wytnij({e, a, b}) {
   return b < a ? o.reverse() : o;
 }
 
-function przejazd(miejsca, x, niepewne) {
-  const asf = Math.max(1, 2 ** x), gr = Math.max(1, 2 ** -x), mn = WAGA.map((w, i) => i < 4 ? w * asf : w * gr);
-  if (!niepewne) mn[5] = Infinity;
-  const uzyte = new Set(), kroki = [];
+// powrot: '' w jedną stronę, 'petla' wraca na start tak samo jak jedzie (inną drogą, jeśli się da), 'asfalt' wraca asfaltem
+function przejazd(miejsca, x, niepewne, powrot, koniec) {
+  const wagi = x => { const m = WAGA.map((w, i) => w * Math.max(1, 2 ** (i < 4 ? x : -x))); if (!niepewne) m[5] = Infinity; return m; };
+  const mn = wagi(x); if (powrot) miejsca = [...miejsca, koniec];
+  const uzyte = new Set(), kroki = [], nogi = []; let tam = 0;
   for (let i = 1; i < miejsca.length; i++) {
-    const o = odcinek(miejsca[i - 1], miejsca[i], mn, uzyte); if (!o) return {brak: i};
+    const nazad = powrot === 'asfalt' && i === miejsca.length - 1; if (nazad) tam = kroki.length;
+    const o = odcinek(miejsca[i - 1], miejsca[i], nazad ? wagi(-3) : mn, nazad ? new Set() : uzyte); if (!o) return {brak: i};
     for (const k of o) if (Math.abs(k.a - k.b) > .5) { kroki.push(k); uzyte.add(k.e); }
+    nogi.push(kroki.length);
   }
-  const m = [0, 0, 0]; let czas = 0;
-  for (const k of kroki) { const c = S.ef[k.e] & 7, d = Math.abs(k.a - k.b); m[c < 4 ? 0 : c - 3] += d; czas += d / (PREDKOSC[c] + (S.ef[k.e] & 8 ? 8 : 0)) * 3.6; }
+  const m = [0, 0, 0], t = [0, 0]; let czas = 0; tam ||= kroki.length;
+  // proporcję liczę bez powrotu asfaltem
+  for (const [i, k] of kroki.entries()) { const c = S.ef[k.e] & 7, d = Math.abs(k.a - k.b); m[c < 4 ? 0 : c - 3] += d; if (i < tam) t[+(c > 3)] += d; czas += d / (PREDKOSC[c] + (S.ef[k.e] & 8 ? 8 : 0)) * 3.6; }
   const razem = m[0] + m[1] + m[2];
-  return {kroki, m, razem, czas, udzial: razem ? (m[1] + m[2]) / razem * 100 : 0};
+  return {kroki, nogi, m, razem, czas, nazad: razem - t[0] - t[1], udzial: razem ? t[1] / (t[0] + t[1]) * 100 : 0};
 }
 
 // cel = ile procent trasy ma iść gruntówkami; szukam trasy, która jest najbliżej tej proporcji
-function policz({punkty, cel, niepewne}) {
+// skręty: tylko tam, gdzie naprawdę jest wybór drogi; metry liczone od startu trasy
+function zakrety(kroki, nogi) {
+  const p = [], m = [0], konce = []; let suma = 0;
+  for (const k of kroki) {
+    for (const q of wytnij(k)) { const o = p[p.length - 1]; if (o) { const d = Math.hypot((q[0] - o[0]) * KX, (q[1] - o[1]) * KY) * 1e5; if (d < .05) continue; suma += d; m.push(suma); } p.push(q); }
+    konce.push(suma);
+  }
+  const w = x => { x = Math.max(0, Math.min(suma, x)); let a = 1, b = m.length - 1; while (a < b) { const c = (a + b) >> 1; if (m[c] < x) a = c + 1; else b = c; } const t = (x - m[a - 1]) / (m[a] - m[a - 1] || 1); return [p[a - 1][0] + t * (p[a][0] - p[a - 1][0]), p[a - 1][1] + t * (p[a][1] - p[a - 1][1])]; };
+  const az = (a, b) => Math.atan2((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) * 180 / Math.PI, roz = (a, b) => ((b - a + 540) % 360 + 360) % 360 - 180;
+  const rodz = k => { const c = S.ef[k.e] & 7; return c < 4 ? 'asfalt' : c === 4 ? 'wolno' : 'niepewna'; };
+  // kierunek, w którym odchodzi z węzła inna droga
+  const odchodzi = (e, n) => { const zp = S.ea[e] === n, q = wytnij(zp ? {e, a: 0, b: Math.min(18, S.el[e])} : {e, a: S.el[e], b: Math.max(0, S.el[e] - 18)}); return az(q[0], q[q.length - 1]); };
+  const o = [];
+  for (let i = 0; i < kroki.length - 1; i++) {
+    const a = kroki[i], b = kroki[i + 1], x = konce[i], n = rodz(b), kier = roz(az(w(x - 18), w(x)), az(w(x), w(x + 18)));
+    if (a.e === b.e) { if (Math.sign(a.b - a.a) !== Math.sign(b.b - b.a)) o.push({m: x, t: 'zawroc', n}); continue; }
+    if (S.ef[b.e] & 64) {
+      if (S.ef[a.e] & 64) continue;
+      // rondo: liczę zjazdy aż do tego, którym zjeżdżam
+      let z = 0, j = i + 1;
+      for (; j < kroki.length && S.ef[kroki[j].e] & 64; j++) { const q = kroki[j], v = q.b > q.a ? S.eb[q.e] : S.ea[q.e]; for (let r = S.od[v]; r < S.od[v + 1]; r++) if (!(S.ef[S.as[r]] & 64)) { z++; break; } }
+      o.push({m: x, do: konce[j - 1], t: 'rondo', zjazd: Math.max(1, z), n: j < kroki.length ? rodz(kroki[j]) : n}); continue;
+    }
+    if (S.ef[a.e] & 64) continue;
+    const v = a.b > a.a ? S.eb[a.e] : S.ea[a.e], wej = az(w(x - 18), w(x)), asf = n === 'asfalt' && rodz(a) === 'asfalt'; let rozw = false, prosciej = null;
+    for (let r = S.wo[v]; r < S.wo[v + 1]; r++) {
+      const e = S.ws[r]; if (e === a.e || e === b.e) continue;
+      if (S.ef[e] & 16 && S.ea[e] !== v) continue;                  // tam i tak nie wolno wjechać
+      if (asf && (S.ef[e] & 7) > 3 && Math.abs(kier) < 55) continue;   // polna droga przy zakręcie asfaltu to nie skrzyżowanie
+      rozw = true; const g = roz(wej, odchodzi(e, v)); if (Math.abs(g) < 28 && (prosciej == null || Math.abs(g) < Math.abs(prosciej))) prosciej = g;
+    }
+    const typ = z => { const s = z > 0 ? 'P' : 'L', k = Math.abs(z); return k > 165 ? 'zawroc' : k < 52 ? 'lekko' + s : k < 125 ? (s === 'P' ? 'prawo' : 'lewo') : 'ostro' + s; };
+    if (Math.abs(kier) <= 165 && !rozw) continue;
+    if (Math.abs(kier) >= 28) {
+      // dwa skręty w tę samą stronę tuż po sobie (np. przez pas zieleni) to dla kierowcy jeden
+      const q = o[o.length - 1];
+      if (q?.kier && x - (q.do || q.m) < 30 && Math.sign(q.kier) === Math.sign(kier)) { q.kier += kier; q.do = x; q.t = typ(q.kier); q.n = n; }
+      else o.push({m: x, t: typ(kier), n, kier});
+    }
+    else if (prosciej != null) o.push({m: x, t: kier > prosciej ? 'trzymajP' : 'trzymajL', n});
+  }
+  // początek niepewnej drogi, jeśli nie zapowiada go skręt w tym samym miejscu
+  for (let i = 0; i < kroki.length; i++) if (rodz(kroki[i]) === 'niepewna' && (!i || rodz(kroki[i - 1]) !== 'niepewna')) {
+    let j = i, d = 0; while (j < kroki.length && rodz(kroki[j]) === 'niepewna') { d += Math.abs(kroki[j].a - kroki[j].b); j++; }
+    const x = i ? konce[i - 1] : 0; if (d > 50 && !o.some(z => Math.abs(z.m - x) < 40)) o.push({m: x, t: 'niepewna', n: 'niepewna'});
+  }
+  nogi.slice(0, -1).forEach(k => { if (k) o.push({m: konce[k - 1], t: 'punkt', n: 'punkt'}); });
+  o.sort((a, b) => a.m - b.m); o.push({m: suma, t: 'meta', n: 'meta'});
+  return {zakrety: o, punktyM: nogi.map(k => k ? konce[k - 1] : 0)};
+}
+
+function policz({punkty, cel, niepewne, powrot = '', koniec = null}) {
   const miejsca = [];
   for (let i = 0; i < punkty.length; i++) { const p = przyklej(punkty[i], niepewne); if (!p || p.d > DALEKO) return {blad: 'daleko', punkt: i}; miejsca.push(p); }
+  const doDomu = powrot ? koniec ? przyklej(koniec, niepewne) : miejsca[0] : null;
   const proby = []; let brak = null;
-  const sprawdz = x => { const w = przejazd(miejsca, x, niepewne); if (w.kroki) proby.push({x, ...w}); else brak = w.brak; return w.kroki; };
+  const sprawdz = x => { const w = przejazd(miejsca, x, niepewne, powrot, doDomu); if (w.kroki) proby.push({x, ...w}); else brak = w.brak; return w.kroki; };
   for (const x of [-3, -1, 0, 1, 2, 4]) if (!sprawdz(x)) break;
   if (!proby.length) return {blad: 'brak', punkt: brak};
   // dokładniej w miejscu, gdzie proporcja przeskakuje przez oczekiwaną
@@ -133,7 +192,7 @@ function policz({punkty, cel, niepewne}) {
     if (o && o.r === r) o.p.push(...p.slice(1)); else czesci.push({r, p});
   }
   const najw = Math.max(...proby.map(p => p.udzial)), najm = Math.min(...proby.map(p => p.udzial));
-  return {czesci, metry: w.razem, asfalt: w.m[0], wolno: w.m[1], niepewna: w.m[2], sekundy: w.czas, udzial: w.udzial, najw, najm, odsun: miejsca.map(p => p.d), miejsca: miejsca.map(p => [p.x / 1e5, p.y / 1e5])};
+  return {czesci, ...zakrety(w.kroki, w.nogi), metry: w.razem, asfalt: w.m[0], wolno: w.m[1], niepewna: w.m[2], sekundy: w.czas, udzial: w.udzial, nazad: w.nazad, najw, najm, odsun: miejsca.map(p => p.d), miejsca: miejsca.map(p => [p.x / 1e5, p.y / 1e5])};
 }
 
 if (typeof WorkerGlobalScope !== 'undefined') {

@@ -2,9 +2,11 @@
 
 Nawigacja terenówką po legalnych drogach gruntowych Dolnego Śląska: https://rovof16.github.io/gruntowki/
 
-Teraz: **ekran dzienny i układanie trasy**. Mapa z cieniowaniem terenu, drogi pokolorowane według tego, czy wolno nimi jechać, prędkość, wysokość i nachylenie. Przytrzymanie palca na mapie stawia punkt trasy, a suwak ustala, ile ma być gruntówek. Położenie zostaje w telefonie i nigdzie nie jest wysyłane.
+Teraz: **ekran dzienny, układanie trasy i prowadzenie**. Mapa z cieniowaniem terenu, drogi pokolorowane według tego, czy wolno nimi jechać, prędkość, wysokość i nachylenie. Przytrzymanie palca na mapie stawia punkt trasy, a suwak ustala, ile ma być gruntówek. Położenie zostaje w telefonie i nigdzie nie jest wysyłane.
 
 - `app.js`: mapa, GPS, licznik
+- `radary.js`: czerwony licznik, piknięcia, fotoradary; `radary.json`: radary i odcinkowe pomiary (OpenStreetMap)
+- `jedz.js`: prowadzenie po trasie, okienko ze skrętem i głos
 - `plan.js`: układanie trasy na ekranie, `trasa.js`: liczenie trasy w telefonie, `siec.bin`: sieć dróg
 - `drogi-klasy.json`: drogi gruntowe okolic Ślęży i Wrocławia, podzielone na `wolno`, `niepewna`, `zakaz` oraz `g` (ziemia) i `z` (żwir)
 - `predkosc.json`: ograniczenia prędkości na asfaltach (OpenStreetMap)
