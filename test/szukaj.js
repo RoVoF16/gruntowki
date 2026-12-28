@@ -43,14 +43,15 @@ function najblizsze(baza, r, reszta) {
   }
   return l.slice(0, 12);
 }
-function poNazwie(baza, q) {
+// „dokladnie” to wpisany tekst z polskimi znakami: Ślęża ma wygrać ze Ślęzą
+function poNazwie(baza, q, dokladnie = '') {
   const t = q.split(' ').filter(x => !POMIN.has(x)), tu = skadLicze(); if (!t.length) return [];
   const o = [];
   for (const m of baza.miejsca) {
     let wNazwie = 0, ok = true; for (const x of t) { if (pasuje(x, m.s)) wNazwie++; else if (!pasuje(x, m.g)) { ok = false; break; } }
     if (!ok || !wNazwie) continue;
     const cale = m.s.join(' '), d = metrow(m.p, tu);
-    o.push({...m, d, w: (WAGA_R[m.r] ?? 3) + Math.min(5, d / 20000) - (cale === t.join(' ') ? 4 : cale.startsWith(t.join(' ')) ? 1.5 : 0)});
+    o.push({...m, d, w: (WAGA_R[m.r] ?? 3) + Math.min(5, d / 20000) - (cale === t.join(' ') ? 4 : cale.startsWith(t.join(' ')) ? 1.5 : 0) - (m.n.toLowerCase() === dokladnie ? 2 : 0)});
   }
   return o.sort((a, b) => a.w - b.w).slice(0, 12);
 }
@@ -108,7 +109,7 @@ async function szukajTeraz() {
   let baza; if (!baza_) pokazWyniki([], 'Wczytuję miejsca…');
   try { baza = await wczytajBaze(); } catch { if (nr === pytanieNr) pokazWyniki([], 'Nie mam jeszcze listy miejsc w telefonie. Otwórz wyszukiwarkę raz z zasięgiem, potem zadziała bez niego.'); return; }
   if (nr !== pytanieNr) return;
-  const r = rodzajZ(q), blisko = r ? najblizsze(baza, r.r, r.reszta) : []; let nazwy = blisko.length ? [] : poNazwie(baza, q);
+  const r = rodzajZ(q), blisko = r ? najblizsze(baza, r.r, r.reszta) : []; let nazwy = blisko.length ? [] : poNazwie(baza, q, $('szukajPole').value.trim().toLowerCase());
   if (blisko.length) { pokazWyniki(blisko, ''); return; }
   if (nazwy.length) pokazWyniki(nazwy, '');
   const a = await adresy(baza, q); if (nr !== pytanieNr) return;
