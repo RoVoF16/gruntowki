@@ -10,7 +10,7 @@
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=8">
+<link rel="stylesheet" href="styl.css?v=9">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
@@ -74,6 +74,9 @@
   <div id="menu" hidden>
     <h2>Trasa</h2>
     <div class="dwa trasy"><button id="trasaMenu" class="glowny" type="button">Nowa trasa</button><button id="trasaWyslij" type="button" hidden>Wyślij ekipie</button><button id="trasaUsun" type="button" hidden>Usuń trasę</button></div>
+    <h2>Moje miejsca</h2>
+    <div id="miejsca" class="dwa"></div>
+    <button id="ustawieniaMenu" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 14h20M38 14h4M6 34h4M22 34h20"/><circle cx="32" cy="14" r="6"/><circle cx="16" cy="34" r="6"/></svg>Ustawienia</button>
     <h2>Kolory dróg</h2>
     <ul class="legenda">
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#1fa04e" stroke-width="6" stroke-dasharray="7.200 4.800"/></svg><span><b>Zielona:</b> gminna gruntowa, można jechać</span></li>
@@ -83,10 +86,6 @@
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#1fa04e" stroke-width="6" stroke-dasharray="20 5"/></svg><span>długie kreski: żwir, krótkie: ziemia</span></li>
     </ul>
     <p class="drobne">Znak przy drodze jest zawsze ważniejszy niż mapa. Kolory i ograniczenia prędkości są na razie dla okolic Ślęży i Wrocławia.</p>
-    <h2>Dźwięki</h2>
-    <button id="glosNaw" class="przel" type="button" role="switch" aria-checked="true"><i></i>Głos nawigacji</button>
-    <button id="pikaj" class="przel" type="button" role="switch" aria-checked="true"><i></i>Piknięcia przy prędkości i fotoradarach</button>
-    <p class="drobne">Radary są z OpenStreetMap, stan z 28.12.2026. Mogą być niepełne.</p>
     <div id="proba">
       <h2>Próba telefonu</h2>
       <div id="przed">
@@ -121,10 +120,42 @@
   </div>
 </section>
 
+<div id="wskaz" role="status" hidden><p id="wskazTekst"></p><button id="wskazAnuluj" type="button">Anuluj</button></div>
+
+<dialog id="ustawienia" aria-labelledby="ustawieniaTytul">
+  <div class="naglowek"><h2 id="ustawieniaTytul">Ustawienia</h2><button type="button" data-zamknij>Gotowe</button></div>
+  <h3>Dźwięki</h3>
+  <button id="glosNaw" class="przel" type="button" role="switch" aria-checked="true"><i></i>Głos nawigacji</button>
+  <button id="pikaj" class="przel" type="button" role="switch" aria-checked="true"><i></i>Piknięcia</button>
+  <p class="drobne">Piknięcia słychać przy prędkości, fotoradarach i zjechaniu z trasy. Radary są z OpenStreetMap, stan z 28.12.2026. Mogą być niepełne.</p>
+  <h3>Mapa podczas jazdy</h3>
+  <button class="przel" type="button" role="switch" data-ust="zoomSkret"><i></i>Przybliżaj przed skrętem</button>
+  <button class="przel" type="button" role="switch" data-ust="zoomPredkosc"><i></i>Oddalaj przy szybkiej jeździe</button>
+  <h3>Kolor trasy</h3>
+  <div class="wybor kolory" role="group" aria-label="Kolor trasy"><button type="button" data-ust="kolor" value="niebieska"><i style="background:#1257e6"></i>Niebieska</button><button type="button" data-ust="kolor" value="fioletowa"><i style="background:#7a2bd6"></i>Fioletowa</button><button type="button" data-ust="kolor" value="czarna"><i style="background:#1b1611"></i>Czarna</button><button type="button" data-ust="kolor" value="drogi"><i style="background:linear-gradient(90deg,#1fa04e 0 34%,#f2a900 34% 67%,#6b6862 67%)"></i>Jak drogi</button></div>
+  <h3>Przyciski na mapie</h3>
+  <div class="wybor" role="group" aria-label="Wielkość przycisków na mapie"><button type="button" data-ust="przyciski" value="zwykle">Zwykłe</button><button type="button" data-ust="przyciski" value="duze">Duże</button></div>
+  <h3>Moje miejsca</h3>
+  <div id="miejscaLista"></div>
+  <h3>Prywatność</h3>
+  <p class="drobne">Gdy wysyłasz trasę ekipie, okolica domu i garażu jest ukryta. Link zaczyna się wtedy dopiero poza nią.</p>
+  <div class="wybor" role="group" aria-label="Promień ukrytej okolicy"><button type="button" data-ust="ukryj" value="0">Nie ukrywaj</button><button type="button" data-ust="ukryj" value="500">500 m</button><button type="button" data-ust="ukryj" value="1000">1 km</button></div>
+</dialog>
+
+<dialog id="miejsceOkno" aria-labelledby="miejsceTytul">
+  <h2 id="miejsceTytul"></h2>
+  <label id="miejsceNazwaPole">Nazwa<input id="miejsceNazwa" type="text" maxlength="24" autocomplete="off"></label>
+  <p id="miejsceBlad" role="alert" hidden></p>
+  <button id="miejsceTu" class="glowny" type="button">Tu, gdzie jestem</button>
+  <button id="miejsceMapa" type="button">Wskażę na mapie</button>
+  <button type="button" data-zamknij>Anuluj</button>
+</dialog>
+
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=8"></script>
-<script src="radary.js?v=8"></script>
-<script src="jedz.js?v=8"></script>
-<script src="plan.js?v=8"></script>
+<script src="app.js?v=9"></script>
+<script src="radary.js?v=9"></script>
+<script src="jedz.js?v=9"></script>
+<script src="ustawienia.js?v=9"></script>
+<script src="plan.js?v=9"></script>
 </body>
 </html>

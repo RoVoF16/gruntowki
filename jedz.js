@@ -23,14 +23,16 @@ const rysunek = t => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" st
 // nowa trasa z trasa.js: spłaszczam do jednej linii z metrami od startu
 const JX = 111320 * Math.cos(50.93 * Math.PI / 180), JY = 111320;
 function nowaTrasa(w) {
+  if (!w?.blad) dojechane = false;
   // nowej trasy nie ma: w trakcie jazdy zostaje stara
   if (w?.blad && jazdaPo?.odNowa) { jazdaPo.odNowa = false; mow('Stąd nie znalazłem nowej trasy.'); return false; }
-  if (!w?.czesci) { jazdaPo = null; $('pytanie').hidden = true; pokazSkret(null); rysujSkret(null); pokazCel(); return true; }
-  const p = [], m = [0];
-  for (const c of w.czesci) for (const q of c.p) { const o = p[p.length - 1]; if (o) { const d = Math.hypot((q[0] - o[0]) * JX, (q[1] - o[1]) * JY); if (d < .05) continue; m.push(m[m.length - 1] + d); } p.push(q); }
+  if (!w?.czesci) { jazdaPo = null; minione = []; $('pytanie').hidden = true; pokazSkret(null); rysujSkret(null); pokazCel(); return true; }
+  const p = [], m = [0], konce = [];
+  for (const c of w.czesci) { for (const q of c.p) { const o = p[p.length - 1]; if (o) { const d = Math.hypot((q[0] - o[0]) * JX, (q[1] - o[1]) * JY); if (d < .05) continue; m.push(m[m.length - 1] + d); } p.push(q); } konce.push(m[m.length - 1]); }
   // po przeliczeniu w trakcie jazdy prowadzę dalej, bez czekania na dojazd
   const tu = jazdaPo?.odNowa ? jazdaPo.tu : null;
-  jazdaPo = {p, m, dl: m[m.length - 1], w, skrety: w.zakrety, i: 0, gdzie: 0, wTrasie: false, poza: 0, powiedziane: new Set(), pytane: false, tu, szukam: !!tu, odM: metry, odNowa: false};
+  if (tu) { if (jazdaPo.gdzie > 1) minione.push(kawalek(jazdaPo, 0, jazdaPo.gdzie)); } else minione = [];
+  jazdaPo = {konce, szaro: 0, p, m, dl: m[m.length - 1], w, skrety: w.zakrety, i: 0, gdzie: 0, wTrasie: false, poza: 0, powiedziane: new Set(), pytane: false, tu, szukam: !!tu, odM: metry, odNowa: false};
   if (tu) { jazdaPo.wTrasie = naTrasie(tu[0], tu[1], 0, 200).d < 50; pokazSkret(null); }
   $('pytanie').hidden = true;
   pokazCel(); return true;
@@ -73,11 +75,12 @@ function prowadz(c, v) {
   }
   if (j.pytane) { j.pytane = false; $('pytanie').hidden = true; mow('Wróciłeś na trasę.'); }
   j.poza = 0; j.gdzie = g.m;
+  if (Math.abs(j.gdzie - j.szaro) >= 20) { j.szaro = j.gdzie; rysuj(); }
   while (j.i < j.skrety.length && j.skrety[j.i].m < j.gdzie - 12) j.i++;
   const s = j.skrety[j.i]; pokazCel();
   if (!s) return;
   const d = Math.max(0, s.m - j.gdzie), n = j.skrety[j.i + 1], potem = n && n.m - s.m < 70 && n.t !== 'niepewna' && n.t !== 'meta' ? n : null;
-  if (s.t === 'meta' && d < 20) { mow('Jesteś na mecie.'); jazdaPo = null; pokazSkret(null); rysujSkret(null); pokazCel(); podpisz('Jesteś na mecie'); return; }
+  if (s.t === 'meta' && d < 20) { mow('Jesteś na mecie.'); minione.push(j.p); jazdaPo = null; dojechane = true; rysuj(); pokazSkret(null); rysujSkret(null); pokazCel(); podpisz('Jesteś na mecie'); return; }
   pokazSkret(s, d, null, potem); rysujSkret(s);
   // głos: 500 m, 100 m i tuż przed; przy większej prędkości trochę wcześniej
   const raz = (k, t) => { const q = j.i + k; if (!j.powiedziane.has(q)) { j.powiedziane.add(q); mow(t); } };
@@ -113,18 +116,27 @@ function kawalek(j, m1, m2) {
   const o = [], w = x => { let i = 1; while (i < j.m.length - 1 && j.m[i] < x) i++; const t = Math.max(0, Math.min(1, (x - j.m[i - 1]) / (j.m[i] - j.m[i - 1] || 1))); return [j.p[i - 1][0] + t * (j.p[i][0] - j.p[i - 1][0]), j.p[i - 1][1] + t * (j.p[i][1] - j.p[i - 1][1])]; };
   o.push(w(Math.max(0, m1))); for (let i = 0; i < j.m.length; i++) if (j.m[i] > m1 && j.m[i] < m2) o.push(j.p[i]); o.push(w(Math.min(j.dl, m2))); return o;
 }
+// co zostało do przejechania (z rodzajem drogi) i co już za mną
+let minione = [], dojechane = false;
+function doNarysowania() {
+  if (dojechane) return {reszta: [], minione};
+  const c = plan.wynik?.czesci || [], j = jazdaPo;
+  if (!j?.wTrasie || j.w !== plan.wynik) return {reszta: c, minione};
+  const reszta = []; j.konce.forEach((k, i) => { const od = i ? j.konce[i - 1] : 0; if (k > j.gdzie) reszta.push(od >= j.gdzie ? c[i] : {r: c[i].r, p: kawalek(j, j.gdzie, k)}); });
+  return {reszta, minione: j.gdzie > 1 ? [...minione, kawalek(j, 0, j.gdzie)] : minione};
+}
 let narysowany = null;
 function rysujSkret(s) {
   if (narysowany === s || !mapa || !mapa.getSource?.('trasa')) return;
   narysowany = s;
   if (!mapa.getSource('skret')) {
     const k = document.createElement('canvas'); k.width = k.height = 72; const g = k.getContext('2d');
-    g.beginPath(); g.moveTo(36, 6); g.lineTo(64, 60); g.lineTo(36, 46); g.lineTo(8, 60); g.closePath(); g.fillStyle = '#1257e6'; g.strokeStyle = '#fff'; g.lineWidth = 6; g.lineJoin = 'round'; g.stroke(); g.fill();
+    g.beginPath(); g.moveTo(36, 6); g.lineTo(64, 60); g.lineTo(36, 46); g.lineTo(8, 60); g.closePath(); g.fillStyle = '#fff'; g.strokeStyle = '#1b1611'; g.lineWidth = 6; g.lineJoin = 'round'; g.stroke(); g.fill();
     mapa.addImage('grot', g.getImageData(0, 0, 72, 72), {pixelRatio: 2});
     mapa.addSource('skret', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
     const szer = (a, b) => ['interpolate', ['linear'], ['zoom'], 12, a, 17, b], u = {'line-cap': 'round', 'line-join': 'round'};
-    mapa.addLayer({id: 'skret-brzeg', type: 'line', source: 'skret', layout: u, paint: {'line-color': '#fff', 'line-width': szer(8, 16)}});
-    mapa.addLayer({id: 'skret-linia', type: 'line', source: 'skret', layout: u, paint: {'line-color': '#1257e6', 'line-width': szer(5, 11)}});
+    mapa.addLayer({id: 'skret-brzeg', type: 'line', source: 'skret', layout: u, paint: {'line-color': '#1b1611', 'line-width': szer(8, 17)}});
+    mapa.addLayer({id: 'skret-linia', type: 'line', source: 'skret', layout: u, paint: {'line-color': '#fff', 'line-width': szer(5, 11)}});
     mapa.addLayer({id: 'skret-grot', type: 'symbol', source: 'skret', filter: ['==', ['geometry-type'], 'Point'], layout: {'icon-image': 'grot', 'icon-rotate': ['get', 'k'], 'icon-rotation-alignment': 'map', 'icon-allow-overlap': true, 'icon-size': szer(.6, 1.1)}});
   }
   const f = [];

@@ -86,6 +86,9 @@ async function zrobMape() {
   mapa.on('load', () => dodajDrogi().catch(() => podpisz('Drogi się nie wczytały')).then(() => { rysuj(); dodajRadary(); if (plan.dopasuj && plan.wynik?.czesci) pokazCala(); }));
   sluchajPalca(); pokazZnaczniki();
   mapa.on('dragstart', () => { sledz = false; $('wroc').setAttribute('aria-pressed', false); });
+  let zPalcow = null;
+  mapa.on('zoomstart', e => { zPalcow = e.originalEvent ? mapa.getZoom() : null; });
+  mapa.on('zoomend', () => { if (zPalcow != null && sledz) poprawka = Math.max(-4, Math.min(4, poprawka + mapa.getZoom() - zPalcow)); zPalcow = null; });
   mapa.on('rotatestart', e => { if (e.originalEvent) ustawTryb('reczny'); });
   // w trakcie gestu nie przesuwam mapy za autem, żeby nie wyrywać jej spod palców
   for (const n of ['touchstart', 'touchend', 'touchcancel']) mapa.getCanvasContainer().addEventListener(n, e => { palce = e.touches.length; if (palce) zoomDo = 0; }, {passive: true});
@@ -105,19 +108,39 @@ function pokazMnie(p) {
   }
   znacznik.setLngLat(gdzie).setRotation(kurs ?? 0);
   // odczyt GPS przerywa trwającą animację, więc niedokończone przybliżanie prowadzę dalej
-  if (sledz && !palce) mapa.easeTo({center: gdzie, ...widok(), ...(Date.now() < zoomDo ? {zoom: celZoom} : {}), duration: 700});
+  if (!sledz || palce) return;
+  let z = Date.now() < zoomDo ? celZoom : null;
+  if (z == null && srednia > 1.5 && (z = zoomJazdy()) != null) { const t = mapa.getZoom(), r = z - t; z = Math.abs(r) < .05 ? null : t + Math.max(-.7, Math.min(.7, r)); }
+  mapa.easeTo({center: gdzie, ...widok(), ...(z == null ? {} : {zoom: z}), duration: 700});
 }
 function przybliz(o) {
   if (!mapa) return;
   const teraz = Date.now();
   celZoom = Math.max(6, Math.min(18, (teraz < zoomDo ? celZoom : mapa.getZoom()) + o)); zoomDo = teraz + 900;
+  if (sledz) poprawka = Math.max(-4, Math.min(4, poprawka + o));
   mapa.easeTo({zoom: celZoom, ...(sledz && ostatni ? {center: [ostatni.coords.longitude, ostatni.coords.latitude], ...widok()} : {}), duration: 300});
 }
 $('plus').onclick = () => przybliz(1);
 $('minus').onclick = () => przybliz(-1);
+// zbliżenie podczas jazdy: szybciej = dalej, przed skrętem = bliżej; „poprawka” to to, co kierowca sam przybliżył lub oddalił
+let poprawka = 0, srednia = 0, baza = null;
+const STOPNIE = [[0, 16.4], [20, 16.1], [40, 15.4], [60, 14.9], [90, 14.3], [130, 13.6]];
+function zoomJazdy() {
+  if (!ust.zoomSkret && !ust.zoomPredkosc) return null;
+  const k = srednia * 3.6, i = Math.max(1, STOPNIE.findIndex(s => k < s[0])), [a, b] = k >= 130 ? [STOPNIE[5], STOPNIE[5]] : [STOPNIE[i - 1], STOPNIE[i]];
+  const z = ust.zoomPredkosc ? a[1] + (b[1] - a[1]) * (a === b ? 0 : (k - a[0]) / (b[0] - a[0])) : 15.5;
+  if (baza == null || Math.abs(z - baza) > .25) baza = z;      // drobne zmiany prędkości nie ruszają mapy
+  const j = jazdaPo?.wTrasie && !jazdaPo.pytane ? jazdaPo : null, s = j?.skrety[j.i];
+  const skret = ust.zoomSkret && s && s.t !== 'niepewna' && s.m - j.gdzie < Math.max(150, srednia * 9);
+  return Math.max(10, Math.min(18, (skret ? Math.max(baza, 16.9) : baza) + poprawka));
+}
 let podpisTik = 0;
 function podpisz(t) { $('podpis').textContent = t; $('podpis').hidden = false; clearTimeout(podpisTik); podpisTik = setTimeout(() => { $('podpis').hidden = true; }, 1800); }
-$('wroc').onclick = () => { sledz = true; $('wroc').setAttribute('aria-pressed', true); if (ostatni) pokazMnie(ostatni); };
+// powrót do mojej strzałki od razu w zbliżeniu
+$('wroc').onclick = () => {
+  sledz = true; $('wroc').setAttribute('aria-pressed', true); poprawka = 0;
+  if (ostatni) { celZoom = (srednia > 1.5 ? zoomJazdy() : null) ?? 16.2; zoomDo = Date.now() + 1200; pokazMnie(ostatni); }
+};
 function ustawTryb(t) { tryb = t; $('kierunek').setAttribute('aria-pressed', t === 'jazda'); }
 $('kierunek').onclick = () => {
   // z każdego obrotu najpierw wracam na północ, dopiero z północy włączam kierunek jazdy
@@ -265,6 +288,7 @@ function pozycja(p) {
   if (v == null && ostatni && teraz > ostatniCzas) v = odleglosc(ostatni.coords, c) / ((teraz - ostatniCzas) / 1000);
   v = v || 0;
   if (v > 1.5 && c.heading != null && !Number.isNaN(c.heading)) kurs = c.heading;
+  srednia = srednia * .6 + v * .4;
   policzDroge(c); pokazLimit(c, v);
   if (proba) zapiszPozycje(p, teraz);
   const pierwszy = !ostatni;
@@ -371,7 +395,7 @@ document.querySelectorAll('#slychac button').forEach(b => b.onclick = () => {
 });
 function raport() {
   const w = wynik;
-  return ['Gruntówki, próba telefonu (wersja 8)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
+  return ['Gruntówki, próba telefonu (wersja 9)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
     `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}, w tym po zasłonięciu strony: ${w.przezUkrycie}`, `Odczyty: ${w.pozycji}`,
     `Średnia dokładność: ${w.pozycji ? Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'}`, `Strona zasłonięta: ${w.ukryta}`,
     `Ekran podtrzymany: ${w.ekran ? 'tak' : 'nie'}`, `Głos: słychać ${slychac}, komunikaty ${w.glos}, polski głos ${polski ? 'tak' : 'nie'}`,
