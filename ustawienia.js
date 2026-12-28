@@ -1,7 +1,7 @@
 'use strict';
 // Okienko ustawień oraz moje miejsca: dom, garaż i własne. Wszystko zostaje w pamięci telefonu.
 const USTAW = 'gruntowki-ustawienia', MIEJSCA = 'gruntowki-miejsca';
-const ust = {zoomSkret: true, zoomPredkosc: true, kolor: 'niebieska', przyciski: 'zwykle', ukryj: '500'};
+const ust = {pikPredkosc: true, pikRadar: true, pikTrasa: true, zapowiedz: true, glos: '', glosnosc: 'reczna', zoomSkret: true, zoomPredkosc: true, kolor: 'niebieska', przyciski: 'zwykle', ukryj: '500'};
 const wczytaj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const zachowaj = (k, w) => { try { localStorage.setItem(k, JSON.stringify(w)); } catch {} };
 for (const [k, w] of Object.entries(wczytaj(USTAW, {}))) if (typeof ust[k] === typeof w) ust[k] = w;
@@ -15,7 +15,17 @@ document.querySelectorAll('[data-ust]').forEach(b => { b.onclick = () => {
   const k = b.dataset.ust; ust[k] = b.classList.contains('przel') ? !ust[k] : b.value;
   zachowaj(USTAW, ust); pokazUstawienia(); if (k === 'kolor') kolorujTrase();
 }; });
-$('ustawieniaMenu').onclick = () => { pokazMiejsca(); $('ustawienia').showModal(); $('ustawienia').scrollTop = 0; };
+// polskie głosy z telefonu; przeglądarka nie mówi, który jest męski, więc wybiera się na słuch
+function pokazGlosy() {
+  const g = (mowa?.getVoices() || []).filter(v => /^pl/i.test(v.lang)), l = $('glosy'); l.replaceChildren();
+  $('glosyOpis').textContent = g.length > 1 ? 'Który głos (dotknij, żeby posłuchać)' : 'Telefon ma tylko jeden polski głos. Kolejne można dodać w ustawieniach Androida, w mowie syntezowanej.';
+  if (g.length < 2) return;
+  const wybrany = g.find(v => v.voiceURI === ust.glos) || polski || g[0];
+  g.slice(0, 8).forEach((v, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = 'Głos ' + (i + 1); b.setAttribute('aria-pressed', v.voiceURI === wybrany.voiceURI);
+    b.onclick = () => { ust.glos = v.voiceURI; zachowaj(USTAW, ust); pokazGlosy(); mowa.cancel(); powiedz('Za sto metrów w prawo.'); }; l.append(b); });
+}
+mowa?.addEventListener?.('voiceschanged', pokazGlosy);
+$('ustawieniaMenu').onclick = () => { pokazGlosy(); pokazMiejsca(); $('ustawienia').showModal(); $('ustawienia').scrollTop = 0; };
 document.querySelectorAll('[data-zamknij]').forEach(b => { b.onclick = () => b.closest('dialog').close(); });
 pokazUstawienia();
 

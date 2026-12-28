@@ -3,7 +3,8 @@
 const GLOS = 'gruntowki-glos';
 let mowi = true, jazdaPo = null;
 try { mowi = localStorage.getItem(GLOS) !== '0'; } catch {}
-const pokazGlos = () => $('glosNaw').setAttribute('aria-checked', mowi);
+const pokazGlos = () => { $('glosNaw').setAttribute('aria-checked', mowi); $('cisza').setAttribute('aria-pressed', !mowi); };
+$('cisza').onclick = () => { $('glosNaw').onclick(); podpisz(mowi ? 'Głos włączony' : 'Głos wyciszony'); };
 $('glosNaw').onclick = () => { mowi = !mowi; try { localStorage.setItem(GLOS, mowi ? '1' : '0'); } catch {} pokazGlos(); if (mowi) powiedz('Głos włączony.'); else mowa?.cancel(); };
 pokazGlos();
 const mow = t => { if (mowi) powiedz(t); };
@@ -66,7 +67,7 @@ function prowadz(c, v) {
   }
   if (g.d > tol + 10) {
     // pytam, co dalej; bez odpowiedzi po 300 m liczę nową trasę, a po powrocie na trasę pytanie samo znika
-    if (!j.pytane && v > 1.5 && ++j.poza >= 4) { j.pytane = true; j.odM = metry; $('pytanie').hidden = false; rysujSkret(null); pik(900); mow('Zjechałeś z trasy. Zmienić trasę czy zawracasz?'); }
+    if (!j.pytane && v > 1.5 && ++j.poza >= 4) { j.pytane = true; j.odM = metry; $('pytanie').hidden = false; rysujSkret(null); pik(1500, 'pikTrasa'); mow('Zjechałeś z trasy. Zmienić trasę czy zawracasz?'); }
     if (j.pytane) {
       j.tu = [px, py]; pokazSkret({t: 'zawroc'}, naTrasie(px, py, 0, Infinity).d, 'do trasy, w linii prostej');
       if (!$('pytanie').hidden && metry - j.odM > 300) nowaStad();
@@ -89,7 +90,7 @@ function prowadz(c, v) {
   if (s.t === 'meta') { if (d < 300) raz('m', `${zaokr(d)}meta.`); return; }
   if (d <= blisko) { if (s.t === 'punkt') raz('t', 'To Twój punkt.'); else if (s.t !== 'niepewna') raz('t', do_[0].toUpperCase() + do_.slice(1) + dalej + '.'); j.powiedziane.add(j.i + 's'); j.powiedziane.add(j.i + 'p'); }
   else if (d <= setka) { raz('s', zaokr(d) + do_ + dalej + '.'); j.powiedziane.add(j.i + 'p'); }
-  else if (d <= 520 && d > 330) raz('p', zaokr(d) + do_ + '.');
+  else if (d <= 520 && d > 330 && ust.zapowiedz) raz('p', zaokr(d) + do_ + '.');
 }
 $('wracam').onclick = () => { $('pytanie').hidden = true; };
 function nowaStad(cicho) {

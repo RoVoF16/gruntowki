@@ -6,14 +6,16 @@ let radary = null, pikaj = true, dzwiek = null;
 try { pikaj = localStorage.getItem(PIK) !== '0'; } catch {}
 // przeglądarka pozwala na dźwięk dopiero po pierwszym dotknięciu strony
 addEventListener('pointerdown', () => { try { dzwiek ||= new (window.AudioContext || window.webkitAudioContext)(); if (dzwiek.state !== 'running') dzwiek.resume(); } catch {} }, {passive: true});
-function pik(ton) {
-  if (!pikaj || !dzwiek || dzwiek.state !== 'running') return;
+function pik(ton, rodzaj) {
+  if (!pikaj || rodzaj && !ust[rodzaj] || !dzwiek || dzwiek.state !== 'running') return;
+  // wysoki, równy ton zamiast krótkiego stuknięcia: lepiej przebija się przez hałas auta
   const t = dzwiek.currentTime, o = dzwiek.createOscillator(), g = dzwiek.createGain();
-  o.frequency.value = ton; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.22, t + .008); g.gain.exponentialRampToValueAtTime(.001, t + .09);
-  o.connect(g).connect(dzwiek.destination); o.start(t); o.stop(t + .1);
+  o.type = 'triangle'; o.frequency.value = ton;
+  g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9, t + .006); g.gain.setValueAtTime(.9, t + .13); g.gain.linearRampToValueAtTime(0, t + .17);
+  o.connect(g).connect(dzwiek.destination); o.start(t); o.stop(t + .18);
 }
 const pokazPik = () => $('pikaj').setAttribute('aria-checked', pikaj);
-$('pikaj').onclick = () => { pikaj = !pikaj; try { localStorage.setItem(PIK, pikaj ? '1' : '0'); } catch {} pokazPik(); pik(1300); };
+$('pikaj').onclick = () => { pikaj = !pikaj; try { localStorage.setItem(PIK, pikaj ? '1' : '0'); } catch {} pokazPik(); pik(2300); };
 pokazPik();
 
 /* ---------- przekroczenie prędkości ---------- */
@@ -23,7 +25,7 @@ function pilnujPredkosci(kmh) {
   // jedno piknięcie po przekroczeniu o ponad 10 km/h; następne dopiero, gdy najpierw zwolnisz
   if (!limit || kmh <= limit + 5) { zaSzybko = 0; pikniete = false; return; }
   zaSzybko = kmh > limit + 10 ? zaSzybko + 1 : 0;
-  if (zaSzybko >= 2 && !pikniete) { pikniete = true; pik(1300); }
+  if (zaSzybko >= 2 && !pikniete) { pikniete = true; pik(2300, 'pikPredkosc'); }
 }
 
 /* ---------- fotoradary i odcinki ---------- */
@@ -76,13 +78,13 @@ function pilnujRadarow(c, v, teraz) {
     if (m != null) pomiar.m = Math.max(pomiar.m, m);
     const s = (teraz - pomiar.od) / 1000, sr = s > 3 ? Math.round((pomiar.m - pomiar.m0) / s * 3.6) : Math.round(v * 3.6);
     pokazAlarm('o', `Średnia ${sr} km/h`, `limit ${pomiar.o.v}, zostało ${metryDo(pomiar.o.dl - pomiar.m)}`, sr > pomiar.o.v);
-    if (sr > pomiar.o.v && !pomiar.pik) { pomiar.pik = true; pik(900); } else if (sr <= pomiar.o.v - 2) pomiar.pik = false;
+    if (sr > pomiar.o.v && !pomiar.pik) { pomiar.pik = true; pik(1500, 'pikRadar'); } else if (sr <= pomiar.o.v - 2) pomiar.pik = false;
     return;
   }
   if (v < 2.5) return;
   for (const o of radary.odcinki) {
     const m = naOdcinku(o, c);
-    if (m != null && m < o.dl - 30) { pomiar = {o, m, m0: m, od: teraz, pik: false}; if (ostrzezony !== o) pik(900); ostrzezony = o; return; }
+    if (m != null && m < o.dl - 30) { pomiar = {o, m, m0: m, od: teraz, pik: false}; if (ostrzezony !== o) pik(1500, 'pikRadar'); ostrzezony = o; return; }
   }
   const zasieg = Math.max(300, v * 14);
   let a = radarPrzedemna(c, zasieg), nazwa = 'Fotoradar';
@@ -93,7 +95,7 @@ function pilnujRadarow(c, v, teraz) {
   }
   if (!a) { pokazAlarm(''); ostrzezony = null; return; }
   // jedno piknięcie na radar
-  if (ostrzezony !== a.q) { ostrzezony = a.q; pik(900); }
+  if (ostrzezony !== a.q) { ostrzezony = a.q; pik(1500, 'pikRadar'); }
   pokazAlarm('r', nazwa, `za ${metryDo(a.d)}` + (a.q.v ? `, limit ${a.q.v}` : ''), a.q.v && v * 3.6 > a.q.v + 1);
 }
 function jazda(c, v, teraz) { pilnujPredkosci(Math.round(v * 3.6)); pilnujRadarow(c, v, teraz); }

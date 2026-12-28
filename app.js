@@ -158,7 +158,9 @@ const szukajGlosu = () => { polski = mowa?.getVoices().find(v => /^pl/i.test(v.l
 if (mowa) { szukajGlosu(); mowa.addEventListener?.('voiceschanged', szukajGlosu); }
 function powiedz(t) {
   if (!mowa) return;
-  const w = new SpeechSynthesisUtterance(t); w.lang = 'pl-PL'; if (polski) w.voice = polski;
+  const w = new SpeechSynthesisUtterance(t); w.lang = 'pl-PL'; const g = mowa.getVoices().find(v => v.voiceURI === ust.glos) || polski; if (g) w.voice = g;
+  // automatyczna głośność: na postoju ciszej, od 60 km/h pełna
+  if (ust.glosnosc === 'auto') w.volume = Math.min(1, .5 + srednia * 3.6 / 120);
   w.onstart = () => { if (proba) proba.glos++; };
   mowa.speak(w);
 }
@@ -395,7 +397,7 @@ document.querySelectorAll('#slychac button').forEach(b => b.onclick = () => {
 });
 function raport() {
   const w = wynik;
-  return ['Gruntówki, próba telefonu (wersja 9)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
+  return ['Gruntówki, próba telefonu (wersja 10)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
     `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}, w tym po zasłonięciu strony: ${w.przezUkrycie}`, `Odczyty: ${w.pozycji}`,
     `Średnia dokładność: ${w.pozycji ? Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'}`, `Strona zasłonięta: ${w.ukryta}`,
     `Ekran podtrzymany: ${w.ekran ? 'tak' : 'nie'}`, `Głos: słychać ${slychac}, komunikaty ${w.glos}, polski głos ${polski ? 'tak' : 'nie'}`,

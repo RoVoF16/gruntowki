@@ -10,7 +10,7 @@
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=9">
+<link rel="stylesheet" href="styl.css?v=10">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
@@ -23,6 +23,7 @@
   </button>
   <p id="stanopis" role="status" hidden></p>
 </div>
+<button id="cisza" type="button" aria-pressed="false" aria-label="Wycisz głos nawigacji"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M6 18h8l12-10v32L14 30H6Z" fill="currentColor"/><path class="fale" d="M33 17a10 10 0 0 1 0 14M38.500 11a18 18 0 0 1 0 26"/><path class="iks" d="m34 19 10 10M44 19 34 29"/></svg></button>
 <div id="gorap">
 <div id="skret" hidden>
   <div id="skretRys"></div>
@@ -124,22 +125,39 @@
 
 <dialog id="ustawienia" aria-labelledby="ustawieniaTytul">
   <div class="naglowek"><h2 id="ustawieniaTytul">Ustawienia</h2><button type="button" data-zamknij>Gotowe</button></div>
-  <h3>Dźwięki</h3>
   <button id="glosNaw" class="przel" type="button" role="switch" aria-checked="true"><i></i>Głos nawigacji</button>
   <button id="pikaj" class="przel" type="button" role="switch" aria-checked="true"><i></i>Piknięcia</button>
-  <p class="drobne">Piknięcia słychać przy prędkości, fotoradarach i zjechaniu z trasy. Radary są z OpenStreetMap, stan z 28.12.2026. Mogą być niepełne.</p>
-  <h3>Mapa podczas jazdy</h3>
-  <button class="przel" type="button" role="switch" data-ust="zoomSkret"><i></i>Przybliżaj przed skrętem</button>
-  <button class="przel" type="button" role="switch" data-ust="zoomPredkosc"><i></i>Oddalaj przy szybkiej jeździe</button>
-  <h3>Kolor trasy</h3>
-  <div class="wybor kolory" role="group" aria-label="Kolor trasy"><button type="button" data-ust="kolor" value="niebieska"><i style="background:#1257e6"></i>Niebieska</button><button type="button" data-ust="kolor" value="fioletowa"><i style="background:#7a2bd6"></i>Fioletowa</button><button type="button" data-ust="kolor" value="czarna"><i style="background:#1b1611"></i>Czarna</button><button type="button" data-ust="kolor" value="drogi"><i style="background:linear-gradient(90deg,#1fa04e 0 34%,#f2a900 34% 67%,#6b6862 67%)"></i>Jak drogi</button></div>
-  <h3>Przyciski na mapie</h3>
-  <div class="wybor" role="group" aria-label="Wielkość przycisków na mapie"><button type="button" data-ust="przyciski" value="zwykle">Zwykłe</button><button type="button" data-ust="przyciski" value="duze">Duże</button></div>
   <h3>Moje miejsca</h3>
   <div id="miejscaLista"></div>
-  <h3>Prywatność</h3>
-  <p class="drobne">Gdy wysyłasz trasę ekipie, okolica domu i garażu jest ukryta. Link zaczyna się wtedy dopiero poza nią.</p>
-  <div class="wybor" role="group" aria-label="Promień ukrytej okolicy"><button type="button" data-ust="ukryj" value="0">Nie ukrywaj</button><button type="button" data-ust="ukryj" value="500">500 m</button><button type="button" data-ust="ukryj" value="1000">1 km</button></div>
+  <h3>Zaawansowane</h3>
+  <details><summary>Sygnały dźwiękowe</summary><div>
+    <button class="przel" type="button" role="switch" data-ust="pikPredkosc"><i></i>Piknij, gdy jadę ponad 10 km/h za szybko</button>
+    <button class="przel" type="button" role="switch" data-ust="pikRadar"><i></i>Piknij przed fotoradarem</button>
+    <button class="przel" type="button" role="switch" data-ust="pikTrasa"><i></i>Piknij, gdy zjadę z trasy</button>
+    <p class="drobne">Radary są z OpenStreetMap, stan z 28.12.2026. Mogą być niepełne.</p>
+  </div></details>
+  <details><summary>Głos i głośność</summary><div>
+    <p id="glosyOpis">Który głos</p>
+    <div id="glosy" class="wybor" role="group" aria-labelledby="glosyOpis"></div>
+    <p id="glosnoscOpis">Głośność</p>
+    <div class="wybor" role="group" aria-labelledby="glosnoscOpis"><button type="button" data-ust="glosnosc" value="reczna">Z przycisków telefonu</button><button type="button" data-ust="glosnosc" value="auto">Rośnie z prędkością</button></div>
+    <p class="drobne">Przy automatycznej ustaw telefon głośno. Apka sama mówi ciszej, gdy jedziesz wolno.</p>
+    <button class="przel" type="button" role="switch" data-ust="zapowiedz"><i></i>Zapowiadaj skręt już z 500 metrów</button>
+  </div></details>
+  <details><summary>Prowadzenie</summary><div>
+    <button class="przel" type="button" role="switch" data-ust="zoomSkret"><i></i>Przybliżaj mapę przed skrętem</button>
+    <button class="przel" type="button" role="switch" data-ust="zoomPredkosc"><i></i>Oddalaj mapę przy szybkiej jeździe</button>
+  </div></details>
+  <details><summary>Wygląd mapy</summary><div>
+    <p>Kolor trasy</p>
+    <div class="wybor kolory" role="group" aria-label="Kolor trasy"><button type="button" data-ust="kolor" value="niebieska"><i style="background:#1257e6"></i>Niebieska</button><button type="button" data-ust="kolor" value="fioletowa"><i style="background:#7a2bd6"></i>Fioletowa</button><button type="button" data-ust="kolor" value="czarna"><i style="background:#1b1611"></i>Czarna</button><button type="button" data-ust="kolor" value="drogi"><i style="background:linear-gradient(90deg,#1fa04e 0 34%,#f2a900 34% 67%,#6b6862 67%)"></i>Jak drogi</button></div>
+    <p>Przyciski na mapie</p>
+    <div class="wybor" role="group" aria-label="Wielkość przycisków na mapie"><button type="button" data-ust="przyciski" value="zwykle">Zwykłe</button><button type="button" data-ust="przyciski" value="duze">Duże</button></div>
+  </div></details>
+  <details><summary>Prywatność</summary><div>
+    <p class="drobne">Gdy wysyłasz trasę ekipie, okolica domu i garażu jest ukryta. Link zaczyna się wtedy dopiero poza nią.</p>
+    <div class="wybor" role="group" aria-label="Promień ukrytej okolicy"><button type="button" data-ust="ukryj" value="0">Nie ukrywaj</button><button type="button" data-ust="ukryj" value="500">500 m</button><button type="button" data-ust="ukryj" value="1000">1 km</button></div>
+  </div></details>
 </dialog>
 
 <dialog id="miejsceOkno" aria-labelledby="miejsceTytul">
@@ -152,10 +170,10 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=9"></script>
-<script src="radary.js?v=9"></script>
-<script src="jedz.js?v=9"></script>
-<script src="ustawienia.js?v=9"></script>
-<script src="plan.js?v=9"></script>
+<script src="app.js?v=10"></script>
+<script src="radary.js?v=10"></script>
+<script src="jedz.js?v=10"></script>
+<script src="ustawienia.js?v=10"></script>
+<script src="plan.js?v=10"></script>
 </body>
 </html>
