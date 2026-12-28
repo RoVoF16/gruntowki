@@ -463,7 +463,7 @@ document.querySelectorAll('#slychac button').forEach(b => b.onclick = () => {
 });
 function raport() {
   const w = wynik;
-  return ['Gruntówki, próba telefonu (wersja 18)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
+  return ['Gruntówki, próba telefonu (wersja 19)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
     `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}, w tym po zasłonięciu strony: ${w.przezUkrycie}`, `Odczyty: ${w.pozycji}`,
     `Średnia dokładność: ${w.pozycji ? Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'}`, `Strona zasłonięta: ${w.ukryta}`,
     `Ekran podtrzymany: ${w.ekran ? 'tak' : 'nie'}`, `Głos: słychać ${slychac}, komunikaty ${w.glos}, polski głos ${polski ? 'tak' : 'nie'}`,
@@ -477,20 +477,68 @@ $('kopiuj').onclick = async () => {
 $('nowa').onclick = () => { $('wynik').hidden = true; $('przed').hidden = false; $('przerwana').hidden = true; };
 
 /* ---------- menu wysuwane z dołu ---------- */
-function menu(otworz) {
-  $('menu').hidden = !otworz; $('uchwyt').setAttribute('aria-expanded', otworz); $('uchwyt').setAttribute('aria-label', otworz ? 'Zsuń menu' : 'Wysuń menu');
-  document.body.classList.toggle('menu', otworz);
+// „wysuw” to droga palca w pikselach: najpierw chowa się pasek z prędkością, a na jego miejscu rośnie menu
+let wysuw = 0, wysuwMax = 0, pasekH = 0, ruchPanelu = 0;
+const bezRuchu = matchMedia('(prefers-reduced-motion:reduce)'), poziomo = () => innerWidth > innerHeight && innerHeight <= 560;
+const najwyzej = () => innerHeight - $('uchwyt').offsetHeight - (poziomo() ? 8 : 100);
+function plynnie(ustaw, z, na, potem) {
+  cancelAnimationFrame(ruchPanelu);
+  if (bezRuchu.matches || Math.abs(na - z) < 2) { ustaw(na); potem?.(); return; }
+  const od = performance.now(), ms = 200 + Math.min(160, Math.abs(na - z) * .3);
+  const krok = t => { const q = Math.max(0, Math.min(1, (t - od) / ms)); ustaw(z + (na - z) * (1 - (1 - q) ** 3)); if (q < 1) ruchPanelu = requestAnimationFrame(krok); else potem?.(); };
+  ruchPanelu = requestAnimationFrame(krok);
 }
-$('uchwyt').onclick = () => menu($('menu').hidden);
-$('pasek').onclick = () => { menu(true); $('proba').scrollIntoView({block: 'start'}); };
-let dotyk = null;
-$('belka').addEventListener('touchstart', e => { dotyk = e.target.closest('#plan') ? null : e.touches[0].clientY; }, {passive: true});
-$('belka').addEventListener('touchend', e => { if (dotyk == null) return; const d = e.changedTouches[0].clientY - dotyk; if (Math.abs(d) > 24) { e.preventDefault(); menu(d < 0); } });
+function zmierzMenu() {
+  if (!wysuw) { pasekH = $('wierzch').offsetHeight; $('menu').style.height = '0px'; $('menu').hidden = false; }
+  wysuwMax = Math.max(0, Math.min(najwyzej(), $('menu').scrollHeight) - pasekH);
+}
+function wysun(h) {
+  wysuw = Math.max(0, Math.min(wysuwMax, h)); const p = pasekH ? Math.min(1, wysuw / pasekH) : 1, w = $('wierzch').style;
+  document.body.classList.toggle('menu', wysuw > 0); $('menu').hidden = !wysuw; $('menu').style.height = wysuw + pasekH * p + 'px';
+  w.height = wysuw ? pasekH * (1 - p) + 'px' : ''; w.opacity = wysuw ? 1 - p : ''; w.visibility = p === 1 && wysuw ? 'hidden' : '';
+}
+function menu(otworz, odRazu) {
+  cancelAnimationFrame(ruchPanelu); opiszUchwyt(otworz);
+  if (!otworz && !wysuw) { $('menu').hidden = true; return; }
+  zmierzMenu(); if (odRazu) wysun(otworz ? wysuwMax : 0); else plynnie(wysun, wysuw, otworz ? wysuwMax : 0);
+}
+function opiszUchwyt(otwarte) { $('uchwyt').setAttribute('aria-expanded', otwarte); $('uchwyt').setAttribute('aria-label', otwarte ? 'Zsuń menu' : 'Wysuń menu'); }
+let dotkniety = 0;
+function przelacz() { if (plan.otwarty) przelaczPlan(); else menu(!wysuw); }
+// dotknięcie palcem obsługuje już podniesienie palca (niżej), bo zaraz po machnięciu przeglądarka potrafi zgubić kliknięcie
+$('uchwyt').onclick = () => { if (Date.now() - dotkniety > 500) przelacz(); };
+$('pasek').onclick = () => { if (plan.otwarty) otworzPlan(false); menu(true, true); $('proba').scrollIntoView({block: 'start'}); };
+// panel idzie za palcem; to samo dla menu i dla układania trasy
+let gest = null;
+$('belka').addEventListener('pointerdown', e => {
+  if (e.button || gest || e.target.closest('#planTresc,#planGuziki')) return;
+  gest = {id: e.pointerId, y: e.clientY, ost: e.clientY, t: e.timeStamp, v: 0};
+});
+$('belka').addEventListener('pointermove', e => {
+  if (e.pointerId !== gest?.id) return;
+  if (!gest.ruch) {
+    if (Math.abs(e.clientY - gest.y) < 8) return;
+    cancelAnimationFrame(ruchPanelu); $('belka').setPointerCapture(e.pointerId);
+    Object.assign(gest, {ruch: true, plan: plan.otwarty}); if (gest.plan) gest.h = $('plan').offsetHeight; else { zmierzMenu(); gest.h = wysuw; }
+  }
+  const dt = e.timeStamp - gest.t; if (dt > 0) { gest.v = gest.v * .5 + (gest.ost - e.clientY) / dt * .5; gest.t = e.timeStamp; gest.ost = e.clientY; }
+  (gest.plan ? ustawPlan : wysun)(gest.h + gest.y - e.clientY);
+});
+for (const n of ['pointerup', 'pointercancel']) $('belka').addEventListener(n, e => {
+  if (e.pointerId !== gest?.id) return;
+  const g = gest; gest = null;
+  if (!g.ruch) { if (n === 'pointerup' && e.target.closest('#uchwyt')) { dotkniety = Date.now(); przelacz(); } return; }
+  if (g.plan) return;
+  // szybkie machnięcie otwiera albo zamyka do końca, a po wolnym ruchu menu zostaje tam, gdzie puścił je palec
+  const v = e.timeStamp - g.t > 90 ? 0 : g.v, na = v > .5 ? wysuwMax : v < -.5 || wysuw < 60 ? 0 : wysuw;
+  opiszUchwyt(na > 0); plynnie(wysun, wysuw, na);
+});
+addEventListener('resize', () => { if (wysuw) { const w = wysuw; wysun(0); zmierzMenu(); wysun(w); } else if (plan.otwarty && planH) ustawPlan(planH); });
 
 /* ---------- start strony ---------- */
 try {
   const z = JSON.parse(localStorage.getItem(KLUCZ));
-  if (z) { menu(true); $('przerwana').hidden = false; $('przerwana').textContent = `Poprzednia próba urwała się po ${z.min} min, bo strona została zamknięta. Napisz mi o tym w czacie.`; localStorage.removeItem(KLUCZ); }
+  if (z) { menu(true, true); $('przerwana').hidden = false; $('przerwana').textContent = `Poprzednia próba urwała się po ${z.min} min, bo strona została zamknięta. Napisz mi o tym w czacie.`; localStorage.removeItem(KLUCZ); }
 } catch {}
 // czeka na radary.js i plan.js, które wczytują się zaraz po tym pliku
 addEventListener('DOMContentLoaded', () => {
