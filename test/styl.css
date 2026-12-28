@@ -145,5 +145,6 @@ textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-
   #plan label{grid-column:2;grid-row:2;margin-top:6px}
   #proporcja{grid-column:2;grid-row:3;height:28px}
   #plan .dwa{grid-column:2;grid-row:4}
+  #pytanie{right:auto;width:430px}
   .planuje #narzedzia{display:none}
 }
