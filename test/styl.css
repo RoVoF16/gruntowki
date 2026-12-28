@@ -1,0 +1,86 @@
+:root{--ziemia:#1b1611;--ziemia2:#33291f;--kreda:#fbf7ef;--pyl:#dccfb9;--droga:#ff5a1f;--dobrze:#7bd88f;--uwaga:#ffc247;--dolem:env(safe-area-inset-bottom,0px);--belka:118px;--cyfry:"Barlow Condensed","Roboto Condensed",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#d9c69c;color:var(--kreda);font:500 17px/1.4 Barlow,system-ui,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
+#mapa{position:fixed;inset:0}
+#brakmapy{position:fixed;top:calc(100px + env(safe-area-inset-top));left:16px;right:84px;margin:0;padding:9px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
+button{font:inherit;font-weight:600;min-height:52px;padding:0 18px;border:0;border-radius:14px;background:var(--ziemia2);color:var(--kreda);touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--uwaga);outline-offset:2px}
+button:disabled{opacity:.5}
+.glowny{display:block;width:100%;min-height:64px;background:var(--uwaga);color:var(--ziemia);font-size:21px;font-weight:700}
+/* GPS */
+#gps{position:fixed;top:calc(14px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:flex;align-items:flex-start;gap:10px;pointer-events:none}
+#stan{pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none;min-width:62px;height:76px;padding:0 8px;background:var(--ziemia);color:var(--pyl);font-size:18px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#stan svg{width:36px;height:36px}
+#stan .skos{display:none}
+#stan b{color:var(--kreda)}
+#stan.dobrze{color:var(--dobrze)}
+#stan.uwaga{color:var(--uwaga)}
+#stan.zle{background:#8f1d0b;color:#fff}
+#stan.zle .skos{display:inline}
+#stanopis{margin:0;max-width:240px;padding:10px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
+#pasek{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));background:var(--ziemia);font-variant-numeric:tabular-nums}
+/* przyciski na mapie */
+#narzedzia{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--belka) + 14px + var(--dolem));display:flex;flex-direction:column;gap:12px}
+#narzedzia button{width:60px;height:60px;padding:13px;border-radius:50%;background:var(--ziemia)}
+#narzedzia svg{display:block;width:100%;height:100%}
+#kierunek[aria-pressed=true]{box-shadow:0 0 0 3px var(--droga)}
+#wroc[aria-pressed=true]{color:var(--uwaga)}
+#podpis{position:absolute;right:72px;bottom:84px;padding:9px 14px;border-radius:12px;background:var(--ziemia);font-weight:600;white-space:nowrap}
+.ja{width:60px;height:60px}
+/* dolna belka i menu */
+#dol{position:fixed;left:0;right:0;bottom:0;max-height:calc(100% - 100px);display:flex;flex-direction:column;border-radius:20px 20px 0 0;background:var(--ziemia);padding:0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left))}
+#belka{flex:none;height:calc(var(--belka) + var(--dolem));touch-action:none}
+.menu #belka{height:var(--belka)}
+#uchwyt{display:flex;align-items:center;justify-content:center;width:100%;min-height:28px;height:28px;padding:0;background:none}
+#uchwyt i{width:54px;height:5px;border-radius:3px;background:#a3947d}
+#kafle{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px;align-items:end;font-variant-numeric:tabular-nums}
+#kafle>div{display:flex;flex-direction:column;gap:5px;min-width:max-content;white-space:nowrap}
+#kafle b{font:700 33px/.9 var(--cyfry)}
+#kafle .szybko b{font-size:66px;line-height:.82}
+#kafle span{display:flex;align-items:center;gap:6px;font-size:16px;line-height:1.2;font-weight:600;color:var(--pyl)}
+#kafle i{font-style:normal}
+#kafle>div>div{display:flex;align-items:baseline;gap:4px}
+#kafle>div>div>*{flex:none}
+#limit{align-self:flex-start;display:grid;place-items:center;flex:none;width:40px;height:40px;margin:-2px 0 0 2px;border:5px solid #c8201a;border-radius:50%;background:#fff;color:#111;font:700 21px/1 var(--cyfry);letter-spacing:-.02em}
+#limit.trzy{font-size:18px;letter-spacing:-.05em}
+#klin{width:24px;height:16px}
+#menu{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 0 calc(20px + var(--dolem))}
+h2{margin:0 0 10px;font-size:21px;line-height:1.2}
+p{margin:0 0 14px}
+.legenda{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:9px}
+.legenda li{display:flex;align-items:center;gap:12px;line-height:1.25}
+.legenda svg{flex:none;width:44px;height:14px;border-radius:3px;background:#d9c69c}
+.drobne{color:var(--pyl);font-size:16px}
+#proba{margin-top:24px}
+#przerwana{padding:10px 14px;border-radius:12px;background:var(--ziemia2)}
+.dwa{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}
+dt{color:var(--pyl);font-size:15px;line-height:1.2}
+dd{margin:2px 0 0;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+dl div{display:flex;flex-direction:column;justify-content:space-between}
+#postep{height:10px;border-radius:5px;background:var(--ziemia2);overflow:hidden;margin-bottom:14px}
+#postep i{display:block;height:100%;width:0;background:var(--uwaga)}
+#stop,#nowa{width:100%}
+#nowa{margin-top:10px}
+fieldset{border:0;padding:0;margin:4px 0 14px;display:flex;flex-wrap:wrap;gap:8px}
+legend{padding:0 0 8px;font-weight:600}
+fieldset button{flex:1}
+fieldset button[aria-pressed=true]{background:var(--kreda);color:var(--ziemia)}
+textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-radius:10px;border:0;padding:10px}
+/* podpis źródeł mapy nad belką */
+.maplibregl-ctrl-bottom-left{bottom:calc(var(--belka) + var(--dolem))!important;left:env(safe-area-inset-left)!important}
+.maplibregl-ctrl-attrib{max-width:calc(100vw - 108px);font-size:12px;line-height:1.35;color:#2b2118}
+@media (max-width:380px){#kafle b{font-size:28px}#kafle .szybko b{font-size:60px}}
+@media (min-width:600px){#menu>*{max-width:560px}}
+@media (orientation:landscape) and (max-height:560px){
+  :root{--belka:84px}
+  #uchwyt{min-height:22px;height:22px}
+  #narzedzia{display:grid;grid-template-columns:repeat(2,60px)}
+  #podpis{right:144px;bottom:10px}
+  #kafle>div{flex-direction:row;align-items:baseline;gap:9px}
+  #kafle .szybko b{font-size:54px}
+  #wlacz{min-height:52px}
+  #dol{max-height:100%}
+}
