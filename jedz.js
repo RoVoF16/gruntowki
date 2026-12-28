@@ -67,7 +67,7 @@ function prowadz(c, v) {
   }
   if (g.d > tol + 10) {
     // pytam, co dalej; bez odpowiedzi po 300 m liczę nową trasę, a po powrocie na trasę pytanie samo znika
-    if (!j.pytane && v > 1.5 && ++j.poza >= 4) { j.pytane = true; j.odM = metry; $('pytanie').hidden = false; rysujSkret(null); pik(1500, 'pikTrasa'); mow('Zjechałeś z trasy. Zmienić trasę czy zawracasz?'); }
+    if (!j.pytane && v > 1.5 && ++j.poza >= 4) { j.pytane = true; j.odM = metry; $('pytanie').hidden = false; rysujSkret(null); pik(1050, 'pikTrasa'); mow('Zjechałeś z trasy. Zmienić trasę czy zawracasz?'); }
     if (j.pytane) {
       j.tu = [px, py]; pokazSkret({t: 'zawroc'}, naTrasie(px, py, 0, Infinity).d, 'do trasy, w linii prostej');
       if (!$('pytanie').hidden && metry - j.odM > 300) nowaStad();
