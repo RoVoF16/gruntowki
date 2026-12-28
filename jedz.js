@@ -26,7 +26,9 @@ const JX = 111320 * Math.cos(50.93 * Math.PI / 180), JY = 111320;
 function nowaTrasa(w) {
   if (!w?.blad) dojechane = false;
   // nowej trasy nie ma: w trakcie jazdy zostaje stara
-  if (w?.blad && jazdaPo?.odNowa) { jazdaPo.odNowa = false; mow('Stąd nie znalazłem nowej trasy.'); return false; }
+  // innej drogi nie ma: kończę prowadzenie, zamiast prowadzić przez miejsce nie do przejechania
+  if (w?.blad === 'blokada' && jazdaPo?.odNowa) { mow('Nie ma objazdu. Dalej tą trasą nie przejedziesz.'); karta(`Nie ma objazdu. Dalej jest: ${coBlokuje(w)}`, 'Zmień trasę', () => otworzPlan(true), 'Zamknij'); }
+  else if (w?.blad && jazdaPo?.odNowa) { jazdaPo.odNowa = false; mow('Stąd nie znalazłem nowej trasy.'); return false; }
   if (!w?.czesci) { jazdaPo = null; minione = []; $('pytanie').hidden = true; pokazSkret(null); rysujSkret(null); pokazCel(); return true; }
   const p = [], m = [0], konce = [];
   for (const c of w.czesci) { for (const q of c.p) { const o = p[p.length - 1]; if (o) { const d = Math.hypot((q[0] - o[0]) * JX, (q[1] - o[1]) * JY); if (d < .05) continue; m.push(m[m.length - 1] + d); } p.push(q); } konce.push(m[m.length - 1]); }

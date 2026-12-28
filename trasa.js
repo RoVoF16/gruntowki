@@ -7,7 +7,7 @@ const KX = 111320 * Math.cos(50.93 * Math.PI / 180) / 1e5, KY = 1.1132;
 const PREDKOSC = [35, 55, 75, 95, 20, 18];                 // km/h do szacowania czasu
 const WAGA = [1.2, 1, 1.05, 3, 1, 1.5];                    // asfaltem raczej głównymi, żeby nie kluczyć po osiedlach
 const DALEKO = 1500;                                       // metry od najbliższej drogi, przy których punkt jest poza mapą
-let S = null, BLOK = new Map();                              // odcinek → metry, w których drogi nie da się przejechać
+let S = null, WYMIARY = [], BLOK = new Map(), TRUDNE = new Map(), DOBRE = null;                              // odcinek → metry, w których drogi nie da się przejechać
 
 function wczytaj(buf) {
   const b = new Uint8Array(buf); let i = 0;
@@ -41,7 +41,7 @@ function przyklej([lon, lat], niepewne) {
   const px = lon * 1e5, py = lat * 1e5; let naj = null, ile = Infinity;
   for (let k = 0; k < S.e; k++) {
     const f = S.ef[k];
-    if ((f & 7) === 3 || (!niepewne && !(f & 32))) continue;
+    if ((f & 7) === 3 || (!niepewne && !(f & 32)) || (DOBRE && !DOBRE[k])) continue;
     let m = 0;
     for (let p = S.eo[k] + 1; p < S.eo[k + 1]; p++) {
       const ax = (S.gx[p - 1] - px) * KX, ay = (S.gy[p - 1] - py) * KY, dx = (S.gx[p] - S.gx[p - 1]) * KX, dy = (S.gy[p] - S.gy[p - 1]) * KY, d2 = dx * dx + dy * dy, dl = Math.sqrt(d2);
@@ -65,7 +65,7 @@ function wyjmij() {
 // najtańsza droga między dwoma miejscami; mn = mnożniki długości dla rodzajów dróg (wszystkie >= 1)
 function odcinek(s, t, mn, uzyte) {
   const {ea, eb, ef, el, nx, ny, od, as, koszt, znak, zE} = S, r = ++S.runda;
-  const cena = (e, m) => m * mn[ef[e] & 7] * (uzyte.has(e) ? 3 : 1), jedno = e => ef[e] & 16;
+  const cena = (e, m) => m * mn[ef[e] & 7] * (uzyte.has(e) ? 3 : 1) + (TRUDNE.has(e) && TRUDNE.get(e).some(x => m > S.el[e] - .5 || x < m) ? 2500 : 0), jedno = e => ef[e] & 16;
   const zost = n => Math.hypot((nx[n] - t.x) * KX, (ny[n] - t.y) * KY) * .999;
   hk = []; hv = []; let naj = Infinity, koniec = -1, kDo = 0;
   const stoi = (e, a, b) => BLOK.get(e)?.some(m => m > Math.min(a, b) && m < Math.max(a, b));
@@ -77,7 +77,7 @@ function odcinek(s, t, mn, uzyte) {
     const n = wyjmij(), k = koszt[n]; if (g > k + zost(n) + 1e-6) continue;
     if (n === ea[t.e] && !stoi(t.e, 0, t.m)) { const c = k + cena(t.e, t.m); if (c < naj) { naj = c; koniec = n; kDo = 1; } }
     if (n === eb[t.e] && !jedno(t.e) && !stoi(t.e, t.m, el[t.e])) { const c = k + cena(t.e, el[t.e] - t.m); if (c < naj) { naj = c; koniec = n; kDo = -1; } }
-    for (let i = od[n]; i < od[n + 1]; i++) { const e = as[i], m = mn[ef[e] & 7]; if (m === Infinity || BLOK.has(e)) continue; ruch(ea[e] === n ? eb[e] : ea[e], k + cena(e, el[e]), e); }
+    for (let i = od[n]; i < od[n + 1]; i++) { const e = as[i], m = mn[ef[e] & 7]; if (m === Infinity || BLOK.has(e) || DOBRE && !DOBRE[e]) continue; ruch(ea[e] === n ? eb[e] : ea[e], k + cena(e, el[e]), e); }
   }
   if (naj === Infinity) return null;
   if (koniec === -2) return [{e: s.e, a: s.m, b: t.m}];
@@ -170,12 +170,49 @@ function zakrety(kroki, nogi) {
   return {zakrety: o, punktyM: nogi.map(k => k ? konce[k - 1] : 0)};
 }
 
-function policz(q) {
-  BLOK = new Map(); for (const p of q.blokady || []) { const b = przyklej(p, true); if (b && b.d < 30) BLOK.set(b.e, [...(BLOK.get(b.e) || []), b.m]); }
-  const w = policzRaz(q); if (w.blad !== 'brak' || !BLOK.size) return w;
-  BLOK = new Map(); return {...policzRaz(q), mimoBlokad: true};
+// odcinki, na których leży zgłoszony punkt; ta sama droga bywa w danych narysowana dwa razy, więc biorę też równoległe tuż obok
+const zapamietane = new Map();
+function trafione([lon, lat]) {
+  const kl = lon + ',' + lat; if (zapamietane.has(kl)) return zapamietane.get(kl);
+  const px = lon * 1e5, py = lat * 1e5, bl = []; let naj = null;
+  for (let k = 0; k < S.e; k++) {
+    let m = 0, tu = null;
+    for (let p = S.eo[k] + 1; p < S.eo[k + 1]; p++) {
+      const ax = (S.gx[p - 1] - px) * KX, ay = (S.gy[p - 1] - py) * KY, dx = (S.gx[p] - S.gx[p - 1]) * KX, dy = (S.gy[p] - S.gy[p - 1]) * KY, d2 = dx * dx + dy * dy, dl = Math.sqrt(d2);
+      const t = d2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / d2)) : 0, d = Math.hypot(ax + t * dx, ay + t * dy);
+      if (d < 50 && (!tu || d < tu.d)) tu = {e: k, m: m + t * dl, d, k: Math.atan2(dy, dx)};
+      m += dl;
+    }
+    if (tu) { bl.push(tu); if (!naj || tu.d < naj.d) naj = tu; }
+  }
+  const o = naj && naj.d < 40 ? bl.filter(b => b === naj || b.d < naj.d + 8 && Math.abs(Math.sin(b.k - naj.k)) < .35) : [];
+  if (zapamietane.size > 500) zapamietane.clear(); zapamietane.set(kl, o); return o;
 }
-function policzRaz({punkty, cel, niepewne, powrot = '', koniec = null}) {
+// opony szosowe: tylko asfalt i żwir, i to taki, do którego da się nimi dojechać
+const spojne = {};
+function dlaSzosy(niepewne) {
+  if (spojne[niepewne]) return spojne[niepewne];
+  const wolno = k => { const c = S.ef[k] & 7; return c < 4 || (S.ef[k] & 8) && (niepewne || c === 4); }, o = new Int32Array(S.n).map((_, i) => i), ile = new Map();
+  const kto = x => { while (o[x] !== x) x = o[x] = o[o[x]]; return x; };
+  for (let k = 0; k < S.e; k++) if (wolno(k)) o[kto(S.ea[k])] = kto(S.eb[k]);
+  for (let k = 0; k < S.e; k++) if (wolno(k)) { const x = kto(S.ea[k]); ile.set(x, (ile.get(x) || 0) + 1); }
+  const g = [...ile].sort((a, b) => b[1] - a[1])[0]?.[0];
+  return spojne[niepewne] = new Uint8Array(S.e).map((_, k) => wolno(k) && kto(S.ea[k]) === g ? 1 : 0);
+}
+// blokady: miejsca nie do przejechania, trudne: takie, które lepiej ominąć, auto: {szer, wys w cm, szosa}
+function policz(q) {
+  const {szer = 0, wys = 0, szosa = false} = q.auto || {}, dodaj = (m, e, x) => m.set(e, [...(m.get(e) || []), x]);
+  BLOK = new Map(); TRUDNE = new Map(); DOBRE = szosa ? dlaSzosy(!!q.niepewne) : null;
+  for (const p of q.blokady || []) for (const b of trafione(p)) dodaj(BLOK, b.e, b.m);
+  for (const p of q.trudne || []) for (const b of trafione(p)) dodaj(TRUDNE, b.e, b.m);
+  for (const [e, m, h, w] of WYMIARY) if (h && h * 100 < wys || w && w * 100 < szer) dodaj(BLOK, e, m);
+  const w = policzRaz(q); if (w.blad !== 'brak' || !BLOK.size) return w;
+  // sprawdzam, czy to przez blokadę, żeby powiedzieć, co stoi na jedynej drodze
+  const b = BLOK; BLOK = new Map(); const bez = policzRaz(q, true); BLOK = b; if (!bez.kroki) return w;
+  for (const k of bez.kroki) for (const m of b.get(k.e) || []) if (m >= Math.min(k.a, k.b) && m <= Math.max(k.a, k.b)) return {blad: 'blokada', gdzie: wytnij({e: k.e, a: m, b: Math.min(S.el[k.e], m + .5)})[0]};
+  return w;
+}
+function policzRaz({punkty, cel, niepewne, powrot = '', koniec = null}, same = false) {
   const miejsca = [];
   for (let i = 0; i < punkty.length; i++) { const p = przyklej(punkty[i], niepewne); if (!p || p.d > DALEKO) return {blad: 'daleko', punkt: i}; miejsca.push(p); }
   const doDomu = powrot ? koniec ? przyklej(koniec, niepewne) : miejsca[0] : null;
@@ -192,6 +229,7 @@ function policzRaz({punkty, cel, niepewne, powrot = '', koniec = null}) {
   const ile = Math.min(...proby.map(w => Math.abs(w.udzial - cel)));
   // z podobnie dobrych biorę najkrótszą
   const w = proby.filter(p => Math.abs(p.udzial - cel) <= ile + 3).sort((a, b) => a.razem - b.razem)[0];
+  if (same) return {kroki: w.kroki};
   const czesci = [];
   for (const k of w.kroki) {
     const f = S.ef[k.e], r = (f & 7) < 4 ? 'asfalt' : (f & 7) === 4 ? 'wolno' : 'niepewna', p = wytnij(k), o = czesci[czesci.length - 1];
@@ -207,7 +245,8 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     try {
       siec ||= fetch('d2/siec.bin').then(o => { if (!o.ok) throw 0; return o.arrayBuffer(); }).then(wczytaj);
       await siec;
+      if (!WYMIARY.length) WYMIARY = await fetch('d2/wymiary.json').then(o => o.ok ? o.json() : []).catch(() => []);
     } catch { siec = null; postMessage({nr: data.nr, blad: 'siec'}); return; }
     postMessage({nr: data.nr, ...policz(data)});
   };
-} else if (typeof module !== 'undefined') module.exports = {wczytaj, policz, przyklej, stan: () => S};
+} else if (typeof module !== 'undefined') module.exports = {wczytaj, policz, przyklej, stan: () => S, wymiary: w => { WYMIARY = w; }, trafione};

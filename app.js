@@ -146,6 +146,7 @@ async function zrobMape() {
   let zPalcow = null;
   mapa.on('zoomstart', e => { zPalcow = e.originalEvent ? mapa.getZoom() : null; });
   mapa.on('zoomend', () => { if (zPalcow != null && sledz) poprawka = Math.max(-4, Math.min(4, poprawka + mapa.getZoom() - zPalcow)); zPalcow = null; });
+  mapa.on('zoom', skalaZgl); skalaZgl();
   mapa.on('rotatestart', e => { if (e.originalEvent) ustawTryb('reczny'); });
   // w trakcie gestu nie przesuwam mapy za autem, żeby nie wyrywać jej spod palców
   for (const n of ['touchstart', 'touchend', 'touchcancel']) mapa.getCanvasContainer().addEventListener(n, e => { palce = e.touches.length; if (palce) zoomDo = 0; }, {passive: true});
@@ -462,7 +463,7 @@ document.querySelectorAll('#slychac button').forEach(b => b.onclick = () => {
 });
 function raport() {
   const w = wynik;
-  return ['Gruntówki, próba telefonu (wersja 15)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
+  return ['Gruntówki, próba telefonu (wersja 16)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
     `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}, w tym po zasłonięciu strony: ${w.przezUkrycie}`, `Odczyty: ${w.pozycji}`,
     `Średnia dokładność: ${w.pozycji ? Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'}`, `Strona zasłonięta: ${w.ukryta}`,
     `Ekran podtrzymany: ${w.ekran ? 'tak' : 'nie'}`, `Głos: słychać ${slychac}, komunikaty ${w.glos}, polski głos ${polski ? 'tak' : 'nie'}`,

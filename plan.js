@@ -42,13 +42,13 @@ function przelicz(dopasuj = false) {
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=15');
+    liczydlo = new Worker('trasa.js?v=16');
     liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) pobierzWzdluz(data.czesci); if (plan.dopasuj && data.czesci && mapa) pokazCala(); };
     liczydlo.onerror = () => { plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }
   plan.dopasuj = dopasuj;
   plan.uzyte = [...plan.cele]; plan.skad = plan.od = s;
-  liczydlo.postMessage({nr, punkty: [s, ...plan.cele], cel: plan.cel, niepewne: plan.niepewne, powrot: plan.powrot, blokady: blokady()});
+  liczydlo.postMessage({nr, punkty: [s, ...plan.cele], cel: plan.cel, niepewne: plan.niepewne, powrot: plan.powrot, ...warunki()});
 }
 // zjechałem z trasy: liczę z bieżącego miejsca przez punkty, których jeszcze nie minąłem
 function trasaStad(tu, minalem) {
@@ -57,7 +57,7 @@ function trasaStad(tu, minalem) {
   if (!zostaly.length && plan.powrot) zostaly.push(plan.skad); else if (!zostaly.length) zostaly.push(plan.uzyte[plan.uzyte.length - 1]);
   const wraca = plan.powrot && zostaly[zostaly.length - 1] !== plan.skad;
   plan.uzyte = zostaly; plan.od = tu; plan.dopasuj = false;
-  liczydlo.postMessage({nr: ++plan.nr, punkty: [tu, ...zostaly], cel: plan.cel, niepewne: plan.niepewne, powrot: wraca ? plan.powrot : '', koniec: plan.skad, blokady: blokady()});
+  liczydlo.postMessage({nr: ++plan.nr, punkty: [tu, ...zostaly], cel: plan.cel, niepewne: plan.niepewne, powrot: wraca ? plan.powrot : '', koniec: plan.skad, ...warunki()});
 }
 function opisTrasy() {
   const w = plan.wynik;
@@ -66,12 +66,13 @@ function opisTrasy() {
   if (plan.liczy || !w) return ['Liczę trasę…', 'Szukam gruntówek po drodze'];
   if (w.blad === 'siec') return ['Brak danych dróg', 'Otwórz stronę raz z zasięgiem, potem zadziała bez niego'];
   if (w.blad === 'daleko') return ['Za daleko od drogi', `${nazwa(w.punkt)}: nie znam drogi w pobliżu. Mam na razie tylko Dolny Śląsk`];
+  if (w.blad === 'blokada') return ['Nie ma objazdu', `Jedyna droga prowadzi przez: ${coBlokuje(w)}. Przesuń punkt${plan.niepewne ? '' : ' albo włącz niepewne drogi'}`];
   if (w.blad) return ['Nie ma przejazdu', plan.niepewne ? 'Przesuń ostatni punkt trochę dalej' : 'Włącz niepewne drogi albo przesuń punkt'];
   const u = Math.round(w.udzial);
   const uwaga = Math.abs(plan.cel - w.udzial) <= 8 ? '' : w.najw < plan.cel ? '. Więcej się tu nie da' : w.najm > plan.cel ? '. Mniej się tu nie da' : `. Bliżej ${plan.cel}% nie ma przejazdu`;
   const d = w.odsun ? w.odsun.findIndex(x => x > 150) : -1, daleko = d < 0 ? '' : `. ${nazwa(d)}: ${metryDo(w.odsun[d])} od drogi`;
   const nazad = plan.powrot === 'asfalt' ? `, z tego powrót ${pl(w.nazad / 1000, 1)} km` : '';
-  return [`${pl(w.metry / 1000, 1)} km, ok. ${godz(w.sekundy)}`, `${u}% gruntówek` + (nazad ? ' w tamtą stronę' : '') + (w.niepewna > 50 ? `, w tym ${pl(w.niepewna / 1000, 1)} km niepewnych` : '') + nazad + uwaga + daleko + (w.mimoBlokad ? '. Uwaga: innej drogi nie ma, trasa idzie przez miejsce zgłoszone jako nieprzejezdne' : '')];
+  return [`${pl(w.metry / 1000, 1)} km, ok. ${godz(w.sekundy)}`, `${u}% gruntówek` + (nazad ? ' w tamtą stronę' : '') + (w.niepewna > 50 ? `, w tym ${pl(w.niepewna / 1000, 1)} km niepewnych` : '') + nazad + uwaga + daleko];
 }
 const meta = i => i > 0 && i === plan.cele.length && plan.powrot !== 'petla';
 const nazwa = i => i === 0 ? 'Start' : i > plan.cele.length ? 'Powrót' : `Punkt ${i}${meta(i) ? ' (meta)' : ''}`;

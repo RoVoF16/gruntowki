@@ -3,7 +3,7 @@
 // zgłoszenie: {id, g: grupa, t: rodzaj albo null, w: jak przejechać, p: [długość, szerokość], kiedy, uwaga}
 const ZGL = 'gruntowki-zgloszenia', ILE_CZEKAM = 10, PATROL = 3 * 3600e3;
 const GRUPY = {
-  drzewo: ['Drzewo', 'M24 4 36 21h-6l10 14H8l10-14h-6ZM24 35v9'], koleiny: ['Koleiny', 'M14 44c0-10 6-12 6-20S14 12 14 4M34 44c0-10-6-12-6-20s6-12 6-20'], woda: ['Błoto, woda', 'M5 18c4-6 9-6 13 0s8 6 12 0 9-6 13 0M5 33c4-6 9-6 13 0s8 6 12 0 9-6 13 0'],
+  drzewo: ['Drzewo', 'M7 44V30l4 3 4-6V44ZM47.2 13.9 34.8 30.5 32.9 24.8 22.4 37.7 18.7 26.3 13.9 27.9 12.1 22.1 16.8 20.6 13.1 9.2 29.2 13.4 27.4 7.7Z', true], koleiny: ['Koleiny', 'M14 44c0-10 6-12 6-20S14 12 14 4M34 44c0-10-6-12-6-20s6-12 6-20'], woda: ['Błoto, woda', 'M5 18c4-6 9-6 13 0s8 6 12 0 9-6 13 0M5 33c4-6 9-6 13 0s8 6 12 0 9-6 13 0'],
   teren: ['Trudny teren', 'M4 39 18 13l9 15 5-8 12 19Z'], przejazd: ['Przejazd', 'M4 24h13M11 16l8 8-8 8M44 24H31M37 16l-8 8 8 8'], zakaz: ['Zakaz', 'M24 5a19 19 0 1 0 0 38 19 19 0 0 0 0-38M14 24h20'],
   patrol: ['Patrol', 'M24 4 40 10v12c0 10-7 17-16 22C15 39 8 32 8 22V10Z'], widok: ['Punkt widokowy', 'M3 24s8-14 21-14 21 14 21 14-8 14-21 14S3 24 3 24ZM24 18a6 6 0 1 0 0 12 6 6 0 0 0 0-12'], inne: ['Inne', 'M24 7v22M24 39v.5']};
 // jak przejechać: napis na przycisku, tekst dla głosu, czy blokuje drogę
@@ -17,12 +17,16 @@ const CO = {
   waski: {g: 'przejazd', n: 'Wąski przejazd', jak: 'TN'}, niski: {g: 'przejazd', n: 'Niski przejazd, gałęzie', jak: 'TN'}, mostek: {g: 'przejazd', n: 'Słaby mostek', jak: 'TN'}, slepy: {g: 'przejazd', n: 'Ślepy koniec', m: 'ślepy koniec, nie ma jak zawrócić'}, rozjazd: {g: 'przejazd', n: 'Mylący rozjazd'},
   szlaban: {g: 'zakaz', n: 'Brama albo szlaban', jak: 'XZ'}, prywatny: {g: 'zakaz', n: 'Teren prywatny', blok: true}, las: {g: 'zakaz', n: 'Las z zakazem wjazdu', blok: true}, zakaz: {g: 'zakaz', n: 'Inny zakaz wjazdu', blok: true},
   patrol: {g: 'patrol', n: 'Patrol', m: 'zgłoszony patrol'}, widok: {g: 'widok', n: 'Punkt widokowy', cicho: true}, snieg: {g: 'inne', n: 'Głęboki śnieg', jak: 'TN'}, smieci: {g: 'inne', n: 'Śmieci w lesie', cicho: true}, inne: {g: 'inne', n: 'Inna przeszkoda', jak: 'TON'}};
-const obrazZ = g => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linecap="round" stroke-linejoin="round"><path d="${GRUPY[g][1]}"/></svg>`;
+const obrazZ = g => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="${GRUPY[g][2] ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${GRUPY[g][2] ? 2 : 4.5}" stroke-linecap="round" stroke-linejoin="round"><path d="${GRUPY[g][1]}"/></svg>`;
 const poprawneZ = z => z && typeof z.id === 'string' && GRUPY[z.g] && (z.t === null || CO[z.t]) && (z.w === '' || JAK[z.w]) && Array.isArray(z.p) && z.p.length === 2 && z.p.every(Number.isFinite) && Number.isFinite(z.kiedy);
 let zgloszenia = wczytaj(ZGL, []); zgloszenia = (Array.isArray(zgloszenia) ? zgloszenia : []).filter(z => poprawneZ(z) && !(z.t === 'patrol' && Date.now() - z.kiedy > PATROL));
 const nazwaZ = z => z.t ? CO[z.t].n : `${GRUPY[z.g][0]}: do uzupełnienia`;
-const blokuje = z => z.t && (CO[z.t].blok || JAK[z.w]?.[2]);
-const blokady = () => zgloszenia.filter(blokuje).map(z => z.p);
+// rodzaje, na których utkną opony szosowe, i te, które na AT lepiej ominąć
+const NIE_SZOSA = ['koleina', 'gleboka', 'bloto', 'piach', 'brod', 'slisko', 'kamienie', 'korzen', 'uskok', 'wyrwa', 'trawers', 'snieg'], NIE_AT = ['gleboka', 'bloto', 'piach', 'brod', 'snieg'];
+const blokuje = z => z.t && (CO[z.t].blok || JAK[z.w]?.[2] || auto().opony === 'szosa' && NIE_SZOSA.includes(z.t));
+// wszystko, co trasa ma ominąć: idzie do trasa.js
+const warunki = () => ({blokady: zgloszenia.filter(blokuje).map(z => z.p), trudne: auto().opony === 'AT' ? zgloszenia.filter(z => !blokuje(z) && NIE_AT.includes(z.t)).map(z => z.p) : [], auto: {szer: auto().szer, wys: auto().wys, szosa: auto().opony === 'szosa'}});
+const coBlokuje = w => { const z = zgloszenia.filter(blokuje).map(z => [metrow(z.p, w.gdzie), z]).sort((a, b) => a[0] - b[0])[0]; return z && z[0] < 60 ? nazwaZ(z[1]).toLowerCase() : 'przejazd za niski albo za wąski dla Twojego auta'; };
 const doUzupelnienia = () => zgloszenia.filter(z => !z.t).length;
 const dawno = t => { const m = (Date.now() - t) / 6e4; return m < 2 ? 'przed chwilą' : m < 60 ? `${Math.round(m)} min temu` : m < 1440 ? `${Math.round(m / 60)} godz. temu` : m < 2880 ? 'wczoraj' : `${Math.round(m / 1440)} dni temu`; };
 function zapiszZgl() { zachowaj(ZGL, zgloszenia); rysujZgl(); pokazListe(); const n = doUzupelnienia(); $('zglosIle').hidden = !n; $('zglosIle').textContent = n; $('zglMenu').lastChild.textContent = `Moje zgłoszenia (${zgloszenia.length})`; }
@@ -74,7 +78,11 @@ function zglosPalcem() {
   zamknijZ(); menu(false); $('zglDialog').open && $('zglDialog').close(); if (plan.otwarty) otworzPlan(false);
   zglPalec = true; sledz = false; $('wroc').setAttribute('aria-pressed', false); $('wskazTekst').textContent = 'Przytrzymaj palec na mapie w miejscu zgłoszenia'; $('wskaz').hidden = false;
 }
-function zlapZgloszenie(p) { if (!zglPalec) return false; zglPalec = null; $('wskaz').hidden = true; navigator.vibrate?.(30); zgl = {p: p.slice(0, 2)}; nowyZ = 'teraz'; panelZ(); nadPanel(p); return true; }
+function zlapZgloszenie(p) {
+  if (!zglPalec) return false;
+  // z daleka palec trafia obok drogi, więc najpierw przybliżam
+  if (mapa.getZoom() < 13) { mapa.easeTo({center: p, zoom: 14.5, duration: 600}); $('wskazTekst').textContent = 'Teraz przytrzymaj palec dokładnie na drodze'; navigator.vibrate?.(30); return true; }
+  zglPalec = null; $('wskaz').hidden = true; navigator.vibrate?.(30); zgl = {p: p.slice(0, 2)}; nowyZ = 'teraz'; panelZ(); nadPanel(p); return true; }
 $('zglosPrzycisk').onclick = zglosTu; $('zglosAnuluj').onclick = zamknijZ; $('zglosPalcem').onclick = zglosPalcem; $('zglosLista').onclick = () => { zamknijZ(); otworzListe(); };
 $('zglosWroc').onclick = () => { if (zgl.t) { zgl.t = null; if (Object.values(CO).filter(c => c.g === zgl.g).length === 1) zgl.g = null; } else zgl.g = null; panelZ(); };
 $('wskazAnuluj').addEventListener('click', () => { zglPalec = null; });
@@ -89,13 +97,15 @@ function rysujZgl() {
   if (zgl && !zgl.stare) l.push({id: 'teraz', g: zgl.g || 'inne', t: null, w: '', p: zgl.p});
   for (const z of l) {
     const el = document.createElement('button'), [tlo, napis] = !z.t ? ['#fbf6ec', '#1b1611'] : blokuje(z) ? ['#8f1d0b', '#fff'] : z.g === 'widok' ? ['#2f6b3a', '#fff'] : z.g === 'patrol' ? ['#1d3f8f', '#fff'] : ['#ffc247', '#1b1611'];
-    el.type = 'button'; el.className = 'zgl' + (z.id === nowyZ ? ' nowy' : ''); el.setAttribute('aria-label', nazwaZ(z));
-    el.innerHTML = `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 58S4 37 4 22a20 20 0 0 1 40 0c0 15-20 36-20 36Z" fill="${tlo}" stroke="${z.t ? '#fff6e2' : '#1b1611'}" stroke-width="3"/><path transform="translate(11 9) scale(.54)" d="${GRUPY[z.g][1]}" fill="none" stroke="${napis}" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+    el.type = 'button'; el.className = 'zgl' + (z.id === nowyZ ? ' nowy' : '') + (z.id === 'teraz' ? ' teraz' : ''); el.style.setProperty('--tlo', tlo); el.setAttribute('aria-label', nazwaZ(z));
+    el.innerHTML = `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 58S4 37 4 22a20 20 0 0 1 40 0c0 15-20 36-20 36Z" fill="${tlo}" stroke="${z.t ? '#fff6e2' : '#1b1611'}" stroke-width="3"/><path transform="translate(11 9) scale(.54)" d="${GRUPY[z.g][1]}" fill="${GRUPY[z.g][2] ? napis : 'none'}" stroke="${napis}" stroke-width="${GRUPY[z.g][2] ? 2 : 5.5}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
     if (z.id !== 'teraz') el.onclick = e => { e.stopPropagation(); otworzListe(z.id); };
     znakiZ.push(new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(z.p).addTo(mapa));
   }
   nowyZ = '';
 }
+// z daleka zgłoszeń nie widać, bliżej są kropkami, potem małymi pinezkami
+function skalaZgl() { const z = mapa.getZoom(), k = z < 11 ? 'nic' : z < 13 ? 'kropki' : z < 15 ? 'male' : 'duze', m = $('mapa'); if (m.dataset.zgl !== k) m.dataset.zgl = k; }
 // panel zasłania dół mapy, więc przesuwam ją tak, żeby pinezka była nad nim
 function nadPanel(p) { if (mapa) mapa.easeTo({center: p, offset: [0, Math.round((innerHeight - $('zglos').offsetHeight) / 2 + 40 - innerHeight / 2)], duration: 450}); }
 let otwarteZ = '';
@@ -201,4 +211,4 @@ $('warstwy').onclick = () => { const o = $('warstwyOkno'); o.hidden = !o.hidden;
 addEventListener('pointerdown', e => { if (!$('warstwyOkno').hidden && !e.target.closest?.('#warstwyOkno,#warstwy')) { $('warstwyOkno').hidden = true; $('warstwy').setAttribute('aria-expanded', false); } });
 document.querySelectorAll('#warstwyOkno [data-ust]').forEach(b => b.addEventListener('click', ustawWarstwy));
 
-zapiszZgl(); startPlan(); zglZLinku(); addEventListener('hashchange', zglZLinku);
+pokazAuto(); zapiszZgl(); startPlan(); zglZLinku(); addEventListener('hashchange', zglZLinku);

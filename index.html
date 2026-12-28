@@ -10,7 +10,7 @@
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=15">
+<link rel="stylesheet" href="styl.css?v=16">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
@@ -152,6 +152,18 @@
   <div class="naglowek"><h2 id="ustawieniaTytul">Ustawienia</h2><button type="button" data-zamknij>Gotowe</button></div>
   <button id="glosNaw" class="przel" type="button" role="switch" aria-checked="true"><i></i>Głos nawigacji</button>
   <button id="pikaj" class="przel" type="button" role="switch" aria-checked="true"><i></i>Piknięcia</button>
+  <h3 id="autoTytul">Samochód</h3>
+  <div id="auta" class="wybor" role="group" aria-labelledby="autoTytul"></div>
+  <div id="autoDane">
+    <label>Nazwa<input id="autoNazwa" type="text" maxlength="24" autocomplete="off"></label>
+    <p>Opony</p>
+    <div class="wybor" role="group" aria-label="Opony"><button type="button" data-opony="MT">MT</button><button type="button" data-opony="AT">AT</button><button type="button" data-opony="szosa">Szosa</button></div>
+    <p id="oponyOpis" class="drobne"></p>
+    <div class="dwa"><label>Szerokość, cm<input id="autoSzer" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label><label>Wysokość, cm<input id="autoWys" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label></div>
+    <p id="autoBlad" role="alert" hidden></p>
+    <p class="drobne">Szerokość z lusterkami, wysokość z bagażnikiem. Trasa ominie wiadukty i zwężenia, na których auto się nie zmieści. Znam tylko te, które mają podany wymiar w OpenStreetMap.</p>
+    <button id="autoUsun" type="button">Usuń to auto</button>
+  </div>
   <h3>Moje miejsca</h3>
   <div id="miejscaLista"></div>
   <h3>Zaawansowane</h3>
@@ -214,12 +226,13 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=15"></script>
-<script src="radary.js?v=15"></script>
-<script src="jedz.js?v=15"></script>
-<script src="ustawienia.js?v=15"></script>
-<script src="plan.js?v=15"></script>
-<script src="szukaj.js?v=15"></script>
-<script src="zgloszenia.js?v=15"></script>
+<script src="app.js?v=16"></script>
+<script src="radary.js?v=16"></script>
+<script src="jedz.js?v=16"></script>
+<script src="ustawienia.js?v=16"></script>
+<script src="plan.js?v=16"></script>
+<script src="szukaj.js?v=16"></script>
+<script src="auto.js?v=16"></script>
+<script src="zgloszenia.js?v=16"></script>
 </body>
 </html>
