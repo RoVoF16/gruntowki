@@ -10,7 +10,7 @@
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=18">
+<link rel="stylesheet" href="styl.css?v=19">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
@@ -71,25 +71,30 @@
 <section id="dol">
   <div id="belka">
     <button id="uchwyt" type="button" aria-label="Wysuń menu" aria-expanded="false" aria-controls="menu"><i></i></button>
-    <button id="wlacz" class="glowny" type="button">Włącz GPS</button>
-    <div id="kafle" hidden>
-      <div class="szybko"><div><b id="kmh">0</b><em id="limit" role="img" hidden></em></div><span>km/h</span></div>
-      <div><b id="wysokosc">–</b><span>n.p.m.<svg id="klin" viewBox="0 0 24 16" aria-hidden="true" hidden><path d="M1 15H23V5Z" fill="#ffc247"/></svg><i id="nachylenie"></i></span></div>
-      <div><b id="przejechane">0,0 km</b><span id="przejechaneOpis">przejechane</span></div>
+    <div id="wierzch">
+      <button id="wlacz" class="glowny" type="button">Włącz GPS</button>
+      <div id="kafle" hidden>
+        <div class="szybko"><div><b id="kmh">0</b><em id="limit" role="img" hidden></em></div><span>km/h</span></div>
+        <div><b id="wysokosc">–</b><span>n.p.m.<svg id="klin" viewBox="0 0 24 16" aria-hidden="true" hidden><path d="M1 15H23V5Z" fill="#ffc247"/></svg><i id="nachylenie"></i></span></div>
+        <div><b id="przejechane">0,0 km</b><span id="przejechaneOpis">przejechane</span></div>
+      </div>
     </div>
     <div id="plan" hidden>
-      <div class="glowa"><div><h2 id="planTytul"></h2><p id="planOpis" role="status"></p></div><button id="planGotowe" type="button">Gotowe</button></div>
-      <div id="udzial" aria-hidden="true" hidden><i></i><i></i><i></i></div>
-      <div id="rzad"><button id="szukajPlan" type="button" aria-label="Szukaj miejsca albo adresu"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="21" cy="21" r="13"/><path d="m31 31 11 11"/></svg></button><div id="punkty"></div></div>
-      <div id="powrot" role="group" aria-label="Rodzaj trasy"><button type="button" value="">W jedną stronę</button><button type="button" value="petla">Pętla</button><button type="button" value="asfalt">Powrót asfaltem</button></div>
-      <label for="proporcja"><span>Asfalt</span><output id="proporcjaIle">70%</output><span>Gruntówki</span></label>
-      <input id="proporcja" type="range" min="0" max="100" step="5" value="70" aria-label="Ile procent gruntówek">
-      <div class="dwa"><button id="niepewne" class="przel" type="button" role="switch" aria-checked="true"><i></i>Niepewne drogi</button><button id="planCofnij" type="button">Cofnij punkt</button></div>
+      <div class="glowa"><h2 id="planTytul"></h2><p id="planOpis" role="status"></p><div id="udzial" aria-hidden="true" hidden><i></i><i></i><i></i></div></div>
+      <div id="planGuziki"><button id="planAnuluj" type="button">Anuluj</button><button id="planZapisz" type="button" disabled>Zapisz</button><button id="planGotowe" type="button" disabled>Jedź</button></div>
+      <div id="planTresc">
+        <div id="rzad"><button id="szukajPlan" type="button" aria-label="Szukaj miejsca albo adresu"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="21" cy="21" r="13"/><path d="m31 31 11 11"/></svg></button><div id="punkty"></div></div>
+        <div id="powrot" role="group" aria-label="Rodzaj trasy"><button type="button" value="">W jedną stronę</button><button type="button" value="petla">Pętla</button><button type="button" value="asfalt">Powrót asfaltem</button></div>
+        <div id="suwak"><label for="proporcja"><span>Asfalt</span><output id="proporcjaIle">70%</output><span>Gruntówki</span></label>
+        <input id="proporcja" type="range" min="0" max="100" step="5" value="70" aria-label="Ile procent gruntówek"></div>
+        <div class="dwa"><button id="niepewne" class="przel" type="button" role="switch" aria-checked="true"><i></i>Niepewne drogi</button><button id="planCofnij" type="button">Cofnij punkt</button></div>
+      </div>
     </div>
   </div>
   <div id="menu" hidden>
     <h2>Trasa</h2>
     <div class="dwa trasy"><button id="trasaMenu" class="glowny" type="button">Nowa trasa</button><button id="trasaWyslij" type="button" hidden>Wyślij ekipie</button><button id="trasaUsun" type="button" hidden>Usuń trasę</button></div>
+    <button id="trasyMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6h24v36L24 32 12 42Z"/></svg>Zapisane trasy</button>
     <button id="szukajMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="21" cy="21" r="13"/><path d="m31 31 11 11"/></svg>Szukaj miejsca albo adresu</button>
     <h2>Moje miejsca</h2>
     <div id="miejsca" class="dwa"></div>
@@ -162,6 +167,8 @@
     <div class="dwa"><label>Szerokość, cm<input id="autoSzer" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label><label>Wysokość, cm<input id="autoWys" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label></div>
     <p id="autoBlad" role="alert" hidden></p>
     <p class="drobne">Szerokość z lusterkami, wysokość z bagażnikiem. Trasa ominie wiadukty i zwężenia, na których auto się nie zmieści. Znam tylko te, które mają podany wymiar w OpenStreetMap.</p>
+    <div id="przeswit"><label>Prześwit, cm<input id="autoPrzes" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label>
+    <p class="drobne">Zmierz od ziemi do najniższego punktu pod autem, w terenówce zwykle do obudowy mostu. Trasa ominie zgłoszone koleiny, kamienie, progi i śnieg, które sięgają wyżej, jeśli jest inna droga. Jeśli innej nie ma, ostrzegę głosem.</p></div>
     <button id="autoUsun" type="button">Usuń to auto</button>
   </div>
   <h3>Moje miejsca</h3>
@@ -216,6 +223,23 @@
   <p class="drobne">Zgłoszenia i zdjęcia są zapisane w tym telefonie. Ekipa zobaczy zgłoszenia dopiero, gdy wyślesz link. Zdjęć w linku nie ma, każde możesz wysłać osobno. Tras nie prowadzę przez miejsca, których nie da się przejechać.</p>
 </dialog>
 
+<dialog id="trasyDialog" aria-labelledby="trasyTytul">
+  <div class="naglowek"><h2 id="trasyTytul">Zapisane trasy</h2><button type="button" data-zamknij>Gotowe</button></div>
+  <p id="trasyPusto">Nie masz jeszcze zapisanych tras. Ułóż trasę i dotknij „Zapisz”.</p>
+  <div id="trasyLista"></div>
+  <p class="drobne">Trasy są zapisane w tym telefonie. Przy otwarciu liczę je od nowa, żeby ominęły nowe zgłoszenia.</p>
+</dialog>
+
+<dialog id="trasaOkno" aria-labelledby="trasaOknoTytul">
+  <form id="trasaFormularz">
+    <h2 id="trasaOknoTytul">Zapisz trasę</h2>
+    <label>Nazwa<input id="trasaNazwa" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
+    <button id="trasaZapisz" class="glowny" type="submit">Zapisz</button>
+    <button id="trasaJakoNowa" type="button">Zapisz jako nową</button>
+    <button type="button" data-zamknij>Wróć</button>
+  </form>
+</dialog>
+
 <input id="zdjeciePlik" type="file" accept="image/*" hidden>
 <dialog id="zdjecieOkno" aria-label="Zdjęcie">
   <img id="zdjecieDuze" alt="">
@@ -232,14 +256,15 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=18"></script>
-<script src="radary.js?v=18"></script>
-<script src="jedz.js?v=18"></script>
-<script src="ustawienia.js?v=18"></script>
-<script src="plan.js?v=18"></script>
-<script src="szukaj.js?v=18"></script>
-<script src="auto.js?v=18"></script>
-<script src="zdjecia.js?v=18"></script>
-<script src="zgloszenia.js?v=18"></script>
+<script src="app.js?v=19"></script>
+<script src="radary.js?v=19"></script>
+<script src="jedz.js?v=19"></script>
+<script src="ustawienia.js?v=19"></script>
+<script src="plan.js?v=19"></script>
+<script src="trasy.js?v=19"></script>
+<script src="szukaj.js?v=19"></script>
+<script src="auto.js?v=19"></script>
+<script src="zdjecia.js?v=19"></script>
+<script src="zgloszenia.js?v=19"></script>
 </body>
 </html>

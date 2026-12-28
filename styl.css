@@ -1,18 +1,20 @@
-:root{--ziemia:#1b1611;--ziemia2:#33291f;--kreda:#fbf7ef;--pyl:#dccfb9;--droga:#ff5a1f;--dobrze:#7bd88f;--uwaga:#ffc247;--dolem:env(safe-area-inset-bottom,0px);--belka:118px;--cyfry:"Barlow Condensed","Roboto Condensed",system-ui,sans-serif}
+:root{--ziemia:#1b1611;--ziemia2:#33291f;--kreda:#fbf7ef;--pyl:#dccfb9;--szklo:rgb(27 22 17/.55);--droga:#ff5a1f;--dobrze:#7bd88f;--uwaga:#ffc247;--dolem:env(safe-area-inset-bottom,0px);--belka:118px;--cyfry:"Barlow Condensed","Roboto Condensed",system-ui,sans-serif}
 *{box-sizing:border-box;min-width:0}
 [hidden]{display:none!important}
 html,body{height:100%}
 body{margin:0;background:#d9c69c;color:var(--kreda);font:500 17px/1.4 Barlow,system-ui,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none}
 #mapa{position:fixed;inset:0}
-#brakmapy{position:fixed;top:calc(298px + env(safe-area-inset-top));left:12px;right:84px;margin:0;padding:9px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
+#brakmapy{position:fixed;top:calc(222px + env(safe-area-inset-top));left:12px;right:84px;margin:0;padding:9px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
 button{font:inherit;font-weight:600;min-height:52px;padding:0 18px;border:0;border-radius:14px;background:var(--ziemia2);color:var(--kreda);touch-action:manipulation}
 button:focus-visible{outline:3px solid var(--uwaga);outline-offset:2px}
 button:disabled{opacity:.5}
 .glowny{display:block;width:100%;min-height:64px;background:var(--uwaga);color:var(--ziemia);font-size:21px;font-weight:700}
 /* GPS */
 #gps{position:fixed;top:calc(14px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:flex;align-items:flex-start;gap:10px;pointer-events:none}
-#stan{pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none;min-width:62px;height:76px;padding:0 8px;background:var(--ziemia);color:var(--pyl);font-size:18px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
-#stan svg{width:36px;height:36px}
+#stan{pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none;width:44px;min-height:0;height:44px;padding:0;border-radius:12px;background:var(--szklo);color:var(--pyl);font-size:13px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#stan svg{width:22px;height:22px}
+#stan svg,#cisza svg,#lupa svg,#warstwy svg,#narzedzia svg{filter:drop-shadow(0 0 2px rgb(0 0 0/.75))}
+#stan b{text-shadow:0 0 3px #000}
 #stan .skos{display:none}
 #stan b{color:var(--kreda)}
 #stan.dobrze{color:var(--dobrze)}
@@ -20,26 +22,27 @@ button:disabled{opacity:.5}
 #stan.zle{background:#8f1d0b;color:#fff}
 #stan.zle .skos{display:inline}
 #stanopis{margin:0;max-width:240px;padding:10px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
-#cisza{position:fixed;top:calc(100px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:grid;place-items:center;width:62px;height:56px;padding:0;background:var(--ziemia)}
-#cisza svg{width:32px;height:32px}
-#lupa{position:fixed;top:calc(166px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:grid;place-items:center;width:62px;height:56px;padding:0;background:var(--ziemia)}
-#lupa svg{width:28px;height:28px}
+#cisza{position:fixed;top:calc(66px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:grid;place-items:center;width:44px;min-height:0;height:44px;padding:0;border-radius:12px;background:var(--szklo)}
+#cisza svg{width:24px;height:24px}
+#lupa{position:fixed;top:calc(118px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:grid;place-items:center;width:44px;min-height:0;height:44px;padding:0;border-radius:12px;background:var(--szklo)}
+#lupa svg{width:26px;height:26px}
 #cisza .iks,#cisza[aria-pressed=true] .fale{display:none}
 #cisza[aria-pressed=true]{color:var(--uwaga)}
 #cisza[aria-pressed=true] .iks{display:inline}
-#warstwy{position:fixed;top:calc(232px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:grid;place-items:center;width:62px;height:56px;padding:0;background:var(--ziemia)}
-#warstwy svg{width:32px;height:32px}
+#warstwy{position:fixed;top:calc(170px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:grid;place-items:center;width:44px;min-height:0;height:44px;padding:0;border-radius:12px;background:var(--szklo)}
+#warstwy svg{width:28px;height:28px}
 #warstwy[aria-expanded=true]{color:var(--uwaga)}
-.planuje #warstwy{top:calc(166px + env(safe-area-inset-top))}
-#warstwyOkno{position:fixed;z-index:3;top:calc(100px + env(safe-area-inset-top));left:calc(84px + env(safe-area-inset-left));width:min(270px,calc(100vw - 96px));max-height:calc(100% - 112px);overflow-y:auto;padding:12px;border-radius:16px;background:var(--ziemia);box-shadow:0 6px 24px rgb(27 22 17/.4)}
+.planuje #warstwy{top:calc(118px + env(safe-area-inset-top))}
+#warstwyOkno{position:fixed;z-index:3;top:calc(66px + env(safe-area-inset-top));left:calc(64px + env(safe-area-inset-left));width:min(270px,calc(100vw - 80px));max-height:calc(100% - 82px);overflow-y:auto;padding:12px;border-radius:16px;background:var(--ziemia);box-shadow:0 6px 24px rgb(27 22 17/.4)}
 #warstwyOkno .wybor{gap:6px;margin-bottom:10px}
 #warstwyOkno .wybor button{padding:0 4px;font-size:16px}
 #warstwyOkno .przel{width:100%;margin-bottom:8px;justify-content:flex-start}
 #warstwyOkno .przel:last-child{margin-bottom:0}
-#zglosPrzycisk{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(var(--nad,118px) + 46px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:76px;height:76px;padding:0;border-radius:18px;background:var(--uwaga);color:var(--ziemia);font-weight:700;font-size:17px;line-height:1.1}
+#zglosPrzycisk{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(var(--nad,118px) + 46px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:76px;height:76px;padding:0;border-radius:18px;background:rgb(255 194 71/.72);color:var(--ziemia);font-weight:700;font-size:17px;line-height:1.1;transition:opacity .15s,visibility .15s}
 #zglosPrzycisk svg{width:32px;height:32px}
 #zglosIle{position:absolute;top:-8px;right:-8px;display:grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border:3px solid var(--ziemia);border-radius:14px;background:var(--kreda);font-size:16px;line-height:1}
-.planuje #zglosPrzycisk,.menu #zglosPrzycisk,.zglasza #zglosPrzycisk,.zglasza #karta{display:none}
+.menu #zglosPrzycisk{opacity:0;visibility:hidden}
+.planuje #zglosPrzycisk,.zglasza #zglosPrzycisk,.zglasza #karta{display:none}
 #zglos{position:fixed;z-index:3;left:0;right:0;bottom:0;max-width:640px;max-height:calc(100% - 20px);overflow-y:auto;margin:auto;padding:16px calc(14px + env(safe-area-inset-right)) calc(14px + var(--dolem)) calc(14px + env(safe-area-inset-left));border-radius:20px 20px 0 0;background:var(--ziemia)}
 #zglosCzas{display:block;height:6px;margin:-6px 0 10px;border-radius:3px;background:var(--uwaga);transform-origin:0 50%;animation:uplywa 10s linear forwards}
 @keyframes uplywa{to{transform:scaleX(0)}}
@@ -71,7 +74,7 @@ button:disabled{opacity:.5}
 #przeszkoda b{display:block;font:700 32px/.95 var(--cyfry)}
 #przeszkoda span{display:block;margin-top:3px;font-size:16px;line-height:1.2;font-weight:700}
 #przeszkoda.zle{background:#8f1d0b;color:#fff}
-#gorap{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:10px;max-width:calc(100vw - 104px);pointer-events:none}
+#gorap{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:10px;max-width:calc(100vw - 84px);pointer-events:none}
 #gorap>*{pointer-events:auto}
 body:not(.menu) #gorap{z-index:1}
 #skret{display:flex;align-items:center;gap:14px;min-height:76px;padding:8px 18px 8px 14px;border-radius:14px;background:var(--ziemia);font-variant-numeric:tabular-nums}
@@ -98,17 +101,24 @@ body:not(.menu) #gorap{z-index:1}
 #zmienTrase{background:none;border:3px solid var(--uwaga);color:var(--uwaga)}
 /* przyciski na mapie */
 #narzedzia{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--nad,118px) + 14px);display:flex;flex-direction:column;gap:12px}
-#narzedzia button{width:60px;height:60px;padding:13px;border-radius:50%;background:var(--ziemia)}
+#narzedzia button{width:60px;height:60px;padding:13px;border-radius:50%;background:var(--szklo)}
+.wysoko #narzedzia button{display:none}
+.wysoko #narzedzia #podpis{right:0;bottom:0}
 #narzedzia svg{display:block;width:100%;height:100%}
 #kierunek[aria-pressed=true]{box-shadow:0 0 0 3px var(--droga)}
 #wroc[aria-pressed=true]{color:var(--uwaga)}
 #podpis{position:absolute;right:72px;bottom:84px;padding:9px 14px;border-radius:12px;background:var(--ziemia);font-weight:600;line-height:1.25;width:max-content;max-width:calc(100vw - 116px)}
 .ja{width:60px;height:60px}
 /* dolna belka i menu */
-#dol{position:fixed;left:0;right:0;bottom:0;max-height:calc(100% - 100px);display:flex;flex-direction:column;border-radius:20px 20px 0 0;background:var(--ziemia);padding:0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left))}
+#dol{position:fixed;left:0;right:0;bottom:0;max-height:100%;display:flex;flex-direction:column;border-radius:20px 20px 0 0;background:var(--ziemia);padding:0 calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left))}
 #belka{flex:none;min-height:calc(var(--belka) + var(--dolem));touch-action:none}
-.menu #belka{min-height:var(--belka)}
-#uchwyt{display:flex;align-items:center;justify-content:center;width:100%;min-height:28px;height:28px;padding:0;background:none}
+.menu #belka,.planuje #belka{min-height:0}
+#wierzch{min-height:calc(var(--belka) - 28px + var(--dolem))}
+.menu #wierzch{min-height:0;overflow:hidden}
+.planuje #wierzch{display:none}
+#uchwyt{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:28px;height:28px;padding:0;background:none}
+/* łapie palec także trochę nad belką i pod kreską */
+#uchwyt::after{content:"";position:absolute;inset:-14px 0 -12px}
 #uchwyt i{width:54px;height:5px;border-radius:3px;background:#a3947d}
 #kafle{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px;align-items:end;font-variant-numeric:tabular-nums}
 #kafle>div{display:flex;flex-direction:column;gap:5px;min-width:max-content;white-space:nowrap}
@@ -123,25 +133,43 @@ body:not(.menu) #gorap{z-index:1}
 #limit.trzy{font-size:18px;letter-spacing:-.05em}
 #klin{width:24px;height:16px}
 /* układanie trasy */
-#plan{padding-bottom:calc(14px + var(--dolem))}
-.glowa{display:flex;align-items:flex-start;justify-content:space-between;gap:12px}
+#plan{display:flex;flex-direction:column;max-height:58vh;max-height:58dvh}
+.glowa{flex:none}
 .glowa h2{margin:0;font:700 30px/1.05 var(--cyfry)}
 .glowa p{margin:3px 0 0;font-size:16px;line-height:1.3;color:var(--pyl)}
-#planGotowe{flex:none;background:var(--uwaga);color:var(--ziemia);font-weight:700}
+#planGuziki{flex:none;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin:12px 0}
+#planGuziki button{min-height:50px;padding:0 6px}
+#planGotowe{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+#planTresc{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding-bottom:calc(14px + var(--dolem))}
+.zwiniety #planTresc{display:none}
+.zwiniety #planGuziki{margin-bottom:calc(12px + var(--dolem))}
+/* wysoki panel: punkty jeden pod drugim */
+.lista #rzad{display:block;position:relative;margin-right:0}
+.lista #szukajPlan{position:absolute;top:0;left:0}
+.lista #punkty>button{margin-left:60px}
+.lista #punkty{flex-direction:column;align-items:stretch;overflow:visible;padding:0;touch-action:pan-y}
+.lista #punkty>button{text-align:left}
+.wiersz{display:flex;align-items:center;gap:6px}
+#punkty .wiersz b{width:26px;text-align:center;font:700 24px/1 var(--cyfry)}
+#punkty .wiersz button{width:44px;padding:0;font-size:22px;line-height:1}
+#punkty .wiersz .nazwaP{flex:1;width:auto;padding:4px 12px;overflow:hidden;font-size:17px;line-height:1.2;text-align:left;text-overflow:ellipsis}
+.nazwaP span{display:block;font-size:15px;font-weight:500;color:var(--pyl)}
+.dodajP{display:flex;flex-wrap:wrap;gap:8px}
+.dodajP:empty{display:none}
 #udzial{display:flex;gap:3px;height:12px;margin-top:10px}
 #udzial i{flex:1 1 0;border-radius:3px;background:#1fa04e}
 #udzial i:nth-child(2){background:#f2a900}
 #udzial i:nth-child(3){background:#8f8b83}
-#rzad{display:flex;gap:8px;margin:12px -16px 0 0}
+#rzad{display:flex;gap:8px;margin:0 -16px 0 0}
 #szukajPlan{flex:none;display:grid;place-items:center;width:52px;min-height:44px;padding:0;color:var(--uwaga)}
 #szukajPlan svg{width:24px;height:24px}
-#punkty{flex:1;display:flex;align-items:center;gap:8px;overflow-x:auto;padding:0 16px 0 0;touch-action:pan-x;scrollbar-width:none}
+#punkty{flex:1;display:flex;align-items:center;gap:8px;overflow-x:auto;padding:0 16px 0 0;touch-action:pan-x pan-y;scrollbar-width:none}
 #punkty button{flex:none;min-height:44px;padding:0 14px;font-size:16px;white-space:nowrap}
 #punkty b{flex:none;color:var(--uwaga);white-space:nowrap}
 #plan label{display:flex;justify-content:space-between;margin-top:12px;font-weight:600}
 #plan output{color:var(--uwaga);font-weight:700}
 #proporcja{display:block;width:100%;height:36px;margin:0 0 8px;accent-color:var(--uwaga)}
-@media (max-height:720px){.planuje #narzedzia{display:grid;grid-template-columns:repeat(2,60px)}}
+@media (max-height:720px){.planuje:not(.wysoko) #narzedzia{display:grid;grid-template-columns:repeat(2,60px)}.planuje:not(.wysoko) #podpis{right:144px}}
 #powrot{display:grid;grid-template-columns:auto auto auto;gap:6px;margin-top:12px}
 #powrot button{min-height:46px;padding:0 6px;font-size:16px;line-height:1.1}
 #powrot button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia);font-weight:700}
@@ -149,7 +177,7 @@ body:not(.menu) #gorap{z-index:1}
 .przel i{flex:none;width:40px;height:24px;border-radius:12px;background:radial-gradient(circle at 12px 12px,#1b1611 8px,#a3947d 8.5px)}
 .przel[aria-checked=true] i{background:radial-gradient(circle at 28px 12px,#1b1611 8px,var(--uwaga) 8.5px)}
 #planCofnij{padding:0 10px}
-.trasy{margin-bottom:24px}
+.trasy{margin-bottom:10px}
 .trasy .glowny{grid-column:1/-1}
 .punkt{width:48px;height:60px;cursor:grab;touch-action:none}
 .punkt svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px rgb(27 22 17/.45))}
@@ -169,7 +197,7 @@ body:not(.menu) #gorap{z-index:1}
 .zIkona svg{width:28px;height:28px}
 dialog{border:2px solid #4f4031;color:var(--kreda);background:var(--ziemia);overscroll-behavior:contain}
 dialog::backdrop{background:rgb(27 22 17/.6)}
-#ustawienia,#szukaj,#zglDialog{width:100%;max-width:560px;height:100%;max-height:100%;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right)) calc(28px + var(--dolem)) calc(16px + env(safe-area-inset-left))}
+#ustawienia,#szukaj,#zglDialog,#trasyDialog{width:100%;max-width:560px;height:100%;max-height:100%;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right)) calc(28px + var(--dolem)) calc(16px + env(safe-area-inset-left))}
 .naglowek{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 -16px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--ziemia)}
 .naglowek h2{margin:0;font:700 30px/1.05 var(--cyfry)}
 .naglowek button{background:var(--uwaga);color:var(--ziemia);font-weight:700}
@@ -198,17 +226,18 @@ dialog .przel{width:100%;margin-bottom:10px;padding:0 14px;justify-content:flex-
 #auta button{flex:1 1 40%;overflow:hidden;text-overflow:ellipsis}
 #autoDane{margin-top:14px}
 #autoDane p{margin:14px 0 8px}
+#przeswit{margin:16px 0}
 #autoDane label{display:block;font-weight:600}
 #autoDane input{display:block;width:100%;height:52px;margin-top:6px;padding:0 14px;border:2px solid #a3947d;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
 #autoDane #autoBlad{color:var(--uwaga);font-weight:600}
 #autoUsun{width:100%;margin-top:8px}
 #miejscaLista>div{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 #miejscaLista b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#miejsceOkno{width:calc(100% - 32px);max-width:420px;padding:20px;border-radius:20px}
-#miejsceOkno h2{font:700 28px/1.1 var(--cyfry);margin-bottom:16px}
-#miejsceOkno button{width:100%;margin-top:10px}
-#miejsceNazwaPole{display:block;font-weight:600}
-#miejsceNazwa{display:block;width:100%;height:52px;margin-top:6px;padding:0 14px;border:2px solid #a3947d;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
+#miejsceOkno,#trasaOkno{width:calc(100% - 32px);max-width:420px;padding:20px;border-radius:20px}
+#miejsceOkno h2,#trasaOkno h2{font:700 28px/1.1 var(--cyfry);margin-bottom:16px}
+#miejsceOkno button,#trasaOkno button{width:100%;margin-top:10px}
+#miejsceNazwaPole,#trasaOkno label{display:block;font-weight:600}
+#miejsceNazwa,#trasaNazwa{display:block;width:100%;height:52px;margin-top:6px;padding:0 14px;border:2px solid #a3947d;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
 #miejsceBlad{margin:8px 0 0;color:var(--uwaga);font-weight:600}
 #szukajFormularz{flex:1;margin-right:10px}
 #szukajPole{display:block;width:100%;height:56px;padding:0 14px;border:0;border-radius:14px;background:var(--kreda);color:var(--ziemia);font:600 18px/1 Barlow,system-ui,sans-serif}
@@ -217,15 +246,15 @@ dialog .przel{width:100%;margin-bottom:10px;padding:0 14px;justify-content:flex-
 #szukajSkroty{display:flex;gap:8px;overflow-x:auto;margin:4px -16px 16px;padding:3px 16px;scrollbar-width:none}
 #szukajSkroty button{flex:none;white-space:nowrap;min-height:46px;padding:0 14px;font-size:16px}
 #szukajSkroty button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia)}
-#szukajWyniki,#zglLista{display:grid;gap:8px;margin-bottom:18px}
-#szukajWyniki>div,#zglLista>div{border-radius:14px;background:var(--ziemia2)}
+#szukajWyniki,:is(#zglLista,#trasyLista){display:grid;gap:8px;margin-bottom:18px}
+#szukajWyniki>div,:is(#zglLista,#trasyLista)>div{border-radius:14px;background:var(--ziemia2)}
 .wynik{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;min-height:64px;padding:10px 14px;text-align:left;line-height:1.25;background:none}
 .wynik b{font-size:18px;overflow-wrap:anywhere}
 .wynik i{font-style:normal;color:var(--uwaga);font-variant-numeric:tabular-nums;white-space:nowrap}
 .wynik span{grid-column:1/-1;font-size:16px;font-weight:500;color:var(--pyl)}
-#zglLista{margin-top:16px}
+:is(#zglLista,#trasyLista){margin-top:16px}
 #zglPusto{margin-top:16px}
-#zglLista input{display:block;width:calc(100% - 24px);height:48px;margin:0 12px 10px;padding:0 12px;border:0;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
+:is(#zglLista,#trasyLista) input{display:block;width:calc(100% - 24px);height:48px;margin:0 12px 10px;padding:0 12px;border:0;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
 #zglDialog .dwa button:first-child{background:var(--uwaga);color:var(--ziemia);font-weight:700}
 #zglDialog .dwa button[hidden]+*,#zglDialog .dwa:has([hidden]) button{grid-column:1/-1}
 .zdjecia{display:flex;gap:8px;padding:0 12px 10px;overflow-x:auto}
@@ -247,7 +276,7 @@ dialog .przel{width:100%;margin-bottom:10px;padding:0 14px;justify-content:flex-
 body:has(#wskaz:not([hidden])) #narzedzia{display:none}
 .duze #narzedzia button{width:74px;height:74px;padding:17px}
 .duze #podpis{right:88px}
-#menu{flex:1;overflow-y:auto;overscroll-behavior:contain;padding:8px 0 calc(20px + var(--dolem))}
+#menu{flex:none;overflow-y:auto;overscroll-behavior:contain;padding:8px 0 calc(20px + var(--dolem))}
 h2{margin:0 0 10px;font-size:21px;line-height:1.2}
 p{margin:0 0 14px}
 .legenda{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:9px}
@@ -277,12 +306,14 @@ textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-
 @media (min-width:600px){#menu>*{max-width:560px}}
 @media (orientation:landscape) and (max-height:560px){
   :root{--belka:84px}
+  #brakmapy{top:14px;left:68px;right:auto;max-width:300px}
+  #wierzch{min-height:calc(var(--belka) - 22px + var(--dolem))}
   #uchwyt{min-height:22px;height:22px}
   #narzedzia{display:grid;grid-template-columns:repeat(2,60px)}
   #gorap{flex-direction:row-reverse;align-items:flex-start}
   #podpis{right:144px;bottom:10px}
   #warstwyOkno{top:calc(12px + env(safe-area-inset-top));max-height:calc(100% - 24px)}
-  #zglosPrzycisk{left:calc(84px + env(safe-area-inset-left));bottom:calc(var(--nad,84px) + 12px)}
+  #zglosPrzycisk{left:calc(72px + env(safe-area-inset-left));bottom:calc(var(--nad,84px) + 12px)}
   #zglosSiatka.trzy{grid-template-columns:repeat(5,1fr)}
   #zglosSiatka.dwie{grid-template-columns:repeat(4,1fr)}
   #zglosSiatka .zIk{min-height:80px}
@@ -293,15 +324,13 @@ textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-
   #kafle>div{flex-direction:row;align-items:baseline;gap:9px}
   #kafle .szybko b{font-size:54px}
   #wlacz{min-height:52px}
-  #dol{max-height:100%}
-  #plan{display:grid;grid-template-columns:1fr 1fr;column-gap:20px;align-items:start}
-  #plan .glowa{grid-area:1/1/3/2}
-  #udzial{grid-column:1;grid-row:3;margin-top:4px}
-  #rzad{grid-column:1;grid-row:4;margin:6px 0 0}
-  #powrot{grid-column:2;grid-row:1;margin:0}
-  #plan label{grid-column:2;grid-row:2;margin-top:6px}
-  #proporcja{grid-column:2;grid-row:3;height:28px}
-  #plan .dwa{grid-column:2;grid-row:4}
+  #plan{display:grid;grid-template:auto minmax(0,1fr)/1fr 1fr;column-gap:20px;max-height:72vh}
+  #planGuziki{margin:0 0 10px;align-self:start}
+  #planTresc{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:8px 20px;align-items:start}
+  .glowa{margin-bottom:8px}
+  #rzad{margin:0}
+  #powrot{margin:0}
+  #plan label{margin-top:0}
   #pytanie{right:auto;width:430px}
   .planuje #narzedzia{display:none}
 }
