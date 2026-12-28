@@ -1,11 +1,11 @@
 'use strict';
 // Liczy trasy w osobnym wątku, żeby mapa się nie zacinała. Działa bez zasięgu, na pliku siec.bin.
 // siec.bin: liczby zmiennej długości; węzły i odcinki, współrzędne jako przyrosty ×100000.
-// Bajt odcinka: 0-2 rodzaj (0 asfalt lokalny, 1 wojewódzka, 2 krajowa, 3 ekspresowa, 4 gruntowa wolno, 5 gruntowa niepewna),
+// Bajt odcinka: 0-2 rodzaj (0 ulica lokalna, 1 powiatowa i wojewódzka, 2 krajowa, 3 ekspresowa, 4 gruntowa wolno, 5 gruntowa niepewna),
 // 3 żwir, 4 jeden kierunek, 5 dostępny bez dróg niepewnych, 6 rondo.
 const KX = 111320 * Math.cos(50.93 * Math.PI / 180) / 1e5, KY = 1.1132;
-const PREDKOSC = [45, 65, 75, 95, 20, 18];                 // km/h do szacowania czasu
-const WAGA = [1, 1.15, 1.4, 3, 1, 1.5];                    // spokojniejsze i pewniejsze drogi mają pierwszeństwo
+const PREDKOSC = [35, 55, 75, 95, 20, 18];                 // km/h do szacowania czasu
+const WAGA = [1.2, 1, 1.05, 3, 1, 1.5];                    // asfaltem raczej głównymi, żeby nie kluczyć po osiedlach
 const DALEKO = 1500;                                       // metry od najbliższej drogi, przy których punkt jest poza mapą
 let S = null;
 
@@ -149,10 +149,14 @@ function zakrety(kroki, nogi) {
       if (asf && (S.ef[e] & 7) > 3 && Math.abs(kier) < 55) continue;   // polna droga przy zakręcie asfaltu to nie skrzyżowanie
       rozw = true; const g = roz(wej, odchodzi(e, v)); if (Math.abs(g) < 28 && (prosciej == null || Math.abs(g) < Math.abs(prosciej))) prosciej = g;
     }
-    const s = kier > 0 ? 'P' : 'L', k = Math.abs(kier);
-    if (k > 165) o.push({m: x, t: 'zawroc', n});
-    else if (!rozw) continue;
-    else if (k >= 28) o.push({m: x, t: k < 52 ? 'lekko' + s : k < 125 ? (s === 'P' ? 'prawo' : 'lewo') : 'ostro' + s, n});
+    const typ = z => { const s = z > 0 ? 'P' : 'L', k = Math.abs(z); return k > 165 ? 'zawroc' : k < 52 ? 'lekko' + s : k < 125 ? (s === 'P' ? 'prawo' : 'lewo') : 'ostro' + s; };
+    if (Math.abs(kier) <= 165 && !rozw) continue;
+    if (Math.abs(kier) >= 28) {
+      // dwa skręty w tę samą stronę tuż po sobie (np. przez pas zieleni) to dla kierowcy jeden
+      const q = o[o.length - 1];
+      if (q?.kier && x - (q.do || q.m) < 30 && Math.sign(q.kier) === Math.sign(kier)) { q.kier += kier; q.do = x; q.t = typ(q.kier); q.n = n; }
+      else o.push({m: x, t: typ(kier), n, kier});
+    }
     else if (prosciej != null) o.push({m: x, t: kier > prosciej ? 'trzymajP' : 'trzymajL', n});
   }
   // początek niepewnej drogi, jeśli nie zapowiada go skręt w tym samym miejscu
