@@ -19,7 +19,7 @@ function otworzPlan(tak) {
   // po dojechaniu do mety ta sama trasa jest znowu gotowa do jazdy
   if (tak && dojechane) { nowaTrasa(plan.wynik); rysuj(); }
   if (tak) { menu(false); pokazSkret(null); sledz = false; $('wroc').setAttribute('aria-pressed', false); }
-  else if (ostatni) { if (jazdaPo) { ustawTryb('jazda'); pokazSkret(null); } $('wroc').onclick(); }
+  else { if (jazdaPo) { ustawTryb('jazda'); pokazSkret(null); } $('wroc').onclick(); }
   odswiez();
 }
 function dodajPunkt(p) {
@@ -134,7 +134,8 @@ $('proporcja').onchange = () => przelicz();
 $('niepewne').onclick = () => { plan.niepewne = !plan.niepewne; przelicz(); };
 document.querySelectorAll('#powrot button').forEach(b => { b.onclick = () => { plan.powrot = b.value; przelicz(true); }; });
 $('planCofnij').onclick = () => { if (plan.cele.length) plan.cele.pop(); else plan.start = null; przelicz(); };
-$('planGotowe').onclick = () => otworzPlan(false);
+// „Jedź” bez włączonego GPS-u od razu go włącza
+$('planGotowe').onclick = () => { otworzPlan(false); if (jazdaPo && nasluch == null) ruszGps(); };
 $('trasaMenu').onclick = () => { otworzPlan(true); if (plan.wynik?.czesci) pokazCala(); };
 $('trasaUsun').onclick = () => { plan.cele = []; plan.start = null; plan.zMapy = false; przelicz(); };
 
