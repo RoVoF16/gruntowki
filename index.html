@@ -10,7 +10,7 @@
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=6">
+<link rel="stylesheet" href="styl.css?v=7">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
@@ -46,8 +46,19 @@
       <div><b id="wysokosc">–</b><span>n.p.m.<svg id="klin" viewBox="0 0 24 16" aria-hidden="true" hidden><path d="M1 15H23V5Z" fill="#ffc247"/></svg><i id="nachylenie"></i></span></div>
       <div><b id="przejechane">0,0 km</b><span>przejechane</span></div>
     </div>
+    <div id="plan" hidden>
+      <div class="glowa"><div><h2 id="planTytul"></h2><p id="planOpis" role="status"></p></div><button id="planGotowe" type="button">Gotowe</button></div>
+      <div id="udzial" aria-hidden="true" hidden><i></i><i></i><i></i></div>
+      <div id="punkty"></div>
+      <label for="proporcja"><span>Ile gruntówek</span><output id="proporcjaIle">70%</output></label>
+      <input id="proporcja" type="range" min="0" max="100" step="10" value="70">
+      <div class="krance"><span>sam asfalt</span><span>same gruntówki</span></div>
+      <div class="dwa"><button id="niepewne" type="button" role="switch" aria-checked="true"><i></i>Niepewne drogi</button><button id="planCofnij" type="button">Cofnij punkt</button></div>
+    </div>
   </div>
   <div id="menu" hidden>
+    <h2>Trasa</h2>
+    <div class="dwa trasy"><button id="trasaMenu" class="glowny" type="button">Nowa trasa</button><button id="trasaWyslij" type="button" hidden>Wyślij ekipie</button><button id="trasaUsun" type="button" hidden>Usuń trasę</button></div>
     <h2>Kolory dróg</h2>
     <ul class="legenda">
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#1fa04e" stroke-width="6" stroke-dasharray="7.200 4.800"/></svg><span><b>Zielona:</b> gminna gruntowa, można jechać</span></li>
@@ -92,6 +103,7 @@
 </section>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=6"></script>
+<script src="app.js?v=7"></script>
+<script src="plan.js?v=7"></script>
 </body>
 </html>

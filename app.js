@@ -82,7 +82,8 @@ async function zrobMape() {
   mapa.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
   // źródła mapy zwijają się po chwili do ikony „i”
   setTimeout(() => { const z = document.querySelector('.maplibregl-ctrl-attrib'); z?.classList.remove('maplibregl-compact-show'); z?.removeAttribute('open'); }, 7000);
-  mapa.on('load', () => dodajDrogi().catch(() => podpisz('Drogi się nie wczytały')));
+  mapa.on('load', () => dodajDrogi().catch(() => podpisz('Drogi się nie wczytały')).then(() => { rysuj(); if (plan.dopasuj && plan.wynik?.czesci) pokazCala(); }));
+  sluchajPalca(); pokazZnaczniki();
   mapa.on('dragstart', () => { sledz = false; $('wroc').setAttribute('aria-pressed', false); });
   mapa.on('rotatestart', e => { if (e.originalEvent) ustawTryb('reczny'); });
   // w trakcie gestu nie przesuwam mapy za autem, żeby nie wyrywać jej spod palców
@@ -99,7 +100,7 @@ function pokazMnie(p) {
     const el = document.createElement('div'); el.className = 'ja';
     el.innerHTML = '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#1b1611" fill-opacity=".22"/><path d="M32 7 52 52 32 42 12 52Z" fill="#ff5a1f" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/></svg>';
     znacznik = new maplibregl.Marker({element: el, rotationAlignment: 'map', pitchAlignment: 'map'}).setLngLat(gdzie).addTo(mapa);
-    mapa.jumpTo({center: gdzie, zoom: 14.5});
+    if (!plan.otwarty) mapa.jumpTo({center: gdzie, zoom: 14.5});
   }
   znacznik.setLngLat(gdzie).setRotation(kurs ?? 0);
   // odczyt GPS przerywa trwającą animację, więc niedokończone przybliżanie prowadzę dalej
@@ -265,8 +266,10 @@ function pozycja(p) {
   if (v > 1.5 && c.heading != null && !Number.isNaN(c.heading)) kurs = c.heading;
   policzDroge(c); pokazLimit(c, v);
   if (proba) zapiszPozycje(p, teraz);
-  if (!ostatni || !$('wlacz').hidden) { $('wlacz').hidden = true; $('kafle').hidden = false; $('start').disabled = false; }
+  const pierwszy = !ostatni;
+  if (pierwszy || !$('wlacz').hidden) { $('wlacz').hidden = true; $('kafle').hidden = plan.otwarty; $('start').disabled = false; }
   ostatni = p; ostatniCzas = teraz;
+  if (pierwszy && plan.otwarty) przelicz();
   $('kmh').textContent = Math.round(v * 3.6);
   const d = Math.round(c.accuracy);
   stan(`${d} m`, d <= 25 ? `GPS działa, dokładność ${d} m` : `GPS słaby, dokładność ${d} m`, d <= 25 ? 'dobrze' : 'uwaga');
@@ -366,7 +369,7 @@ document.querySelectorAll('#slychac button').forEach(b => b.onclick = () => {
 });
 function raport() {
   const w = wynik;
-  return ['Gruntówki, próba telefonu (wersja 6)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
+  return ['Gruntówki, próba telefonu (wersja 7)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
     `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}, w tym po zasłonięciu strony: ${w.przezUkrycie}`, `Odczyty: ${w.pozycji}`,
     `Średnia dokładność: ${w.pozycji ? Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'}`, `Strona zasłonięta: ${w.ukryta}`,
     `Ekran podtrzymany: ${w.ekran ? 'tak' : 'nie'}`, `Głos: słychać ${slychac}, komunikaty ${w.glos}, polski głos ${polski ? 'tak' : 'nie'}`,
@@ -387,17 +390,20 @@ function menu(otworz) {
 $('uchwyt').onclick = () => menu($('menu').hidden);
 $('pasek').onclick = () => { menu(true); $('proba').scrollIntoView({block: 'start'}); };
 let dotyk = null;
-$('belka').addEventListener('touchstart', e => { dotyk = e.touches[0].clientY; }, {passive: true});
-$('belka').addEventListener('touchend', e => { const d = e.changedTouches[0].clientY - dotyk; if (Math.abs(d) > 24) { e.preventDefault(); menu(d < 0); } });
+$('belka').addEventListener('touchstart', e => { dotyk = e.target.closest('#plan') ? null : e.touches[0].clientY; }, {passive: true});
+$('belka').addEventListener('touchend', e => { if (dotyk == null) return; const d = e.changedTouches[0].clientY - dotyk; if (Math.abs(d) > 24) { e.preventDefault(); menu(d < 0); } });
 
 /* ---------- start strony ---------- */
 try {
   const z = JSON.parse(localStorage.getItem(KLUCZ));
   if (z) { menu(true); $('przerwana').hidden = false; $('przerwana').textContent = `Poprzednia próba urwała się po ${z.min} min, bo strona została zamknięta. Napisz mi o tym w czacie.`; localStorage.removeItem(KLUCZ); }
 } catch {}
-$('przejechane').textContent = pl(metry / 1000, 1) + ' km';
-wczytajLimity().catch(() => {});
-if (window.maplibregl) zrobMape(); else $('brakmapy').hidden = false;
-if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
-// kto już raz pozwolił na położenie, nie musi nic naciskać
-navigator.permissions?.query({name: 'geolocation'}).then(z => { if (z.state === 'granted') ruszGps(); }).catch(() => {});
+// czeka na plan.js, który wczytuje się zaraz po tym pliku
+addEventListener('DOMContentLoaded', () => {
+  $('przejechane').textContent = pl(metry / 1000, 1) + ' km';
+  wczytajLimity().catch(() => {});
+  if (window.maplibregl) zrobMape(); else $('brakmapy').hidden = false;
+  if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js');
+  // kto już raz pozwolił na położenie, nie musi nic naciskać
+  navigator.permissions?.query({name: 'geolocation'}).then(z => { if (z.state === 'granted') ruszGps(); }).catch(() => {});
+});
