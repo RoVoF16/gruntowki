@@ -79,28 +79,57 @@ async function adresy(baza, q) {
   return wyn.sort((a, b) => !!b.dokladny - !!a.dokladny || a.d - b.d);
 }
 
-/* ---------- okienko ---------- */
-let otwartyWynik = -1, wyniki = [];
-function pokazWyniki(l, pusto) {
-  wyniki = l; otwartyWynik = -1; const o = $('szukajWyniki'); o.replaceChildren();
-  $('szukajInfo').textContent = l.length ? '' : pusto; $('szukajInfo').hidden = !!l.length;
-  l.forEach((m, i) => {
-    const w = document.createElement('div'), g = document.createElement('button'), b = document.createElement('b'), s = document.createElement('span'), d = document.createElement('i');
-    g.type = 'button'; g.className = 'wynik'; g.setAttribute('aria-expanded', false); b.textContent = m.n;
-    const rodzaj = RODZAJE[m.r]?.[0]; s.textContent = [rodzaj && uprosc(rodzaj) !== uprosc(m.n) ? rodzaj : '', m.gdzie].filter(Boolean).join(', '); d.textContent = (m.d < 950 ? metryDo(m.d) : pl(m.d / 1000, m.d < 9950 ? 1 : 0) + ' km') + (m.przy ? ', przy trasie' : '');
-    g.append(b, d, s); g.onclick = () => rozwin(i); w.append(g); o.append(w);
-  });
+/* ---------- warto zobaczyć ---------- */
+// OpenStreetMap nie mówi, co jest sławne, więc sortuję po rodzaju miejsca z nazwy i po odległości
+const ZNANE = /^zamek ksiaz$|chojnik|czocha|grodziec|zamek bolkow|zamek grodno|osowka$|wlodarz|szczeliniec wielki|bledne skaly|kopalnia zlota w|jaskinia niedzwiedzia|twierdza (srebrna|klodzko)|wodospad (kamienczyka|szklarki)|hala stulecia|panorama raclawicka|kosciol pokoju|cystersow w lubiazu|^stara kopalnia$|palmiarnia|afrykarium|hydropolis|kolejkowo|kolorowe jeziorka|zapora pilchowice|projekt arado|gross rosen/;
+const WARTE = [[ZNANE, 9], [/ruin|fort\b/, 4.5], [/zamek|zamku|zameczek|twierdza/, 7], [/wodospad|kaskada|jaskinia|skaln|wawoz|przelom/, 6], [/palac|kopalni|sztoln|podziemn|wieza|wiadukt|zapora|osowka|riese|klasztor/, 5], [/muzeum|skala|skaly|arboretum|zoo|ogrod|panorama|schron|bunkier/, 4], [/\bpark|rynek|ratusz|wapiennik|kamieniolom|browar|teznia|stadnina/, 2]];
+const NIEWARTE = /nie istnieje|archiwum|zestaw kolowy|pozostalosci|krzyz pokutny|tablica|wybieg|fundament|pomnik|kapliczka/;
+const ocena = m => { const s = m.s.join(' '); return NIEWARTE.test(s) ? -4 : (WARTE.find(([w]) => w.test(s))?.[1] || 1) + (m.r === 'widok' && s !== 'punkt widokowy' ? 3 : 0); };
+function wartoZobaczyc(baza, miasto, r) {
+  const promien = miasto.r === 'm3' ? 6000 : 12000, o = [];
+  // w parku miniatur stoją „Zamek Książ” i „Wieża Eiffla”, a to tylko modele
+  const modele = baza.modele ||= baza.miejsca.filter(m => /miniatur|minieuro/.test(m.s.join(' '))).map(m => m.p), model = m => modele.some(p => metrow(p, m.p) < 250) && !/miniatur/.test(m.s.join(' '));
+  for (const m of baza.miejsca) if (m.r === r) { const c = metrow(m.p, miasto.p); if (c <= promien && !model(m)) o.push({...m, d: c, w: ocena(m) - c / (promien / 2)}); }
+  const l = []; for (const m of o.sort((a, b) => b.w - a.w)) if (!l.some(x => x.n === m.n && metrow(x.p, m.p) < 400)) l.push(m);
+  return l;
 }
-function rozwin(i) {
-  const o = $('szukajWyniki'); o.querySelectorAll('.akcje').forEach(x => x.remove()); o.querySelectorAll('.wynik').forEach(x => x.setAttribute('aria-expanded', false));
-  if (otwartyWynik === i) { otwartyWynik = -1; return; }
-  otwartyWynik = i; const m = wyniki[i], p = [...m.p, m.n], a = document.createElement('div'); a.className = 'akcje';
+const miejscowosc = m => /^m[123]$/.test(m?.r || '');
+function kafelekWarto(baza, miasto) {
+  const l = {atrakcja: wartoZobaczyc(baza, miasto, 'atrakcja'), widok: wartoZobaczyc(baza, miasto, 'widok')}; if (!l.atrakcja.length && !l.widok.length) return null;
+  const k = document.createElement('section'), h = document.createElement('h3'), w = document.createElement('div'), lista = document.createElement('div'); k.className = 'warto'; w.className = 'wybor'; lista.className = 'wartoLista'; h.textContent = 'Warto zobaczyć: ' + miasto.n;
+  let r = l.atrakcja.length ? 'atrakcja' : 'widok', ile = 4;
+  const rysuj = () => {
+    w.replaceChildren(...[['atrakcja', 'Atrakcje'], ['widok', 'Punkty widokowe']].filter(([x]) => l[x].length).map(([x, t]) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = `${t} (${l[x].length})`; b.setAttribute('aria-pressed', x === r); b.onclick = () => { r = x; ile = 4; rysuj(); }; return b; }));
+    lista.replaceChildren(...l[r].slice(0, ile).map(m => wierszW(m, 'od centrum')));
+    if (l[r].length > ile) { const b = document.createElement('button'); b.type = 'button'; b.className = 'wiecej'; b.textContent = 'Pokaż więcej'; b.onclick = () => { ile += 12; rysuj(); }; lista.append(b); }
+  };
+  rysuj(); k.append(h, w, lista); return k;
+}
+
+/* ---------- okienko ---------- */
+function pokazWyniki(l, pusto, warto) {
+  const o = $('szukajWyniki'); o.replaceChildren();
+  $('szukajInfo').textContent = l.length ? '' : pusto; $('szukajInfo').hidden = !!l.length;
+  // kafelek z atrakcjami stoi zaraz pod miejscowością, której dotyczy
+  l.forEach((m, i) => { o.append(wierszW(m)); if (!i && warto) o.append(warto); });
+}
+function wierszW(m, dopisek = '') {
+  const w = document.createElement('div'), g = document.createElement('button'), b = document.createElement('b'), s = document.createElement('span'), d = document.createElement('i');
+  g.type = 'button'; g.className = 'wynik'; g.setAttribute('aria-expanded', false); b.textContent = m.n;
+  const rodzaj = RODZAJE[m.r]?.[0]; s.textContent = [!dopisek && rodzaj && uprosc(rodzaj) !== uprosc(m.n) ? rodzaj : '', m.gdzie, dopisek && `${metryDo(m.d)} ${dopisek}`].filter(Boolean).join(', ');
+  if (!dopisek) d.textContent = (m.d < 950 ? metryDo(m.d) : pl(m.d / 1000, m.d < 9950 ? 1 : 0) + ' km') + (m.przy ? ', przy trasie' : '');
+  g.append(b, d, s); g.onclick = () => rozwin(m, w); w.append(g); return w;
+}
+function rozwin(m, w) {
+  const byl = w.querySelector('.akcje'), o = $('szukajWyniki'); o.querySelectorAll('.akcje').forEach(x => x.remove()); o.querySelectorAll('.wynik').forEach(x => x.setAttribute('aria-expanded', false));
+  if (byl) return;
+  const p = [...m.p, m.n], a = document.createElement('div'); a.className = 'akcje';
   const guzik = (t, klasa, f) => { const g = document.createElement('button'); g.type = 'button'; g.textContent = t; if (klasa) g.className = klasa; g.onclick = f; a.append(g); };
   const zamknij = () => $('szukaj').close();
   if (plan.cele.length) { guzik('Dodaj do trasy', 'glowny', () => { zamknij(); dodajPoDrodze(p); }); guzik('Jedź tylko tu', '', () => { zamknij(); jedzDo({n: m.n, p}); }); }
   else guzik('Jedź tu', 'glowny', () => { zamknij(); jedzDo({n: m.n, p}); });
   guzik('Pokaż na mapie', '', () => { zamknij(); pokazMiejsce(m); });
-  o.children[i].append(a); o.children[i].firstChild.setAttribute('aria-expanded', true); a.scrollIntoView({block: 'nearest'});
+  w.append(a); w.firstChild.setAttribute('aria-expanded', true); a.scrollIntoView({block: 'nearest'});
 }
 async function szukajTeraz() {
   const nr = ++pytanieNr, q = uprosc($('szukajPole').value);
@@ -111,10 +140,11 @@ async function szukajTeraz() {
   if (nr !== pytanieNr) return;
   const r = rodzajZ(q), blisko = r ? najblizsze(baza, r.r, r.reszta) : []; let nazwy = blisko.length ? [] : poNazwie(baza, q, $('szukajPole').value.trim().toLowerCase());
   if (blisko.length) { pokazWyniki(blisko, ''); return; }
-  if (nazwy.length) pokazWyniki(nazwy, '');
+  const warto = miejscowosc(nazwy[0]) ? kafelekWarto(baza, nazwy[0]) : null;
+  if (nazwy.length) pokazWyniki(nazwy, '', warto);
   const a = await adresy(baza, q); if (nr !== pytanieNr) return;
   const zNumerem = q.split(' ').slice(1).some(nrDomu), l = (zNumerem ? [...a, ...nazwy] : [...nazwy.slice(0, 8), ...a]).slice(0, 14);
-  if (a.length || !nazwy.length) pokazWyniki(l, 'Nic nie znalazłem. Sprawdź pisownię albo dopisz miejscowość.');
+  if (a.length || !nazwy.length) pokazWyniki(l, 'Nic nie znalazłem. Sprawdź pisownię albo dopisz miejscowość.', l[0] === nazwy[0] ? warto : null);
 }
 let szukajTik = 0;
 $('szukajPole').oninput = () => { clearTimeout(szukajTik); szukajTik = setTimeout(szukajTeraz, 220); };
@@ -132,7 +162,7 @@ function pokazMiejsce(m) {
   podgladZ = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(m.p).addTo(mapa);
   $('podgladNazwa').textContent = m.n; $('podglad').hidden = false; document.body.classList.add('podglada');
   $('podgladJedz').textContent = plan.cele.length ? 'Dodaj' : 'Jedź tu'; $('podgladJedz').onclick = () => { schowajPodglad(); const p = [...m.p, m.n]; if (plan.cele.length) dodajPoDrodze(p); else jedzDo({n: m.n, p}); };
-  mapa.easeTo({center: m.p, zoom: Math.max(15, mapa.getZoom()), offset: [0, plan.otwarty ? -$('dol').offsetHeight / 2 : 0], duration: 600});
+  mapa.easeTo({center: m.p, zoom: Math.max(15, mapa.getZoom()), offset: poziomo() ? [Math.round($('dol').getBoundingClientRect().right / 2), 20] : [0, plan.otwarty ? -zajete() / 2 : 0], duration: 600});
 }
 function schowajPodglad() { podgladZ?.remove(); podgladZ = null; $('podglad').hidden = true; document.body.classList.remove('podglada'); }
 $('podgladZamknij').onclick = schowajPodglad;

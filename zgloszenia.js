@@ -165,7 +165,7 @@ function zglZLinku() {
 /* ---------- pytanie na karcie ---------- */
 let kartaTik = 0;
 function karta(t, a, fa, b, fb, sek = 0) {
-  $('kartaTekst').textContent = t; $('kartaA').textContent = a; $('kartaB').textContent = b; $('karta').hidden = false; clearTimeout(kartaTik);
+  $('kartaTekst').textContent = t; $('kartaA').textContent = a; $('kartaB').textContent = b; $('karta').hidden = false; $('karta').classList.toggle('mala', srednia < 1.5); clearTimeout(kartaTik);      // na postoju mały pasek, w jeździe duże przyciski
   const zam = f => () => { clearTimeout(kartaTik); $('karta').hidden = true; f?.(); }; $('kartaA').onclick = zam(fa); $('kartaB').onclick = zam(fb); if (sek) kartaTik = setTimeout(zam(), sek * 1000);
 }
 
@@ -221,6 +221,6 @@ function ustawWarstwy() {
 }
 $('warstwy').onclick = () => { const o = $('warstwyOkno'); o.hidden = !o.hidden; $('warstwy').setAttribute('aria-expanded', !o.hidden); };
 addEventListener('pointerdown', e => { if (!$('warstwyOkno').hidden && !e.target.closest?.('#warstwyOkno,#warstwy')) { $('warstwyOkno').hidden = true; $('warstwy').setAttribute('aria-expanded', false); } });
-document.querySelectorAll('#warstwyOkno [data-ust]').forEach(b => b.addEventListener('click', ustawWarstwy));
+document.querySelectorAll('#warstwyOkno [data-ust],.legenda [data-ust]').forEach(b => b.addEventListener('click', ustawWarstwy));
 
 pokazAuto(); zapiszZgl(); zachowajTrasy(); startPlan(); zglZLinku(); addEventListener('hashchange', zglZLinku);
