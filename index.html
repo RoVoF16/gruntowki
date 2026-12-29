@@ -10,7 +10,7 @@
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=19">
+<link rel="stylesheet" href="styl.css?v=20">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
@@ -29,8 +29,6 @@
 <button id="warstwy" type="button" aria-label="Warstwy mapy" aria-expanded="false" aria-controls="warstwyOkno"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M24 6 44 17 24 28 4 17Z"/><path d="m6 26 18 10 18-10M6 34l18 10 18-10"/></svg></button>
 <div id="warstwyOkno" hidden>
   <div class="wybor" role="group" aria-label="Podkład mapy"><button type="button" data-ust="podklad" value="teren">Teren</button><button type="button" data-ust="podklad" value="mapa">Mapa</button><button type="button" data-ust="podklad" value="zdjecia">Satelita</button></div>
-  <button class="przel" type="button" role="switch" data-ust="zolte"><i></i>Żółte drogi</button>
-  <button class="przel" type="button" role="switch" data-ust="czerwone"><i></i>Czerwone drogi</button>
   <button class="przel" type="button" role="switch" data-ust="pokZgl"><i></i>Zgłoszenia</button>
   <button class="przel" type="button" role="switch" data-ust="pokRad"><i></i>Fotoradary</button>
 </div>
@@ -93,7 +91,7 @@
   </div>
   <div id="menu" hidden>
     <h2>Trasa</h2>
-    <div class="dwa trasy"><button id="trasaMenu" class="glowny" type="button">Nowa trasa</button><button id="trasaWyslij" type="button" hidden>Wyślij ekipie</button><button id="trasaUsun" type="button" hidden>Usuń trasę</button></div>
+    <div class="dwa trasy"><button id="trasaMenu" class="glowny" type="button">Nowa trasa</button><button id="trasaZakoncz" type="button" hidden>Zakończ trasę</button><button id="trasaWyslij" type="button" hidden>Wyślij ekipie</button></div>
     <button id="trasyMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6h24v36L24 32 12 42Z"/></svg>Zapisane trasy</button>
     <button id="szukajMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="21" cy="21" r="13"/><path d="m31 31 11 11"/></svg>Szukaj miejsca albo adresu</button>
     <h2>Moje miejsca</h2>
@@ -103,12 +101,12 @@
     <h2>Kolory dróg</h2>
     <ul class="legenda">
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#1fa04e" stroke-width="6" stroke-dasharray="7.200 4.800"/></svg><span><b>Zielona:</b> gminna gruntowa, można jechać</span></li>
-      <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#f2a900" stroke-width="6" stroke-dasharray="7.200 4.800"/></svg><span><b>Żółta:</b> niepewna, sprawdź na miejscu</span></li>
-      <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#b3200f" stroke-width="6" stroke-dasharray="7.200 4.800"/></svg><span><b>Czerwona:</b> zakaz albo droga leśna</span></li>
+      <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#f2a900" stroke-width="6" stroke-dasharray="7.200 4.800"/></svg><span><b>Żółta:</b> niepewna, sprawdź na miejscu</span><button class="przel" type="button" role="switch" data-ust="zolte" aria-label="Pokazuj żółte drogi"><i></i></button></li>
+      <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#b3200f" stroke-width="6" stroke-dasharray="7.200 4.800"/></svg><span><b>Czerwona:</b> zakaz albo droga leśna</span><button class="przel" type="button" role="switch" data-ust="czerwone" aria-label="Pokazuj czerwone drogi"><i></i></button></li>
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#fff6e2" stroke-width="9"/><path d="M1 7H43" stroke="#6b6862" stroke-width="6"/></svg><span><b>Szara:</b> asfalt</span></li>
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#1fa04e" stroke-width="6" stroke-dasharray="20 5"/></svg><span>długie kreski: żwir, krótkie: ziemia</span></li>
     </ul>
-    <p class="drobne">Znak przy drodze jest zawsze ważniejszy niż mapa. Kolory i ograniczenia prędkości są na razie dla Dolnego Śląska.</p>
+    <p class="drobne">Przełącznik chowa drogi tylko na mapie. Znak przy drodze jest zawsze ważniejszy niż mapa. Kolory i ograniczenia prędkości są na razie dla Dolnego Śląska.</p>
     <div id="proba">
       <h2>Próba telefonu</h2>
       <div id="przed">
@@ -234,9 +232,8 @@
   <form id="trasaFormularz">
     <h2 id="trasaOknoTytul">Zapisz trasę</h2>
     <label>Nazwa<input id="trasaNazwa" type="text" maxlength="40" autocomplete="off" enterkeyhint="done"></label>
-    <button id="trasaZapisz" class="glowny" type="submit">Zapisz</button>
     <button id="trasaJakoNowa" type="button">Zapisz jako nową</button>
-    <button type="button" data-zamknij>Wróć</button>
+    <div class="dwa"><button type="button" data-zamknij>Wróć</button><button id="trasaZapisz" type="submit">Zapisz</button></div>
   </form>
 </dialog>
 
@@ -256,15 +253,15 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=19"></script>
-<script src="radary.js?v=19"></script>
-<script src="jedz.js?v=19"></script>
-<script src="ustawienia.js?v=19"></script>
-<script src="plan.js?v=19"></script>
-<script src="trasy.js?v=19"></script>
-<script src="szukaj.js?v=19"></script>
-<script src="auto.js?v=19"></script>
-<script src="zdjecia.js?v=19"></script>
-<script src="zgloszenia.js?v=19"></script>
+<script src="app.js?v=20"></script>
+<script src="radary.js?v=20"></script>
+<script src="jedz.js?v=20"></script>
+<script src="ustawienia.js?v=20"></script>
+<script src="plan.js?v=20"></script>
+<script src="trasy.js?v=20"></script>
+<script src="szukaj.js?v=20"></script>
+<script src="auto.js?v=20"></script>
+<script src="zdjecia.js?v=20"></script>
+<script src="zgloszenia.js?v=20"></script>
 </body>
 </html>
