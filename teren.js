@@ -86,12 +86,18 @@ function pilnujObszarow(c, v) {
 const naGruncieTu = c => siatkaGruntu && kurs != null && (() => { const k = kurs * Math.PI / 180, g = najblizszaDroga(siatkaGruntu, c, k); return g.ile <= 25 && g.ile < (siatka ? najblizszaDroga(siatka, c, k).ile : Infinity); })();
 // najbliższe miejsce za granicą obszaru staje się następnym punktem trasy
 function wyjazdZ(o, p) {
-  mow('Najprościej wrócić tą samą drogą. Kieruję do najbliższej drogi poza obszarem.');
   let naj = null, ile = Infinity;
   for (const r of o.p) for (let i = 1; i < r.length; i++) { const a = r[i - 1], b = r[i], dx = (b[0] - a[0]) * JX, dy = (b[1] - a[1]) * JY, t = Math.max(0, Math.min(1, ((p[0] - a[0]) * JX * dx + (p[1] - a[1]) * JY * dy) / (dx * dx + dy * dy || 1))), q = [a[0] + t * (b[0] - a[0]), a[1] + t * (b[1] - a[1])], d = metrow(q, p); if (d < ile) { ile = d; naj = q; } }
   // najchętniej na najbliższy asfalt poza obszarem, a gdy go w okolicy nie znam, tuż za granicę
   let as = null, dA = Infinity; const byly = new Set(); for (const l of siatka?.values() || []) for (const q of l) { if (byly.has(q)) continue; byly.add(q); const d = metrow(q.a, p); if (d < dA && !wPierscieniach(q.a, o.p)) { dA = d; as = q.a; } }
   const k = 150 / Math.max(ile, 1), cel = as ? [...as, 'Wyjazd'] : [naj[0] + (naj[0] - p[0]) * k, naj[1] + (naj[1] - p[1]) * k, 'Wyjazd'];
+  // z dala od znanych dróg trasa zaczynałaby się poza obszarem, więc mówię tylko, w którą stronę
+  const c = {longitude: p[0], latitude: p[1]}, tu = Math.min(...[siatka, siatkaGruntu].flatMap(s => s ? [0, 1, 2, 3, 4, 5, 6, 7].map(k => najblizszaDroga(s, c, k * Math.PI / 4)).map(d => d.naj?.r.startsWith('zakaz') ? Infinity : d.ile) : []));
+  if (siatka && !(tu < 60)) {
+    const m = metrow(cel, p), kat = Math.atan2((cel[0] - p[0]) * JX, (cel[1] - p[1]) * JY) * 180 / Math.PI, t = `Do drogi poza obszarem masz ${m < 950 ? Math.round(m / 50) * 50 + ' m' : (m / 1000).toFixed(1).replace('.', ',') + ' km'} na ${['północ', 'północny wschód', 'wschód', 'południowy wschód', 'południe', 'południowy zachód', 'zachód', 'północny zachód'][Math.round((kat + 360) / 45) % 8]}`;
+    komunikat('', 'Wróć tą samą drogą', t, '', 9000); mow('Nie ma tu drogi dla aut, wróć tą samą. ' + t.replace(/ m na/, ' metrów na').replace(/ km na/, ' kilometra na') + '.'); return;
+  }
+  mow('Kieruję do najbliższej drogi poza obszarem.');
   if (jazdaPo?.wTrasie) dodajPoDrodze(cel); else { Object.assign(plan, {zapis: null, start: null, zMapy: false, cele: [cel], powrot: ''}); plan.jedzPo = true; przelicz(); }
 }
 

@@ -415,7 +415,7 @@ function dodajLimity(s, klasy) {
   for (const [k, linie] of Object.entries(klasy)) for (const l of linie) {
     const p = rozpakuj(l);
     for (let i = 1; i < p.length; i++) {
-      const o = {a: p[i - 1], b: p[i], v: parseInt(k), wprost: k.endsWith('>')};
+      const o = {a: p[i - 1], b: p[i], r: k, v: parseInt(k), wprost: k.endsWith('>')};
       const x0 = Math.floor(Math.min(o.a[0], o.b[0]) / OCZKO), x1 = Math.floor(Math.max(o.a[0], o.b[0]) / OCZKO), y0 = Math.floor(Math.min(o.a[1], o.b[1]) / OCZKO), y1 = Math.floor(Math.max(o.a[1], o.b[1]) / OCZKO);
       for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { const n = x + ':' + y; if (s.has(n)) s.get(n).push(o); else s.set(n, [o]); }
     }

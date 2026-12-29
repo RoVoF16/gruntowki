@@ -129,6 +129,7 @@ body:has(#pytanie:not([hidden])) :is(#narzedzia,#zglosPrzycisk){transform:transl
 #dom{display:grid;place-items:center;width:44px;min-height:0;height:44px;padding:0;border-radius:12px;background:var(--szklo)}
 #dom svg{width:26px;height:26px;filter:drop-shadow(0 0 2px rgb(0 0 0/.75))}
 .menu #dom,.zglasza #dom{display:none}
+#ocenaRys:empty{display:none}
 #gpsBrak,#ocena{display:flex;align-items:center;gap:12px;min-height:72px;padding:8px 18px 8px 12px;border-radius:14px;background:var(--ziemia)}
 #gpsBrak[hidden],#ocena[hidden]{display:none}
 #gpsBrak{background:#8f1d0b}
