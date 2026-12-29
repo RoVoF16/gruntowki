@@ -11,8 +11,7 @@ const OKOLICE = {
   zamek: ['Zamki i pałace', '#8a3b12', 'M8 9h6v5h5V9h10v5h5V9h6v30H29V30a5 5 0 0 0-10 0v9H8Z', m => m.r === 'atrakcja' && ZAMKI.test(m.s.join(' '))],
   atrakcja: ['Inne atrakcje', '#6a3fa0', 'm24 6 5.300 11.500L42 19l-9.400 8.500L35.200 40 24 33.700 12.800 40l2.600-12.500L6 19l12.700-1.500Z', m => m.r === 'atrakcja' && !ZAMKI.test(m.s.join(' '))],
   jedzenie: ['Restauracje', '#c03a1e', 'M12 7h3v11h2V7h3v11h2V7h3v13q0 4-4 5v16h-5V25q-4-1-4-5ZM31 7q7 3 7 14v6h-3v14h-4Z', m => m.r === 'jedzenie'],
-  paliwo: ['Stacje paliw', '#3a3a3a', 'M9 8h20v31H9Zm4 4v9h12v-9Zm18 4 7 6v13a4 4 0 0 1-8 0v-7h2.500v7a1.500 1.500 0 0 0 3 0V24l-6-5Z', m => m.r === 'paliwo'],
-  swiatla: ['Kamery na światłach', '#b3200f', 'M16 5h16q3 0 3 3v32q0 3-3 3H16q-3 0-3-3V8q0-3 3-3Zm8 4a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9Zm0 11a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9Zm0 11a4.500 4.500 0 1 0 0 9 4.500 4.500 0 0 0 0-9Z', m => m.r === 'swiatla']};
+  paliwo: ['Stacje paliw', '#3a3a3a', 'M9 8h20v31H9Zm4 4v9h12v-9Zm18 4 7 6v13a4 4 0 0 1-8 0v-7h2.500v7a1.500 1.500 0 0 0 3 0V24l-6-5Z', m => m.r === 'paliwo']};
 const okol = {r: [], km: 50, skad: 'ja', srodek: null, jest: [], ...wczytaj(OKOLICA_ZAPIS, {})};
 okol.r = Array.isArray(okol.r) ? okol.r.filter(r => Object.hasOwn(OKOLICE, r)) : []; if (!PROMIENIE.includes(okol.km)) okol.km = 50;
 okol.widac = false; okol.srodek = null; okol.jest = [];
@@ -102,5 +101,5 @@ function dotknijOkolicy({x, y}) {
   if (f.properties.point_count) { mapa.getSource('okolica').getClusterExpansionZoom(f.properties.cluster_id).then(z => mapa.easeTo({center: f.geometry.coordinates, zoom: Math.max(z, mapa.getZoom() + 1) + .2, duration: 500})).catch(() => {}); return true; }
   const m = okol.jest[f.properties.i], tu = skadLicze(); if (!m) return false;
   pokazMiejsce(m, true); const s = document.createElement('span'), rodzaj = RODZAJE[m.r][0], km = metrow(m.p, tu);
-  s.textContent = [m.r !== 'swiatla' && uprosc(rodzaj) !== uprosc(m.n) && rodzaj, m.gdzie, `${metryDo(km)} w linii prostej`, m.r === 'ognisko' && 'w suszę sprawdź zakaz wstępu do lasu'].filter(Boolean).join(', '); $('podgladNazwa').append(s); return true;
+  s.textContent = [uprosc(rodzaj) !== uprosc(m.n) && rodzaj, m.gdzie, `${metryDo(km)} w linii prostej`, m.r === 'ognisko' && 'w suszę sprawdź zakaz wstępu do lasu'].filter(Boolean).join(', '); $('podgladNazwa').append(s); return true;
 }

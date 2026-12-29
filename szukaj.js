@@ -7,12 +7,12 @@ const RODZAJE = {
   jedzenie: ['Jedzenie', ['restauracja', 'restauracje', 'jedzenie', 'obiad', 'bar', 'kawa', 'kawiarnia', 'fast food', 'pizzeria']],
   nocleg: ['Nocleg', ['nocleg', 'noclegi', 'hotel', 'pensjonat', 'schronisko']], kemping: ['Kemping', ['kemping', 'kempingi', 'camping', 'pole namiotowe', 'biwak']],
   warsztat: ['Warsztat', ['warsztat', 'mechanik', 'serwis']], myjnia: ['Myjnia', ['myjnia', 'myjnie', 'mycie']], parking: ['Parking', ['parking', 'parkingi']],
-  ognisko: ['Miejsce na ognisko', ['ognisko', 'ogniska', 'miejsce na ognisko', 'palenisko', 'grill']], swiatla: ['Kamera na światłach', ['red light', 'redlight', 'kamera na swiatlach', 'kamery na swiatlach', 'czerwone swiatlo', 'kamera', 'kamery']],
+  ognisko: ['Miejsce na ognisko', ['ognisko', 'ogniska', 'miejsce na ognisko', 'palenisko', 'grill']],
   widok: ['Punkt widokowy', ['punkt widokowy', 'punkty widokowe', 'widok']], atrakcja: ['Atrakcja', ['atrakcje', 'atrakcja', 'zwiedzanie', 'zamki', 'ruiny']],
   apteka: ['Apteka', ['apteka', 'apteki']], szpital: ['Szpital', ['szpital', 'sor', 'pogotowie']], bankomat: ['Bankomat', ['bankomat', 'bankomaty', 'gotowka']],
   toaleta: ['Toaleta', ['toaleta', 'toalety', 'wc']], woda: ['Woda', ['woda pitna', 'woda', 'zrodlo']], czesci: ['Części i opony', ['czesci', 'opony', 'motoryzacyjny', 'wulkanizacja']], budowlany: ['Sklep budowlany', ['budowlany', 'narzedzia']],
   szczyt: ['Szczyt', ['szczyt', 'szczyty']], m1: ['Miasto'], m2: ['Miasto'], m3: ['Wieś'], m4: ['Część miejscowości'], m5: ['Okolica']};
-const SKROTY = ['paliwo', 'sklep', 'jedzenie', 'nocleg', 'kemping', 'ognisko', 'warsztat', 'myjnia', 'parking', 'atrakcja', 'widok', 'woda', 'swiatla'];
+const SKROTY = ['paliwo', 'sklep', 'jedzenie', 'nocleg', 'kemping', 'ognisko', 'warsztat', 'myjnia', 'parking', 'atrakcja', 'widok', 'woda'];
 const WAGA_R = {m1: 0, m2: 1, m3: 2, m4: 3, m5: 5};
 const uprosc = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9/]+/g, ' ').trim();
 const POMIN = new Set(['ul', 'ulica', 'al', 'pl', 'os', 'nr', 'numer', 'w', 'we', 'na', 'przy']);
@@ -28,8 +28,8 @@ const wczytajBaze = () => baza_ ||= (async () => {
     a.forEach(([n, x, y, ulice, plik], i) => b.adresy.push({i, n, plik: `${w}/a_${plik}.json`, p: [x / 1e5, y / 1e5], x, y, s: uprosc(n).split(' '), ulice, u: ulice.map(q => uprosc(q).split(' '))}));
     await new Promise(r => setTimeout(r));
   }
-  // ogniska i kamery na światłach dla wszystkich województw są w jednym pliku
-  const o = await fetch('punkty.json').then(o => o.json()).catch(() => null); if (o) for (const [k, n, gdzie, x, y] of o.d) b.miejsca.push({r: o.k[k], n, gdzie, p: [x / 1e5, y / 1e5], s: uprosc(n).split(' '), g: uprosc(gdzie).split(' ')}); else b.brak.push('ogniska i kamery');
+  // ogniska dla wszystkich województw są w jednym pliku; kamery na światłach z tego samego pliku bierze radary.js
+  const o = await fetch('punkty.json').then(o => o.json()).catch(() => null); if (o) { for (const [k, n, gdzie, x, y] of o.d) if (o.k[k] === 'ognisko') b.miejsca.push({r: o.k[k], n, gdzie, p: [x / 1e5, y / 1e5], s: uprosc(n).split(' '), g: uprosc(gdzie).split(' ')}); } else b.brak.push('ogniska');
   if (!b.miejsca.length) throw 0; if (b.brak.length) setTimeout(() => { baza_ = null; }, 30000); return b;
 })().catch(e => { baza_ = null; throw e; });
 const skadLicze = () => gdzieJa() || (mapa ? [mapa.getCenter().lng, mapa.getCenter().lat] : [16.75, 50.93]);
@@ -127,7 +127,7 @@ function pokazWyniki(l, pusto, warto) {
 function wierszW(m, dopisek = '') {
   const w = document.createElement('div'), g = document.createElement('button'), b = document.createElement('b'), s = document.createElement('span'), d = document.createElement('i');
   g.type = 'button'; g.className = 'wynik'; g.setAttribute('aria-expanded', false); b.textContent = m.n;
-  const rodzaj = RODZAJE[m.r]?.[0]; s.textContent = [!dopisek && rodzaj && m.r !== 'swiatla' && uprosc(rodzaj) !== uprosc(m.n) ? rodzaj : '', m.gdzie, dopisek && `${metryDo(m.d)} ${dopisek}`].filter(Boolean).join(', ');
+  const rodzaj = RODZAJE[m.r]?.[0]; s.textContent = [!dopisek && rodzaj && uprosc(rodzaj) !== uprosc(m.n) ? rodzaj : '', m.gdzie, dopisek && `${metryDo(m.d)} ${dopisek}`].filter(Boolean).join(', ');
   if (!dopisek) d.textContent = (m.d < 950 ? metryDo(m.d) : pl(m.d / 1000, m.d < 9950 ? 1 : 0) + ' km') + (m.przy ? ', przy trasie' : '');
   g.append(b, d, s); g.onclick = () => rozwin(m, w); w.append(g); return w;
 }

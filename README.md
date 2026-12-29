@@ -17,7 +17,7 @@ Teraz: **ekran dzienny, układanie trasy i prowadzenie**. Mapa z cieniowaniem te
 - `zapis.js`: zapis przejechanej drogi, podsumowanie po jeździe, ślad w historii, pozycja SMS-em
 - `teren.js`: ostrzeżenia o stromiźnie, pytanie „Jadę” czy „Omiń” przed niepewną drogą, rezerwaty i tereny wojskowe (`obszary.json`, OpenStreetMap, robi go `narzedzia/obszary.py`), przechył auta
 - `okolica.js`: miejsca w okolicy przy układaniu trasy (rodzaj, promień, znaczki na mapie)
-- `punkty.json`: miejsca na ognisko (OpenStreetMap) i kamery na światłach (OpenStreetMap i listy CANARD), robi go `narzedzia/punkty.py`
+- `punkty.json`: miejsca na ognisko (OpenStreetMap) i kamery na światłach dla `radary.js` (OpenStreetMap i listy CANARD), robi go `narzedzia/punkty.py`
 - `testy.js`: powitanie i uwagi od testujących
 - `sw.js`: działanie bez zasięgu; zapisuje też podkład mapy i rzeźbę, także zawczasu wzdłuż trasy
 - `zdjecia.js`: zdjęcia do zgłoszeń, tylko w telefonie (IndexedDB)

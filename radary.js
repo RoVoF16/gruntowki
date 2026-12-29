@@ -44,7 +44,9 @@ async function wczytajRadary() {
     for (let i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; if (p.length) m += Math.hypot((x - p[p.length - 1].x) * MX, (y - p[p.length - 1].y) * MY); p.push({x, y, m}); }
     return {v, p, dl: m};
   });
-  radary = {punkty: d.radary.map(([x, y, v, k]) => ({x, y, v, k})), odcinki};
+  // kamery na światłach i przejazdach kolejowych ostrzegają tak samo jak fotoradary; nie mają limitu, a kierunku nie znam
+  const s = await fetch('punkty.json').then(o => o.json()).catch(() => ({k: [], d: []})), swiatla = s.d.filter(q => s.k[q[0]] === 'swiatla').map(([, n, , x, y]) => ({x, y, v: 0, k: null, n: /przeje/.test(n) ? 'Kamera na przejeździe' : n}));
+  radary = {punkty: [...d.radary.map(([x, y, v, k]) => ({x, y, v, k})), ...swiatla], odcinki};
 }
 const kat = (a, b) => Math.abs((a - b + 540) % 360 - 180);
 // radar przede mną i na mojej drodze: w stronę jazdy, blisko osi, pilnuje mojego kierunku
@@ -126,7 +128,7 @@ function pilnujRadarow(c, v, teraz) {
     if (m != null && m < o.dl - 30) { pomiar = {o, m, m0: m, od: teraz, kiedy: teraz, pik: false}; melodia(DZWIEKI.odcinekOd, 'pikRadar'); ostrzezony = o; mijany = null; return; }
   }
   const zasieg = Math.max(300, v * 14);
-  let a = radarPrzedemna(c, zasieg), nazwa = 'Fotoradar'; pilnujMijania(a, c, v);
+  let a = radarPrzedemna(c, zasieg), nazwa = a?.q.n || 'Fotoradar'; pilnujMijania(a, c, v);
   for (const o of radary.odcinki) {
     const p = o.p[0], n = o.p[1], k = Math.atan2((n.x - p.x) * MX, (n.y - p.y) * MY) * 180 / Math.PI, r = kurs * Math.PI / 180;
     const dx = (p.x - c.longitude * 1e5) * MX, dy = (p.y - c.latitude * 1e5) * MY, w = dx * Math.sin(r) + dy * Math.cos(r), b = Math.abs(dx * Math.cos(r) - dy * Math.sin(r));
@@ -140,11 +142,12 @@ function pilnujRadarow(c, v, teraz) {
 function jazda(c, v, teraz) { pilnujPredkosci(Math.round(v * 3.6)); pilnujRadarow(c, v, teraz); }
 
 /* ---------- radary na mapie ---------- */
-function obrazek(odc) {
+function obrazek(odc, swiatla) {
   const k = document.createElement('canvas'); k.width = k.height = 60; const g = k.getContext('2d');
   g.beginPath(); g.arc(30, 30, 27, 0, 7); g.fillStyle = '#1b1611'; g.fill(); g.lineWidth = 4; g.strokeStyle = '#fff6e2'; g.stroke();
   g.fillStyle = g.strokeStyle = '#ffc247';
-  if (odc) { g.font = '700 32px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ø', 30, 31); }
+  if (swiatla) { g.fillRect(20, 11, 20, 38); for (const [y, k] of [[18, '#e5371f'], [30, '#1b1611'], [42, '#1b1611']]) { g.beginPath(); g.arc(30, y, 5, 0, 7); g.fillStyle = k; g.fill(); } }
+  else if (odc) { g.font = '700 32px system-ui,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText('ø', 30, 31); }
   else { g.fillRect(14, 22, 32, 20); g.fillRect(23, 17, 14, 6); g.beginPath(); g.arc(30, 32, 7, 0, 7); g.fillStyle = '#1b1611'; g.fill(); }
   return g.getImageData(0, 0, 60, 60);
 }
@@ -152,8 +155,8 @@ function dodajRadary() {
   if (!radary || !mapa || mapa.getSource('radary')) return;
   const f = (r, g) => ({type: 'Feature', properties: {r}, geometry: g}), xy = p => [p.x / 1e5, p.y / 1e5];
   const miejsca = [...new Map(radary.punkty.map(p => [p.x + ',' + p.y, p])).values()];
-  mapa.addImage('radar', obrazek(false), {pixelRatio: 2}); mapa.addImage('pomiar', obrazek(true), {pixelRatio: 2});
-  mapa.addSource('radary', {type: 'geojson', data: {type: 'FeatureCollection', features: [...miejsca.map(p => f('radar', {type: 'Point', coordinates: xy(p)})),
+  mapa.addImage('radar', obrazek(false), {pixelRatio: 2}); mapa.addImage('pomiar', obrazek(true), {pixelRatio: 2}); mapa.addImage('swiatla', obrazek(false, true), {pixelRatio: 2});
+  mapa.addSource('radary', {type: 'geojson', data: {type: 'FeatureCollection', features: [...miejsca.map(p => f(p.n ? 'swiatla' : 'radar', {type: 'Point', coordinates: xy(p)})),
     ...radary.odcinki.flatMap(o => [f('pomiar', {type: 'Point', coordinates: xy(o.p[0])}), f('linia', {type: 'LineString', coordinates: o.p.map(xy)})])]}});
   mapa.addLayer({id: 'radary-linie', type: 'line', source: 'radary', filter: ['==', ['get', 'r'], 'linia'], minzoom: 9, paint: {'line-color': '#ffc247', 'line-width': 3, 'line-gap-width': ['interpolate', ['linear'], ['zoom'], 9, 2, 16, 14], 'line-opacity': .9}});
   mapa.addLayer({id: 'radary', type: 'symbol', source: 'radary', filter: ['!=', ['get', 'r'], 'linia'], minzoom: 9, layout: {'icon-image': ['get', 'r'], 'icon-size': ['interpolate', ['linear'], ['zoom'], 9, .55, 14, 1], 'icon-allow-overlap': true}});
