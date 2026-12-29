@@ -34,6 +34,7 @@ function nowaTrasa(w) {
   if (!w?.blad) dojechane = false; if (w?.szer) JX = 111320 * Math.cos(w.szer * Math.PI / 180);
   // nowej trasy nie ma: w trakcie jazdy zostaje stara
   // innej drogi nie ma: kończę prowadzenie, zamiast prowadzić przez miejsce nie do przejechania
+  if (w?.blad && jazdaPo?.odNowa && plan.omijane?.length) { brakObjazduNiepewnej(); return false; }
   if (w?.blad === 'blokada' && jazdaPo?.odNowa) { mow('Nie ma objazdu. Dalej tą trasą nie przejedziesz.'); karta(`Nie ma objazdu. Dalej jest: ${coBlokuje(w)}`, 'Zmień trasę', () => otworzPlan(true), 'Zamknij'); }
   else if (w?.blad && jazdaPo?.odNowa) { jazdaPo.odNowa = false; mow('Stąd nie znalazłem nowej trasy.'); return false; }
   if (!w?.czesci) { jazdaPo = null; minione = []; $('pytanie').hidden = true; pokazSkret(null); rysujSkret(null); pokazCel(); return true; }
@@ -99,7 +100,7 @@ function prowadz(c, v) {
   const s = j.skrety[j.i]; pokazCel();
   if (!s) return;
   const d = Math.max(0, s.m - j.gdzie), n = j.skrety[j.i + 1], potem = n && n.m - s.m < 70 && n.t !== 'niepewna' && n.t !== 'meta' ? n : null;
-  if (s.t === 'meta' && d < 20) { mow('Jesteś na mecie.'); minione.push(j.p); jazdaPo = null; dojechane = true; koniecPostepu(); rysuj(); pokazSkret(null); rysujSkret(null); pokazCel(); podpisz('Jesteś na mecie'); return; }
+  if (s.t === 'meta' && d < 20) { mow('Jesteś na mecie.'); minione.push(j.p); jazdaPo = null; dojechane = true; koniecPostepu(); koniecJazdy(); rysuj(); pokazSkret(null); rysujSkret(null); pokazCel(); podpisz('Jesteś na mecie'); return; }
   pokazSkret(s, d, null, potem); rysujSkret(s);
   // głos: 500 m, 100 m i tuż przed; przy większej prędkości trochę wcześniej
   const raz = (k, t) => { const q = j.i + k; if (!j.powiedziane.has(q)) { j.powiedziane.add(q); mow(t); } };
@@ -128,6 +129,7 @@ function pokazSkret(s, d, opis, potem) {
 function pokazCel() {
   const j = jazdaPo?.wTrasie ? jazdaPo : null, z = j ? j.dl - j.gdzie : 0;
   $('przejechane').textContent = pl((j ? z : metry) / 1000, 1) + ' km';
+  $('trasaPaliwo').textContent = j ? opisPaliwa(z) && 'Do celu. ' + opisPaliwa(z) : plan.wynik?.metry ? opisPaliwa(plan.wynik.metry) : '';
   $('przejechaneOpis').textContent = j ? 'do celu, ' + godz(j.w.sekundy * z / j.dl) : 'przejechane';
 }
 // kawałek trasy od m1 do m2 metra

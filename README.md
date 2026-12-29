@@ -8,12 +8,14 @@ Teraz: **ekran dzienny, układanie trasy i prowadzenie**. Mapa z cieniowaniem te
 - `pogoda.js`: pogoda w okolicy ([Open-Meteo](https://open-meteo.com/), CC BY 4.0), wschód i zachód słońca, jasna i ciemna mapa
 - `mapy.js`: całe województwa zapisane w telefonie na jazdę bez zasięgu, wybierane na mapce
 - `app.js`: mapa, GPS, licznik
-- `radary.js`: czerwony licznik, piknięcia, fotoradary; `radary.json`: radary i odcinkowe pomiary (OpenStreetMap)
+- `radary.js`: czerwony licznik, piknięcia, fotoradary, ocena prędkości po minięciu (tolerancja w `TOLERANCJA`); `radary.json`: radary i odcinkowe pomiary (OpenStreetMap)
 - `jedz.js`: prowadzenie po trasie, okienko ze skrętem i głos
 - `ustawienia.js`: okienko ustawień, dom i garaż, ukrywanie okolicy domu w linku
 - `szukaj.js`: wyszukiwarka miejsc i adresów oraz kafelek „Warto zobaczyć” przy miejscowościach, działa w telefonie (`miejsca.json`, `adresy.json` i `a_X_Y.json` każdego województwa)
 - `auto.js`: mój garaż: opony, wymiary, prześwit, spalanie i koszt paliwa; `auta.json`: wymiary aut (Transport Canada i NHTSA vPIC, niemiecka Wikipedia CC BY-SA 4.0); trasa omija drogi za niskie i za wąskie (`wymiary.json`) oraz zgłoszenia wyższe niż prześwit
 - `trasy.js`: zapisane trasy i osobna historia przejazdów, tylko w telefonie; wycieczki (od 30% gruntówek, pętle, trasy z co najmniej 3 punktami) zapisują się same
+- `zapis.js`: zapis przejechanej drogi, podsumowanie po jeździe, ślad w historii, pozycja SMS-em
+- `teren.js`: ostrzeżenia o stromiźnie, pytanie „Jadę” czy „Omiń” przed niepewną drogą, rezerwaty i tereny wojskowe (`obszary.json`, OpenStreetMap, robi go `narzedzia/obszary.py`), przechył auta
 - `testy.js`: powitanie i uwagi od testujących
 - `sw.js`: działanie bez zasięgu; zapisuje też podkład mapy i rzeźbę, także zawczasu wzdłuż trasy
 - `zdjecia.js`: zdjęcia do zgłoszeń, tylko w telefonie (IndexedDB)

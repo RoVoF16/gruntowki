@@ -14,6 +14,13 @@ function pik(ton, rodzaj) {
   g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9, t + .012); g.gain.setValueAtTime(.9, t + .13); g.gain.linearRampToValueAtTime(0, t + .19);
   o.connect(g).connect(dzwiek.destination); o.start(t); o.stop(t + .2);
 }
+// kilka tonów jeden po drugim: [wysokość, sekundy]
+function melodia(tony, rodzaj) {
+  if (!pikaj || rodzaj && !ust[rodzaj] || !dzwiek || dzwiek.state !== 'running') return;
+  let t = dzwiek.currentTime;
+  for (const [ton, s] of tony) { const o = dzwiek.createOscillator(), g = dzwiek.createGain(); o.frequency.value = ton; g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(.9, t + .012); g.gain.setValueAtTime(.9, t + s - .05); g.gain.linearRampToValueAtTime(0, t + s); o.connect(g).connect(dzwiek.destination); o.start(t); o.stop(t + s + .02); t += s; }
+}
+const DZWIEKI = {odcinekOd: [[780, .15], [1170, .22]], odcinekDo: [[1170, .15], [780, .22]], fotoradar: [[1320, .09], [1320, .09], [1760, .16]]};
 const pokazPik = () => $('pikaj').setAttribute('aria-checked', pikaj);
 $('pikaj').onclick = () => { pikaj = !pikaj; try { localStorage.setItem(PIK, pikaj ? '1' : '0'); } catch {} pokazPik(); pik(1400); };
 pokazPik();
@@ -63,6 +70,31 @@ function naOdcinku(o, c) {
   }
   return m;
 }
+// chwilowy komunikat z obrazkiem, sam znika
+let komunikatTik = 0;
+function komunikat(rys, tytul, opis, klasa = '', ms = 5000) {
+  $('ocenaRys').innerHTML = rys; $('ocenaTytul').textContent = tytul; $('ocenaOpis').textContent = opis; $('ocena').className = klasa; $('ocena').hidden = false;
+  clearTimeout(komunikatTik); komunikatTik = setTimeout(() => { $('ocena').hidden = true; }, ms);
+}
+// fotoradary i kamery odcinkowe nie rejestrują przekroczeń do 10 km/h włącznie (art. 129h Prawa o ruchu drogowym); gdy przepisy się zmienią, wystarczy poprawić tę liczbę
+const TOLERANCJA = 10, MINKA = zla => `<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="21" fill="${zla ? '#ff8a6b' : '#ffc247'}"/><g fill="#1b1611"><circle cx="16.500" cy="19" r="3"/><circle cx="31.500" cy="19" r="3"/></g><path d="${zla ? 'M14 35q10-9 20 0' : 'M13 28q11 13 22 0'}" fill="none" stroke="#1b1611" stroke-width="3.500" stroke-linecap="round"/></svg>`;
+const BRAWO = ['Brawo, wzorowa jazda!', 'Super, bez mandatu!', 'Tak trzymaj!']; let brawoNr = 0;
+function ocen(co, kmh, lim) {
+  if (!ust.ocenaRadar || !lim) return;
+  const ile = Math.round(kmh), ponad = ile - lim, wynik = `${co}: ${ile} przy limicie ${lim}`;
+  if (ponad <= 0) komunikat(MINKA(false), BRAWO[brawoNr++ % BRAWO.length], wynik, 'dobra');
+  else if (ponad <= TOLERANCJA) komunikat(MINKA(false), 'Udało się!', `Ale trochę za szybko. ${wynik}`, 'dobra');
+  else komunikat(MINKA(true), 'Przykro, za szybko', `${wynik}. Uważaj następnym razem`, 'zla', 6000);
+}
+// fotoradar minięty: przed chwilą był tuż przede mną, a teraz leży za mną
+let mijany = null;
+function pilnujMijania(a, c, v) {
+  if (a && a.d < 170) { mijany = {q: a.q, v, k: kurs}; return; }
+  if (!mijany) return;
+  const dx = (mijany.q.x - c.longitude * 1e5) * MX, dy = (mijany.q.y - c.latitude * 1e5) * MY, r = mijany.k * Math.PI / 180, wprzod = dx * Math.sin(r) + dy * Math.cos(r), wbok = Math.abs(dx * Math.cos(r) - dy * Math.sin(r));
+  if (Math.hypot(dx, dy) > 250) { mijany = null; return; }
+  if (wprzod < 5 && wbok < 45) { const m = mijany; mijany = null; melodia(DZWIEKI.fotoradar, 'pikRadar'); ocen('Fotoradar', (m.v + v) / 2 * 3.6, m.q.v); }
+}
 let pomiar = null, ostrzezony = null, poza = 0;
 const metryDo = d => d >= 1000 ? pl(d / 1000, 1) + ' km' : Math.max(10, Math.round(d / 10) * 10) + ' m';
 function pokazAlarm(rodzaj, tytul, opis, zle) {
@@ -74,7 +106,14 @@ function pilnujRadarow(c, v, teraz) {
   // odcinek trwa: średnia od wjazdu, także na postoju
   if (pomiar) {
     const m = v < 1.5 ? pomiar.m : naOdcinku(pomiar.o, c);
-    if (m == null ? ++poza >= 4 : (poza = 0, m >= pomiar.o.dl - 8)) { pomiar = null; poza = 0; pokazAlarm(''); return; }
+    // odczyty są co sekundę, więc koniec odcinka wypada zwykle między nimi
+    if (m == null ? pomiar.m > pomiar.o.dl - Math.max(80, v * 3) : m >= pomiar.o.dl - 8) {
+      const p = pomiar; pomiar = null; poza = 0; pokazAlarm(''); melodia(DZWIEKI.odcinekDo, 'pikRadar');
+      // średnią znam tylko wtedy, gdy widziałem cały odcinek od początku
+      const s = m == null ? (p.kiedy - p.od) / 1000 + (p.o.dl - p.m) / Math.max(v, 3) : (teraz - p.od) / 1000; if (p.m0 < 150 && s > 3) ocen('Średnia na odcinku', (p.o.dl - p.m0) / s * 3.6, p.o.v); return;
+    }
+    if (m == null && ++poza >= 4) { pomiar = null; poza = 0; pokazAlarm(''); return; }
+    if (m != null) { poza = 0; pomiar.kiedy = teraz; }
     if (m != null) pomiar.m = Math.max(pomiar.m, m);
     const s = (teraz - pomiar.od) / 1000, sr = s > 3 ? Math.round((pomiar.m - pomiar.m0) / s * 3.6) : Math.round(v * 3.6);
     pokazAlarm('o', `Średnia ${sr} km/h`, `limit ${pomiar.o.v}, zostało ${metryDo(pomiar.o.dl - pomiar.m)}`, sr > pomiar.o.v);
@@ -84,10 +123,10 @@ function pilnujRadarow(c, v, teraz) {
   if (v < 2.5) return;
   for (const o of radary.odcinki) {
     const m = naOdcinku(o, c);
-    if (m != null && m < o.dl - 30) { pomiar = {o, m, m0: m, od: teraz, pik: false}; if (ostrzezony !== o) pik(1050, 'pikRadar'); ostrzezony = o; return; }
+    if (m != null && m < o.dl - 30) { pomiar = {o, m, m0: m, od: teraz, kiedy: teraz, pik: false}; melodia(DZWIEKI.odcinekOd, 'pikRadar'); ostrzezony = o; mijany = null; return; }
   }
   const zasieg = Math.max(300, v * 14);
-  let a = radarPrzedemna(c, zasieg), nazwa = 'Fotoradar';
+  let a = radarPrzedemna(c, zasieg), nazwa = 'Fotoradar'; pilnujMijania(a, c, v);
   for (const o of radary.odcinki) {
     const p = o.p[0], n = o.p[1], k = Math.atan2((n.x - p.x) * MX, (n.y - p.y) * MY) * 180 / Math.PI, r = kurs * Math.PI / 180;
     const dx = (p.x - c.longitude * 1e5) * MX, dy = (p.y - c.latitude * 1e5) * MY, w = dx * Math.sin(r) + dy * Math.cos(r), b = Math.abs(dx * Math.cos(r) - dy * Math.sin(r));

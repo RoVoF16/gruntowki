@@ -86,13 +86,15 @@ function kiedyOpad() {
   return l.reduce((a, h) => a + h.mm, 0) > .2 ? 'Prawie sucho' : 'Bez opadów';
 }
 const napadalo = () => (pogoda?.dni?.precipitation_sum || []).slice(0, 5).reduce((a, x) => a + (x || 0), 0);
+// słońce nad horyzontem ze strzałką: w górę wschód, w dół zachód
+const ikonaSlonca = wschod => `<svg class="slonce" viewBox="0 0 48 48" role="img" aria-label="${wschod ? 'Wschód' : 'Zachód'}" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"><path d="M4 40h40M12 33a12 12 0 0 1 24 0M5 28l3 2M43 28l-3 2"/><path d="${wschod ? 'M24 16V4M18 10l6-6 6 6' : 'M24 4v12M18 10l6 6 6-6'}"/></svg>`;
 function pokazPogode() {
-  const s = slonce(), po = s && Date.now() > +s.zachod, slonceT = s ? po || Date.now() < +s.wschod ? 'Wschód ' + hhmm(po ? slonce(undefined, undefined, new Date(Date.now() + 864e5))?.wschod || s.wschod : s.wschod) : 'Zachód ' + hhmm(s.zachod) : '';
+  const s = slonce();
   const st = pogoda?.teraz, swieza = pogoda && Date.now() - pogoda.kiedy < 6 * 3600e3;
   $('startNiebo').innerHTML = obrazNieba(swieza ? st.weather_code : 3); $('startStopnie').textContent = swieza ? Math.round(st.temperature_2m) + '°' : '';
-  $('startOpad').textContent = swieza ? kiedyOpad() : navigator.onLine === false ? 'Brak zasięgu' : 'Sprawdzam…'; $('startSlonce').textContent = slonceT;
+  $('startOpad').textContent = swieza ? kiedyOpad() : navigator.onLine === false ? 'Brak zasięgu' : 'Sprawdzam…'; $('startSlonce').innerHTML = s ? `<span>${ikonaSlonca(true)}${hhmm(s.wschod)}</span><span>${ikonaSlonca(false)}${hhmm(s.zachod)}</span>` : '';
   if (!$('pogodaOkno').open) return;
-  $('pogodaBrak').hidden = !!pogoda; $('pogodaDane').hidden = !pogoda; $('pogodaDzien').textContent = s ? `${hhmm(s.wschod)} do ${hhmm(s.zachod)}` : ''; if (!pogoda) return;
+  $('pogodaBrak').hidden = !!pogoda; $('pogodaDane').hidden = !pogoda; $('pogodaDzien').innerHTML = s ? `<span>${ikonaSlonca(true)}${hhmm(s.wschod)}</span><span>${ikonaSlonca(false)}${hhmm(s.zachod)}</span>` : ''; if (!pogoda) return;
   $('pogodaTeraz').textContent = Math.round(st.temperature_2m) + '°'; $('pogodaOpad').textContent = kiedyOpad() || jakieNiebo(st.weather_code)[1]; $('pogodaNiebo').textContent = `Teraz: ${jakieNiebo(st.weather_code)[1].toLowerCase()}`;
   $('pogodaWiatr').textContent = `${Math.round(st.wind_speed_10m)} km/h, w porywach ${Math.round(st.wind_gusts_10m)}`;
   const el = (z, t, k) => { const e = document.createElement(z); if (t != null) e.textContent = t; if (k) e.className = k; return e; };

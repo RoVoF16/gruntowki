@@ -19,7 +19,8 @@ if (!garaz.auta[garaz.nr]) garaz.nr = 0;
 const auto = () => garaz.auta[garaz.nr];
 // zmiana auta zmienia trasę i to, które zgłoszenia ją blokują
 function wybierzAuto(i) { if (i === garaz.nr || !garaz.auta[i]) return; garaz.nr = i; zmienioneAuto(); }
-function zmienioneAuto() { zachowaj(AUTA, garaz); pokazAuto(); rysujZgl(); ustawWarstwy(); window.pokazStart?.(); if (plan.cele.length && !jazdaPo?.wTrasie) przelicz(); }
+let oponyByly = auto().opony;
+function zmienioneAuto() { if (!jazdaPo?.wTrasie && oponyByly !== auto().opony) suwakDlaAuta(); oponyByly = auto().opony; zachowaj(AUTA, garaz); pokazAuto(); rysujZgl(); ustawWarstwy(); window.pokazStart?.(); if (plan.cele.length && !jazdaPo?.wTrasie) przelicz(); else odswiez(); }
 function pokazAuto() {
   const l = $('auta'), a = auto(), g = (t, f, p) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = f; if (p != null) b.setAttribute('aria-pressed', p); return b; };
   l.replaceChildren(...garaz.auta.map((x, i) => g(x.n, () => { garaz.nr = i; zmienioneAuto(); }, i === garaz.nr)));
@@ -32,8 +33,9 @@ function pokazAuto() {
   $('cenaOpis').textContent = `Z tego liczę koszt paliwa przy planowaniu. Bez Twojej ceny biorę średnią krajową ${PALIWO[a.pal]}: ${pl(CENY[a.pal], 2)} zł z ${CENY_Z}. Darmowego źródła cen z okolicznych stacji jeszcze nie mam.`;
   $('autoSpisTytul').textContent = a.m || 'Wybierz auto ze spisu'; $('autoLusterka').hidden = !a.bezL;
 }
-// koszt paliwa do opisu trasy; pusty, dopóki nie znam spalania
-const kosztTrasy = m => { const a = auto(), zl = m / 1e5 * a.spal * (garaz.ceny[a.pal] || CENY[a.pal]); return zl ? `, paliwo ok. ${pl(Math.max(1, Math.round(zl)))} zł` : ''; };
+// paliwo i koszt trasy; pusto, dopóki w garażu nie ma spalania
+const paliwoNa = m => { const a = auto(), l = m / 1e5 * a.spal, zl = l * (garaz.ceny[a.pal] || CENY[a.pal]); return l && ust.paliwo ? {litry: pl(l, l < 10 ? 1 : 0) + ' l', zl: `${pl(Math.max(1, Math.round(zl)))} zł`} : null; };
+const opisPaliwa = m => { const p = paliwoNa(m); return p ? `Paliwo: ok. ${p.litry} ${PALIWO[auto().pal]}, ${p.zl}` : ''; };
 document.querySelectorAll('[data-opony]').forEach(b => { b.onclick = () => { auto().opony = b.dataset.opony; zmienioneAuto(); }; });
 $('autoNazwa').onchange = e => { auto().n = e.target.value.trim().slice(0, 24) || auto().n; zmienioneAuto(); };
 // przyjmuję centymetry albo metry: 186, 1,86 i 1.86 znaczą to samo

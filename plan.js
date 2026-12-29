@@ -66,12 +66,12 @@ function odslon(p) {
 // wariant „tylko asfalt” zostaje po zmianie punktów, a numerowany dotyczył starej trasy
 function przelicz(dopasuj = false, zWariantem = false) {
   if (!zWariantem && /^m/.test(plan.wariant)) plan.wariant = '';
-  opuscPunkt(); zapisz(); odswiez(); czekaDalej = 0; plan.dalej = false;
+  opuscPunkt(); zapisz(); odswiez(); czekaDalej = 0; plan.dalej = false; plan.omijane = [];
   const s = poczatek(), nr = ++plan.nr;
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=24');
+    liczydlo = new Worker('trasa.js?v=25');
     liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (plan.dalej && data.blad) { plan.dalej = false; podpisz('Stąd nie znam drogi. Pokazuję całą trasę', 5000); przelicz(); return; } plan.dalej = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) { pobierzWzdluz(data.czesci); if (!plan.otwarty) pobierzMape(data.czesci.flatMap(c => c.p)); } if (plan.jedzPo && data.czesci) $('planGotowe').onclick(); else if (plan.dopasuj && data.czesci && mapa) pokazCala(); plan.jedzPo = false; };
     liczydlo.onerror = () => { plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }
@@ -107,7 +107,7 @@ function opisTrasy() {
   const d = w.odsun ? w.odsun.findIndex(x => x > 150) : -1, daleko = d < 0 ? '' : `. ${nazwa(d)}: ${metryDo(w.odsun[d])} od drogi`;
   const szybkie = w.szybkie > 1000 ? `, w tym ${pl(w.szybkie / 1000, 0)} km autostradą i ekspresową` : '';
   const nazad = plan.powrot === 'asfalt' ? `, z tego powrót ${pl(w.nazad / 1000, 1)} km` : '';
-  return [`${pl(w.metry / 1000, 1)} km, ok. ${godz(w.sekundy)}`, `${u}% gruntówek` + (nazad ? ' w tamtą stronę' : '') + (w.niepewna > 50 ? `, w tym ${pl(w.niepewna / 1000, 1)} km niepewnych` : '') + szybkie + nazad + kosztTrasy(w.metry) + uwaga + daleko + (w.brakWoj ? `. Bez zasięgu liczę tylko z tego, co jest w telefonie, brakuje: ${w.brakWoj.map(k => WOJE[k]).join(', ')}` : '')];
+  return [`${pl(w.metry / 1000, 1)} km, ok. ${godz(w.sekundy)}`, `${u}% gruntówek` + (nazad ? ' w tamtą stronę' : '') + (w.niepewna > 50 ? `, w tym ${pl(w.niepewna / 1000, 1)} km niepewnych` : '') + szybkie + nazad + uwaga + daleko + (w.brakWoj ? `. Bez zasięgu liczę tylko z tego, co jest w telefonie, brakuje: ${w.brakWoj.map(k => WOJE[k]).join(', ')}` : '')];
 }
 const meta = i => i > 0 && i === plan.cele.length && plan.powrot !== 'petla';
 const nazwa = i => i === 0 ? 'Start' : i > plan.cele.length ? 'Powrót' : `Punkt ${i}${meta(i) ? ' (meta)' : ''}`;
@@ -117,10 +117,11 @@ function odswiez() {
   const [a, b] = opisTrasy(), w = plan.wynik, ok = w?.czesci && !plan.liczy;
   $('planTytul').textContent = a; $('planOpis').textContent = b;
   $('udzial').hidden = !ok;
+  $('planPaliwo').hidden = !ok || !ust.paliwo; if (ok) { const p = opisPaliwa(w.metry); $('planPaliwo').lastChild.textContent = p || 'Wpisz spalanie w garażu, a policzę paliwo i koszt'; $('planPaliwo').classList.toggle('brak', !p); }
   if (ok) ['wolno', 'niepewna', 'asfalt'].forEach((k, i) => { $('udzial').children[i].style.flexGrow = w[k]; $('udzial').children[i].hidden = w[k] < 1; });
   $('proporcjaIle').textContent = plan.cel + '%'; $('proporcja').value = plan.cel; $('niepewne').setAttribute('aria-checked', plan.niepewne);
   document.querySelectorAll('#powrot button').forEach(b => b.setAttribute('aria-pressed', b.value === plan.powrot));
-  pokazPunkty(); pokazWarianty();
+  pokazPunkty(); pokazWarianty(); $('szukajPlanTekst').textContent = plan.cele.length ? 'Dodaj kolejne miejsce' : 'Dokąd? Wpisz adres';
   $('planGotowe').disabled = $('planZapisz').disabled = !ok;
   $('trasaMenu').textContent = plan.cele.length ? 'Popraw trasę' : 'Nowa trasa'; $('trasaZakoncz').hidden = $('trasaWyslij').hidden = !plan.cele.length;
   pokazZnaczniki(); window.pokazStart?.();
@@ -157,7 +158,7 @@ function pokazPunkty() {
   if (plan.nowy) l.scrollLeft = 1e4;
 }
 // pinezka: jej ostry koniec stoi dokładnie w zaznaczonym miejscu
-const pinezka = (t, tlo, napis, flaga) => `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 58S5 36 5 22a19 19 0 0 1 38 0c0 14-19 36-19 36Z" fill="${tlo}" stroke="#fff6e2" stroke-width="3"/>${t === '' ? `<circle cx="24" cy="22" r="7" fill="${napis}"/>` : `<text x="24" y="30" text-anchor="middle" fill="${napis}">${t}</text>`}${flaga ? '<path d="M35 20V2h12l-4 4 4 4H35" fill="#ff5a1f" stroke="#1b1611" stroke-width="2" stroke-linejoin="round"/>' : ''}</svg>`;
+const pinezka = (t, tlo, napis, flaga) => `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 58S5 36 5 22a19 19 0 0 1 38 0c0 14-19 36-19 36Z" fill="${tlo}" stroke="#fff6e2" stroke-width="3"/>${t === 'meta' ? '<path d="M15 35V9" stroke="#1b1611" stroke-width="3.500" stroke-linecap="round"/><path d="M16.500 9.500h19v14h-19Z" fill="#fffaf0" stroke="#1b1611" stroke-width="2" stroke-linejoin="round"/><path d="M16.500 9.500h4.750v4.700H16.500ZM26 9.500h4.750v4.700H26ZM21.250 14.200H26v4.700h-4.750ZM30.750 14.200h4.750v4.700h-4.750ZM16.500 18.900h4.750v4.600H16.500ZM26 18.900h4.750v4.600H26Z" fill="#1b1611"/>' : t === '' ? `<circle cx="24" cy="22" r="7" fill="${napis}"/>` : `<text x="24" y="30" text-anchor="middle" fill="${napis}">${t}</text>`}${flaga ? '<path d="M35 20V2h12l-4 4 4 4H35" fill="#ff5a1f" stroke="#1b1611" stroke-width="2" stroke-linejoin="round"/>' : ''}</svg>`;
 // punkt rusza się dopiero po przytrzymaniu: wibruje, podskakuje i idzie za palcem; samo przesuwanie mapy go nie zmieni
 let uniesiony = null;        // {i, el, tik}: punkt, który można teraz przestawić
 function opuscPunkt() { if (!uniesiony) return; clearTimeout(uniesiony.tik); uniesiony.el.classList.remove('luzny'); uniesiony = null; }
@@ -190,7 +191,8 @@ function pokazZnaczniki() {
   p.forEach((c, i) => {
     if (!c) return;
     const el = document.createElement('div'), m = meta(i); el.className = 'punkt' + (i === 0 ? ' start' : m ? ' meta' : '') + (c === plan.nowy ? ' nowy' : '') + (i - 1 === plan.wybrany ? ' wybrany' : ''); el.setAttribute('aria-label', nazwa(i));
-    el.innerHTML = i === 0 ? pinezka('S', '#ff5a1f', '#1b1611') : pinezka(i, m ? '#ffc247' : '#1b1611', m ? '#1b1611' : '#fff', m);
+    // ostatni punkt trasy to meta: flaga w szachownicę zamiast numeru; w pętli metą jest start, więc on dostaje małą flagę
+    el.innerHTML = i === 0 ? pinezka('S', '#ff5a1f', '#1b1611', plan.powrot === 'petla' && plan.cele.length) : m ? pinezka('meta', '#ffc247', '#1b1611') : pinezka(i, '#1b1611', '#fff');
     const z = new maplibregl.Marker({element: el, draggable: plan.otwarty && mysz.matches, anchor: 'bottom'}).setLngLat(c).addTo(mapa);
     z.on('dragend', () => ustawPunkt(i, z.getLngLat())); przestawianie(el, z, i);
     znaczniki.push(z);
@@ -234,7 +236,7 @@ function kolorujTrase() {
 const WARIANTY = {szybka: 'Najszybsza', bezA: 'Bez autostrad', male: 'Bocznymi', m0: 'Trasa 1', m1: 'Trasa 2', m2: 'Trasa 3'};
 function pokazWarianty() {
   const l = !plan.liczy && plan.wynik?.warianty || [], d = $('warianty'); d.hidden = l.length < 2; d.style.gridTemplateColumns = `repeat(${l.length || 1},1fr)`;
-  d.replaceChildren(...l.map(w => { const b = document.createElement('button'), e = (z, t) => { const x = document.createElement(z); x.textContent = t; b.append(x); }; b.type = 'button'; b.setAttribute('aria-pressed', w.id === plan.wynik.id); e('span', WARIANTY[w.id]); e('b', godz(w.sekundy).replace(/(h \d+) min/, '$1')); e('span', pl(w.metry / 1000, w.metry < 1e5 ? 1 : 0) + ' km'); b.onclick = () => wybierzWariant(w.id); return b; }));
+  d.replaceChildren(...l.map(w => { const b = document.createElement('button'), e = (z, t) => { const x = document.createElement(z); x.textContent = t; b.append(x); }; b.type = 'button'; b.setAttribute('aria-pressed', w.id === plan.wynik.id); e('span', WARIANTY[w.id]); e('b', godz(w.sekundy).replace(/(h \d+) min/, '$1')); e('span', pl(w.metry / 1000, w.metry < 1e5 ? 1 : 0) + ' km'); const pal = paliwoNa(w.metry); if (pal) e('span', pal.zl); b.onclick = () => wybierzWariant(w.id); return b; }));
 }
 function wybierzWariant(id) {
   const l = plan.wynik?.warianty, w = l?.find(q => q.id === id); if (!w || plan.liczy || id === plan.wynik.id) return;
@@ -295,8 +297,15 @@ function zLinku() {
   otworzPlan(true); przelicz(true, true); return true;
 }
 addEventListener('hashchange', zLinku);
+// opony szosowe: suwak sam staje na asfalcie; po zmianie na auto terenowe wraca tam, gdzie był. Kierowca może go potem przestawić
+let celTerenowy = null;
+function suwakDlaAuta() {
+  if (auto().opony === 'szosa') { if (celTerenowy == null) celTerenowy = plan.cel || 70; plan.cel = 0; }
+  else if (celTerenowy != null) { plan.cel = celTerenowy; celTerenowy = null; }
+}
 // woła to ostatni skrypt, gdy znane są już zgłoszenia blokujące drogi
 function startPlan() {
+  suwakDlaAuta();
   postep = wczytaj(POSTEP, null);
   if (!zLinku()) try {
   const z = JSON.parse(localStorage.getItem(TRASA));

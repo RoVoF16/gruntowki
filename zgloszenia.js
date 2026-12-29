@@ -28,7 +28,7 @@ const nazwaZ = z => z.t ? CO[z.t].n : `${GRUPY[z.g][0]}: do uzupełnienia`;
 const NIE_SZOSA = ['koleina', 'gleboka', 'bloto', 'piach', 'brod', 'slisko', 'kamienie', 'korzen', 'uskok', 'wyrwa', 'trawers', 'snieg'], NIE_AT = ['gleboka', 'bloto', 'piach', 'brod', 'snieg'];
 const blokuje = z => z.t && (CO[z.t].blok || JAK[z.w]?.[2] || auto().opony === 'szosa' && NIE_SZOSA.includes(z.t));
 // wszystko, co trasa ma ominąć: idzie do trasa.js
-const warunki = () => ({blokady: zgloszenia.filter(blokuje).map(z => z.p), trudne: zgloszenia.filter(z => !blokuje(z) && (auto().opony === 'AT' && NIE_AT.includes(z.t) || zaWysoko(z))).map(z => z.p), auto: {szer: auto().szer, wys: auto().wys, szosa: auto().opony === 'szosa'}});
+const warunki = () => ({blokady: [...zgloszenia.filter(blokuje).map(z => z.p), ...(plan.omijane || [])], trudne: zgloszenia.filter(z => !blokuje(z) && (auto().opony === 'AT' && NIE_AT.includes(z.t) || zaWysoko(z))).map(z => z.p), auto: {szer: auto().szer, wys: auto().wys, szosa: auto().opony === 'szosa'}});
 const coBlokuje = w => { const z = zgloszenia.filter(blokuje).map(z => [metrow(z.p, w.gdzie), z]).sort((a, b) => a[0] - b[0])[0]; return z && z[0] < 60 ? nazwaZ(z[1]).toLowerCase() : 'przejazd za niski albo za wąski dla Twojego auta'; };
 const doUzupelnienia = () => zgloszenia.filter(z => !z.t).length;
 const dawno = t => { const m = (Date.now() - t) / 6e4; return m < 2 ? 'przed chwilą' : m < 60 ? `${Math.round(m)} min temu` : m < 1440 ? `${Math.round(m / 60)} godz. temu` : m < 2880 ? 'wczoraj' : `${Math.round(m / 1440)} dni temu`; };
@@ -237,10 +237,10 @@ function ustawWarstwy() {
   // auto na szosowych oponach nie pojedzie po ziemi, więc takich dróg mu nie pokazuję
   const szosa = auto().opony === 'szosa', zwir = ['==', ['get', 'n'], 'z']; mapa.setFilter('wolno-brzeg', szosa ? zwir : null); widac('wolno-g', !szosa); widac('drogi-g', !szosa);
   mapa.setFilter('drogi-brzeg', szosa ? ['all', zwir, s] : s); for (const n of ['g', 'z']) mapa.setFilter('drogi-' + n, ['all', ['==', ['get', 'n'], n], s]);
-  widac('radary', ust.pokRad); widac('radary-linie', ust.pokRad); rysujZgl(); malujMape();
+  ustawObszary(); widac('radary', ust.pokRad); widac('radary-linie', ust.pokRad); rysujZgl(); malujMape();
 }
 $('warstwy').onclick = () => { const o = $('warstwyOkno'); o.hidden = !o.hidden; $('warstwy').setAttribute('aria-expanded', !o.hidden); };
 addEventListener('pointerdown', e => { if (!$('warstwyOkno').hidden && !e.target.closest?.('#warstwyOkno,#warstwy')) { $('warstwyOkno').hidden = true; $('warstwy').setAttribute('aria-expanded', false); } });
-document.querySelectorAll('#warstwyOkno [data-ust],.legenda [data-ust],[data-ust=pokZgl],[data-ust=pokRad]').forEach(b => b.addEventListener('click', ustawWarstwy));
+document.querySelectorAll('#warstwyOkno [data-ust],.legenda [data-ust],[data-ust=pokZgl],[data-ust=pokRad],[data-ust=obszary]').forEach(b => b.addEventListener('click', ustawWarstwy));
 
 pokazAuto(); zapiszZgl(); przeniesOstatnia(); zachowajTrasy(); startPlan(); zglZLinku(); addEventListener('hashchange', zglZLinku);

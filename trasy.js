@@ -35,7 +35,7 @@ function nowyWpis(n, id, co) {
   const w = plan.wynik, {zMapy, zapis, ...stan} = stanPlanu();
   return {...stan, id: id || Date.now().toString(36) + Math.random().toString(36).slice(2, 6), n, kiedy: Date.now(), start: [...plan.skad].slice(0, 2), metry: Math.round(w.metry), udzial: w.udzial, sekundy: Math.round(w.sekundy), linia: rzadziej(w.czesci.flatMap(c => c.p), co)};
 }
-const wyczyscPlan = () => { Object.assign(plan, {start: null, zMapy: false, cele: [], powrot: '', zapis: null}); przelicz(); };
+const wyczyscPlan = () => { Object.assign(plan, {start: null, zMapy: false, cele: [], powrot: '', zapis: null}); if (auto().opony === 'szosa') plan.cel = 0; przelicz(); };
 // cel bez nazwy (punkt z mapy) nazywam od najbliższej miejscowości; listę miejsc trzeba wczytać, więc nazwa przychodzi po chwili
 async function nazwijCel(t, zapis) {
   const c = t.cele[t.cele.length - 1]; if (t.cele.findLast(q => q[2])) return;
@@ -73,7 +73,7 @@ function odlozTrase() {
   if (plan.wynik?.czesci && !plan.liczy) { const kl = kluczT(plan); const z = zapisana(); gdzie = z && kluczT(z) === kl || zapamietajWycieczke() ? 'w zapisanych trasach' : 'w historii tras'; if (gdzie === 'w historii tras' && !historia.some(t => kluczT(t) === kl)) doHistorii(); }
   mowa?.cancel(); wyczyscPlan(); return gdzie;
 }
-$('trasaZakoncz').onclick = () => { menu(false); const g = odlozTrase(); podpisz('Trasa zakończona' + (g ? `. Jest ${g}` : '')); };
+$('trasaZakoncz').onclick = () => { menu(false); koniecJazdy(); const g = odlozTrase(); podpisz('Trasa zakończona' + (g ? `. Jest ${g}` : '')); };
 function zapiszTrase(stara) {
   const w = plan.wynik; $('trasaOkno').close(); if (!w?.czesci || plan.liczy) { podpisz('Poczekaj, aż policzę trasę'); return; }
   const byly = trasy, t = nowyWpis($('trasaNazwa').value.trim() || proponowanaNazwa(), stara?.id);
@@ -105,6 +105,7 @@ function pokazTrasy() {
     g.append(b, i, s); g.onclick = () => { otwartaT = otw ? '' : t.id; pokazTrasy(); }; w.append(g);
     if (otw) {
       const a = document.createElement('div'); a.className = 'akcje';
+      if (t.jazda) { const d = document.createElement('div'); d.className = 'jazdaDane'; d.append(...kafelkiJazdy(t.jazda)); w.append(d); a.append(guzikZ('Pokaż ślad', () => pokazSlad(t))); }
       a.append(guzikZ(hist ? 'Jedź znowu' : 'Jedź', () => wezTrase(t, true), 'glowny'), guzikZ('Pokaż i popraw', () => wezTrase(t)), guzikZ('Wyślij ekipie', () => wyslijTrase(t, t.linia || [], `${t.n}: ${opisKm(t.metry, t.udzial)}`)));
       if (hist) a.append(guzikZ('Zapisz na stałe', () => { trasy = [...trasy, {...t, id: t.id + 'z', kiedy: Date.now()}]; zachowajTrasy(); podpisz('Zapisane: ' + t.n); }), guzikZ('Usuń', () => { historia = historia.filter(x => x !== t); zachowajHistorie(); }));
       else {

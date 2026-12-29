@@ -4,7 +4,7 @@
 const CEL_MIN = 20;          // tyle ma trwać próba
 const DOPUSZCZALNA = 10;     // dłuższa przerwa GPS (w sekundach) oznacza, że się zatrzymał
 const KLUCZ = 'gruntowki-proba';
-const WERSJA = 24;
+const WERSJA = 25;
 const $ = id => document.getElementById(id);
 const pl = (x, m = 0) => x.toLocaleString('pl-PL', {minimumFractionDigits: m, maximumFractionDigits: m});
 const zegar = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -200,7 +200,7 @@ async function zrobMape() {
   mapa.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
   // źródła mapy zwijają się po chwili do ikony „i”
   setTimeout(() => { const z = document.querySelector('.maplibregl-ctrl-attrib'); z?.classList.remove('maplibregl-compact-show'); z?.removeAttribute('open'); }, 7000);
-  mapa.on('load', () => dodajDrogi().catch(() => podpisz('Drogi się nie wczytały')).then(() => { rysuj(); dodajRadary(); ustawWarstwy(); if (plan.dopasuj && plan.wynik?.czesci) pokazCala(); }));
+  mapa.on('load', () => dodajDrogi().catch(() => podpisz('Drogi się nie wczytały')).then(() => { rysuj(); dodajRadary(); dodajObszary(); ustawWarstwy(); if (plan.dopasuj && plan.wynik?.czesci) pokazCala(); }));
   sluchajPalca(); pokazZnaczniki();
   mapa.on('dragstart', () => { sledz = false; $('wroc').setAttribute('aria-pressed', false); });
   let zPalcow = null;
@@ -217,29 +217,62 @@ async function zrobMape() {
   mapa.on('rotate', () => { $('kierunek').firstElementChild.style.transform = `rotate(${-mapa.getBearing()}deg)`; });
   if (ostatni) pokazMnie(ostatni);
 }
-function pokazMnie(p) {
+/* ---------- płynny ruch ikony ---------- */
+// GPS odzywa się mniej więcej co sekundę. Ikona sunie przez ten czas tam, gdzie auto będzie przy następnym odczycie, a mapa razem z nią
+let ruch = null, ruchTik = 0, kameraByla = '';      // {od, do, kOd, kDo, t0, ms}
+const skretKata = (a, b) => ((b - a + 540) % 360 + 360) % 360 - 180;
+const ilePo = (za = 0) => Math.min(1, (performance.now() + za - ruch.t0) / ruch.ms), zostaloRuchu = () => ruch ? Math.max(0, ruch.t0 + ruch.ms - performance.now()) : 0;
+const miejsceIkony = (za = 0) => { const t = ilePo(za); return [ruch.od[0] + (ruch.do[0] - ruch.od[0]) * t, ruch.od[1] + (ruch.do[1] - ruch.od[1]) * t]; };
+const katIkony = () => ruch.kOd + skretKata(ruch.kOd, ruch.kDo) * ilePo();
+function sun(cel, k, ms, skad) {
+  ruch = {od: skad || (ruch ? miejsceIkony() : cel), do: cel, kOd: ruch ? katIkony() : k, kDo: k, t0: performance.now(), ms};
+  cancelAnimationFrame(ruchTik);
+  const krok = () => { znacznik?.setLngLat(miejsceIkony()).setRotation(katIkony()); if (ilePo() < 1) ruchTik = requestAnimationFrame(krok); }; krok();
+}
+function nowyRuch(p, odstep) {
+  const P = [p.coords.longitude, p.coords.latitude], v = ostatniaV, k = kurs ?? 0, ms = Math.max(400, Math.min(1600, odstep || 1000)); let cel = P;
+  if (!ruch) { sun(P, k, 1); return; }
+  const teraz = miejsceIkony(), skok = metrow(teraz, P);
+  if (v > 1.5 && kurs != null) {
+    const d = v * ms / 1000, j = jazdaPo;
+    if (j?.wTrasie && !j.pytane && !j.tyl) { const a = kawalek(j, j.gdzie, j.gdzie)[0], m = Math.min(j.dl, j.gdzie + d), b = kawalek(j, m, m)[0]; cel = [P[0] + b[0] - a[0], P[1] + b[1] - a[1]]; }
+    else cel = [P[0] + Math.sin(k * Math.PI / 180) * d / JX, P[1] + Math.cos(k * Math.PI / 180) * d / JY];
+    // przy hamowaniu ikona czeka, zamiast się cofać
+    if (skok < 40 && ((cel[0] - teraz[0]) * JX * Math.sin(k * Math.PI / 180) + (cel[1] - teraz[1]) * JY * Math.cos(k * Math.PI / 180)) < 0) cel = teraz;
+  } else if (skok < 8) cel = teraz;      // drgania GPS na postoju
+  sun(cel, k, ms, skok > Math.max(60, v * 4) ? P : null);
+}
+// mapa jedzie tym samym tempem co ikona; na postoju, gdy nic się nie zmienia, nie rysuję jej bez potrzeby
+function kamera(ms, zawsze) {
+  if (!mapa || !sledz || palce || !ruch) return;
+  let z = Date.now() < zoomDo ? celZoom : null;
+  if (z == null && srednia > 1.5 && (z = zoomJazdy()) != null) { const t = mapa.getZoom(), r = z - t; z = Math.abs(r) < .05 ? null : t + Math.max(-.7, Math.min(.7, r)); }
+  const c = miejsceIkony(ms), w = widok(), klucz = [c.map(x => x.toFixed(5)), w.bearing?.toFixed(), w.pitch, w.offset, z].join();
+  if (klucz === kameraByla && !zawsze) return; kameraByla = klucz;
+  mapa.easeTo({center: c, ...w, ...(z == null ? {} : {zoom: z}), duration: ms, easing: t => t, essential: true});
+}
+const ZNACZNIKI = {
+  strzalka: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#1b1611" fill-opacity=".22"/><path d="M32 7 52 52 32 42 12 52Z" fill="#ff5a1f" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/></svg>',
+  auto: '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#1b1611" fill-opacity=".22"/><g fill="#1b1611"><rect x="13" y="13" width="8" height="13" rx="2"/><rect x="43" y="13" width="8" height="13" rx="2"/><rect x="13" y="40" width="8" height="13" rx="2"/><rect x="43" y="40" width="8" height="13" rx="2"/></g><rect x="17" y="6" width="30" height="51" rx="7" fill="#ff5a1f" stroke="#fffaf0" stroke-width="3"/><path d="M21 24q11-6 22 0l-2 6H23Z" fill="#1b1611"/><rect x="22" y="33" width="20" height="16" rx="3" fill="#c93d0d"/><path d="M25 37h14M25 41h14M25 45h14" stroke="#fffaf0" stroke-width="1.500"/><path d="M21 10h5M38 10h5" stroke="#fff6c9" stroke-width="3" stroke-linecap="round"/><circle cx="32" cy="60" r="3.500" fill="#1b1611"/></svg>',
+  kropka: '<svg viewBox="0 0 64 64"><path d="M32 3 45 23H19Z" fill="#1257e6"/><circle cx="32" cy="32" r="17" fill="#1257e6" stroke="#fffaf0" stroke-width="5"/></svg>'};
+const rysujZnacznik = () => { if (znacznik) znacznik.getElement().innerHTML = ZNACZNIKI[ust.znacznik] || ZNACZNIKI.strzalka; };
+function pokazMnie(p, odstep) {
   if (!mapa) return;
   const gdzie = [p.coords.longitude, p.coords.latitude];
   $('wroc').hidden = false;
   if (!znacznik) {
     const el = document.createElement('div'); el.className = 'ja';
-    el.innerHTML = '<svg viewBox="0 0 64 64"><circle cx="32" cy="32" r="29" fill="#1b1611" fill-opacity=".22"/><path d="M32 7 52 52 32 42 12 52Z" fill="#ff5a1f" stroke="#fffaf0" stroke-width="4" stroke-linejoin="round"/></svg>';
-    znacznik = new maplibregl.Marker({element: el, rotationAlignment: 'map', pitchAlignment: 'map'}).setLngLat(gdzie).addTo(mapa);
+    znacznik = new maplibregl.Marker({element: el, rotationAlignment: 'map', pitchAlignment: 'map', subpixelPositioning: true}).setLngLat(gdzie).addTo(mapa); rysujZnacznik();
     if (!plan.otwarty) mapa.jumpTo({center: gdzie, zoom: 14.5});
   }
-  znacznik.setLngLat(gdzie).setRotation(kurs ?? 0);
-  // odczyt GPS przerywa trwającą animację, więc niedokończone przybliżanie prowadzę dalej
-  if (!sledz || palce) return;
-  let z = Date.now() < zoomDo ? celZoom : null;
-  if (z == null && srednia > 1.5 && (z = zoomJazdy()) != null) { const t = mapa.getZoom(), r = z - t; z = Math.abs(r) < .05 ? null : t + Math.max(-.7, Math.min(.7, r)); }
-  mapa.easeTo({center: gdzie, ...widok(), ...(z == null ? {} : {zoom: z}), duration: 700});
+  nowyRuch(p, odstep); kamera(ruch.ms);
 }
 function przybliz(o) {
   if (!mapa) return;
   const teraz = Date.now();
   celZoom = Math.max(6, Math.min(18, (teraz < zoomDo ? celZoom : mapa.getZoom()) + o)); zoomDo = teraz + 900;
   if (sledz) poprawka = Math.max(-4, Math.min(4, poprawka + o));
-  mapa.easeTo({zoom: celZoom, ...(sledz && ostatni ? {center: [ostatni.coords.longitude, ostatni.coords.latitude], ...widok()} : {}), duration: 300});
+  if (sledz && ruch) kamera(Math.max(300, zostaloRuchu()), true); else mapa.easeTo({zoom: celZoom, duration: 300});
 }
 $('plus').onclick = () => przybliz(1);
 $('minus').onclick = () => przybliz(-1);
@@ -275,7 +308,7 @@ function podpisz(t, ms = 1800) { $('podpis').textContent = t; $('podpis').hidden
 // powrót do mojej strzałki od razu w zbliżeniu
 $('wroc').onclick = () => {
   sledz = true; $('wroc').setAttribute('aria-pressed', true); poprawka = 0;
-  if (ostatni) { celZoom = (srednia > 1.5 ? zoomJazdy() : null) ?? 16.2; zoomDo = Date.now() + 1200; pokazMnie(ostatni); }
+  if (ostatni) { celZoom = (srednia > 1.5 ? zoomJazdy() : null) ?? 16.2; zoomDo = Date.now() + 1200; if (ruch && znacznik) kamera(Math.max(500, zostaloRuchu()), true); else pokazMnie(ostatni); }
 };
 function ustawTryb(t) { tryb = t; $('kierunek').setAttribute('aria-pressed', t === 'jazda'); }
 $('kierunek').onclick = () => {
@@ -284,7 +317,7 @@ $('kierunek').onclick = () => {
   ustawTryb(naPolnocy ? 'jazda' : 'polnoc');
   if (tryb === 'jazda') { sledz = true; $('wroc').setAttribute('aria-pressed', true); }
   podpisz(tryb === 'polnoc' ? 'Północ u góry' : kurs == null ? 'Obrócę mapę, gdy ruszysz' : 'Kierunek jazdy u góry');
-  mapa?.easeTo({...(sledz && ostatni ? {center: [ostatni.coords.longitude, ostatni.coords.latitude]} : {}), ...(sledz ? widok() : obrot()), duration: 500});
+  if (sledz && ruch) kamera(Math.max(500, zostaloRuchu()), true); else mapa?.easeTo({...(sledz ? widok() : obrot()), duration: 500});
 };
 
 /* ---------- głos ---------- */
@@ -361,7 +394,7 @@ async function zmierzWysokosc(c) {
   const m = metry; let h;
   try { h = await wysokosc(c); } catch { slad = []; $('wysokosc').textContent = '–'; pokazNachylenie(null); return; }
   if (slad.length && slad[slad.length - 1].m > m) return;
-  slad.push({m, h}); while (slad.length > 2 && m - slad[1].m >= 80) slad.shift();
+  wysokoscJazdy(h); slad.push({m, h}); while (slad.length > 2 && m - slad[1].m >= 80) slad.shift();
   $('wysokosc').textContent = Math.round(h) + ' m';
   const dl = m - slad[0].m;
   pokazNachylenie(dl >= 60 ? (h - slad[0].h) / dl * 100 : null);
@@ -428,7 +461,7 @@ function pokazLimit(c, v) {
 }
 
 /* ---------- GPS ---------- */
-let ostatni = null, ostatniCzas = 0, nasluch = null, pytam = false, zgoda = true;
+let ostatni = null, ostatniCzas = 0, ostatniaV = 0, nasluch = null, pytam = false, zgoda = true;
 // ikona GPS: metry i kolor widać zawsze, pełny opis po naciśnięciu albo gdy trzeba coś zrobić
 let opisDo = 0;
 function stan(krotko, opis, k = '', pokaz = false) {
@@ -451,6 +484,7 @@ function pozycja(p) {
   if (v == null && ostatni && teraz > ostatniCzas) v = odleglosc(ostatni.coords, c) / ((teraz - ostatniCzas) / 1000);
   v = v || 0;
   if (v > 1.5 && c.heading != null && !Number.isNaN(c.heading)) kurs = c.heading;
+  const odstep = ostatniCzas ? teraz - ostatniCzas : 0; ostatniaV = v; if (brakGps) gpsWrocil();
   srednia = srednia * .6 + v * .4; if (v > 1.5) jechalem = teraz;
   policzDroge(c); wczytajLimity(c).catch(() => {}); pokazLimit(c, v);
   if (proba) zapiszPozycje(p, teraz);
@@ -459,11 +493,32 @@ function pozycja(p) {
   ostatni = p; ostatniCzas = teraz;
   if (pierwszy && plan.otwarty) przelicz();
   $('kmh').textContent = Math.round(v * 3.6);
-  jazda(c, v, teraz); if (czekaDalej) dalejStad(c); else prowadz(c, v); pilnujPrzeszkod(c, v);
+  jazda(c, v, teraz); if (czekaDalej) dalejStad(c); else prowadz(c, v); pilnujPrzeszkod(c, v); pilnujTerenu(c, v); zapisujJazde(c, v, teraz);
   const d = Math.round(c.accuracy);
   stan(`${d} m`, d <= 25 ? `GPS działa, dokładność ${d} m` : `GPS słaby, dokładność ${d} m`, d <= 25 ? 'dobrze' : 'uwaga');
-  pokazMnie(p);
+  pokazMnie(p, odstep);
 }
+/* ---------- brak sygnału GPS ---------- */
+// w tunelu albo wąwozie: mówię o tym wyraźnie, a ikona jedzie dalej po trasie na oko, coraz wolniej, najwyżej półtora kilometra
+let brakGps = null, widocznaOd = Date.now();
+document.addEventListener('visibilitychange', () => { widocznaOd = Date.now(); });
+function pilnujGps() {
+  const teraz = Date.now(); if (!ostatni || nasluch == null || document.visibilityState !== 'visible' || teraz - widocznaOd < 5000 || teraz - ostatniCzas < 4500) return;
+  const j = jazdaPo?.wTrasie && !jazdaPo.pytane && !plan.otwarty ? jazdaPo : null;
+  if (!brakGps) {
+    if (ostatniaV < 3) return;
+    brakGps = {t: teraz, v: ostatniaV, m: ostatniaV * 4}; $('gpsBrakOpis').textContent = j ? 'pokazuję miejsce na oko' : 'to ostatnie znane miejsce'; $('gpsBrak').hidden = false;
+    stan('brak', 'Brak sygnału GPS', 'zle'); $('kmh').textContent = '–'; znacznik?.getElement().classList.add('naOko'); mow('Brak sygnału GPS.');
+  }
+  if (!j || !ruch) return;
+  brakGps.m = Math.min(1500, brakGps.m + brakGps.v * .8 * Math.exp((brakGps.t - teraz) / 45000) * .5);
+  const m = Math.min(j.dl, j.gdzie + brakGps.m), k = kawalek(j, m, Math.min(j.dl, m + 12)), a = k[0], b = k[k.length - 1], dx = (b[0] - a[0]) * JX, dy = (b[1] - a[1]) * JY;
+  if (dx || dy) kurs = (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+  sun(a, kurs ?? 0, 520); kamera(520);
+  const s = j.skrety[j.i]; if (s && s.m > m) pokazSkret(s, s.m - m);
+}
+setInterval(pilnujGps, 500);
+function gpsWrocil() { brakGps = null; $('gpsBrak').hidden = true; znacznik?.getElement().classList.remove('naOko'); podpisz('GPS wrócił'); }
 function bladGps(e) {
   if (e.code === 1) { zgoda = false; stan('brak', 'Brak zgody na położenie. Zezwól na nie w ustawieniach tej strony i odśwież ją.', 'zle', true); $('wlacz').hidden = false; $('kafle').hidden = true; $('start').disabled = true; }
   else if (!ostatni) stan('…', 'Szukam satelitów. Wyjdź na otwartą przestrzeń.', 'uwaga', true);

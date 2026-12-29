@@ -67,7 +67,7 @@ $('startTryb').onclick = () => {
   const h = $('startHaslo'), bylo = h.dataset.bylo || h.textContent; h.dataset.bylo = bylo; h.textContent = {auto: 'Mapa sama ściemnia się po zachodzie', jasny: 'Mapa zawsze jasna', ciemny: 'Mapa zawsze ciemna'}[ust.tryb];
   clearTimeout(hasloTik); hasloTik = setTimeout(() => { h.textContent = bylo; delete h.dataset.bylo; }, 2500);
 };
-$('startMenu').onclick = () => { menu(false, true); otworzStart(); };
+$('startMenu').onclick = $('dom').onclick = () => { menu(false, true); otworzStart(); };
 $('ustawienia').addEventListener('close', pokazStart); $('garazOkno').addEventListener('close', pokazStart); $('trasyDialog').addEventListener('close', pokazStart);
 setInterval(() => { if (naStarcie() && document.visibilityState === 'visible') { odswiezPogode(); pokazPogode(); } }, 60000);
 

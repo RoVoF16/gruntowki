@@ -158,8 +158,10 @@ let szukajTik = 0;
 $('szukajPole').oninput = () => { clearTimeout(szukajTik); szukajTik = setTimeout(szukajTeraz, 220); };
 $('szukajFormularz').onsubmit = e => { e.preventDefault(); clearTimeout(szukajTik); szukajTeraz(); $('szukajPole').blur(); };
 for (const r of SKROTY) { const b = document.createElement('button'); b.type = 'button'; b.textContent = RODZAJE[r][0]; b.onclick = () => { $('szukajPole').value = b.textContent; $('szukajPole').blur(); szukajTeraz(); }; $('szukajSkroty').append(b); }
-function otworzSzukanie() { menu(false); $('szukaj').showModal(); wczytajBaze().catch(() => {}); if ($('szukajPole').value) szukajTeraz(); else pokazWyniki([], 'Wpisz adres, nazwę miejsca albo wybierz rodzaj powyżej.'); }
-for (const id of ['lupa', 'szukajMenu', 'szukajPlan']) $(id).onclick = otworzSzukanie;
+function otworzSzukanie() { menu(false); $('szukaj').showModal(); $('szukajPole').focus(); wczytajBaze().catch(() => {}); if ($('szukajPole').value) szukajTeraz(); else pokazWyniki([], 'Wpisz adres, nazwę miejsca albo wybierz rodzaj powyżej.'); }
+for (const id of ['lupa', 'szukajMenu']) $(id).onclick = otworzSzukanie;
+// biały pasek w planowaniu: od razu puste pole i klawiatura
+$('szukajPlan').onclick = () => { $('szukajPole').value = ''; otworzSzukanie(); };
 
 // podgląd miejsca na mapie, bez zmiany trasy
 let podgladZ = null;
@@ -168,11 +170,11 @@ function pokazMiejsce(m) {
   sledz = false; $('wroc').setAttribute('aria-pressed', false);
   const el = document.createElement('div'); el.className = 'punkt podglad'; el.innerHTML = pinezka('', '#5b2a86', '#fff');
   podgladZ = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(m.p).addTo(mapa);
-  $('podgladNazwa').textContent = m.n; $('podglad').hidden = false; document.body.classList.add('podglada');
+  $('podgladNazwa').textContent = m.n; $('podglad').hidden = $('podgladJedz').hidden = false; document.body.classList.add('podglada');
   $('podgladJedz').textContent = plan.cele.length ? 'Dodaj' : 'Jedź tu'; $('podgladJedz').onclick = () => { schowajPodglad(); const p = [...m.p, m.n]; if (plan.cele.length) dodajPoDrodze(p); else jedzDo({n: m.n, p}); };
   mapa.easeTo({center: m.p, zoom: Math.max(15, mapa.getZoom()), offset: poziomo() ? [Math.round(($('dol').getBoundingClientRect().left - innerWidth) / 2 + 36), 20] : [0, plan.otwarty ? -zajete() / 2 : 0], duration: 600});
 }
-function schowajPodglad() { podgladZ?.remove(); podgladZ = null; $('podglad').hidden = true; document.body.classList.remove('podglada'); }
+function schowajPodglad() { podgladZ?.remove(); podgladZ = null; mapa?.getSource?.('slad')?.setData({type: 'FeatureCollection', features: []}); $('podglad').hidden = true; document.body.classList.remove('podglada'); }
 $('podgladZamknij').onclick = schowajPodglad;
 
 // w trakcie jazdy miejsce staje się następnym przystankiem, a przy planowaniu trafia tam, gdzie najmniej się nadkłada
