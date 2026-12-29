@@ -18,7 +18,7 @@ const stanPlanu = () => ({start: plan.start, zMapy: plan.zMapy, cele: [...plan.c
 function zapamietaj() { if (!plan.otwarty) plan.przed = {stan: stanPlanu(), dojechane, jechal: !!jazdaPo?.wTrasie}; }
 function otworzPlan(tak) {
   if (tak && !plan.przed) zapamietaj(); if (!tak) { plan.przed = null; plan.jedzPo = false; }
-  plan.wybrany = -1; plan.otwarty = tak; document.body.classList.toggle('planuje', tak);
+  opuscPunkt(); plan.wybrany = -1; plan.otwarty = tak; document.body.classList.toggle('planuje', tak);
   $('plan').hidden = !tak; $('kafle').hidden = tak || !ostatni; $('wlacz').hidden = tak || !!ostatni;
   // po dojechaniu do mety ta sama trasa jest znowu gotowa do jazdy
   if (tak && dojechane) { nowaTrasa(plan.wynik); rysuj(); }
@@ -59,16 +59,16 @@ function dodajPunkt(p) {
 // panel wysuwa się na pół ekranu, więc przesuwam mapę, żeby nowy punkt nie schował się pod nim
 function odslon(p) {
   if (!mapa) return;
-  const q = mapa.project(p), dol = $('dol').offsetHeight, H = innerHeight;
-  if (q.y < 150 || q.y > H - dol - 24 || q.x < 40 || q.x > innerWidth - 100) mapa.easeTo({center: p, offset: [-20, Math.round((100 + H - dol) / 2 + 24 - H / 2)], duration: 450});
+  const q = mapa.project(p), m = margines(), H = innerHeight, W = innerWidth;
+  if (q.y < m.top + 40 || q.y > H - m.bottom || q.x < m.left || q.x > W - m.right) mapa.easeTo({center: p, offset: [Math.round((m.left - m.right) / 2), Math.round((m.top - m.bottom) / 2 + 24)], duration: 450});
 }
 function przelicz(dopasuj = false) {
-  zapisz(); odswiez();
+  opuscPunkt(); zapisz(); odswiez();
   const s = poczatek(), nr = ++plan.nr;
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=19');
+    liczydlo = new Worker('trasa.js?v=20');
     liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) pobierzWzdluz(data.czesci); if (plan.jedzPo && data.czesci) $('planGotowe').onclick(); else if (plan.dopasuj && data.czesci && mapa) pokazCala(); plan.jedzPo = false; };
     liczydlo.onerror = () => { plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }
@@ -113,7 +113,7 @@ function odswiez() {
   document.querySelectorAll('#powrot button').forEach(b => b.setAttribute('aria-pressed', b.value === plan.powrot));
   pokazPunkty();
   $('planGotowe').disabled = $('planZapisz').disabled = !ok;
-  $('trasaMenu').textContent = plan.cele.length ? 'Popraw trasę' : 'Nowa trasa'; $('trasaUsun').hidden = $('trasaWyslij').hidden = !plan.cele.length;
+  $('trasaMenu').textContent = plan.cele.length ? 'Popraw trasę' : 'Nowa trasa'; $('trasaZakoncz').hidden = $('trasaWyslij').hidden = !plan.cele.length;
   pokazZnaczniki();
 }
 const przesun = (i, o) => { const [c] = plan.cele.splice(i, 1); plan.cele.splice(i + o, 0, c); if (plan.wybrany >= 0) plan.wybrany = i + o; przelicz(); };
@@ -149,7 +149,32 @@ function pokazPunkty() {
 }
 // pinezka: jej ostry koniec stoi dokładnie w zaznaczonym miejscu
 const pinezka = (t, tlo, napis, flaga) => `<svg viewBox="0 0 48 60" aria-hidden="true"><path d="M24 58S5 36 5 22a19 19 0 0 1 38 0c0 14-19 36-19 36Z" fill="${tlo}" stroke="#fff6e2" stroke-width="3"/>${t === '' ? `<circle cx="24" cy="22" r="7" fill="${napis}"/>` : `<text x="24" y="30" text-anchor="middle" fill="${napis}">${t}</text>`}${flaga ? '<path d="M35 20V2h12l-4 4 4 4H35" fill="#ff5a1f" stroke="#1b1611" stroke-width="2" stroke-linejoin="round"/>' : ''}</svg>`;
+// punkt rusza się dopiero po przytrzymaniu: wibruje, podskakuje i idzie za palcem; samo przesuwanie mapy go nie zmieni
+let uniesiony = null;        // {i, el, tik}: punkt, który można teraz przestawić
+function opuscPunkt() { if (!uniesiony) return; clearTimeout(uniesiony.tik); uniesiony.el.classList.remove('luzny'); uniesiony = null; }
+function przestawianie(el, z, i) {
+  let tik = 0, x = 0, y = 0, dx = 0, dy = 0, niesie = false, ruszony = false;
+  const puszczony = () => { clearTimeout(tik); niesie = false; if (ruszony) { ruszony = false; ustawPunkt(i, z.getLngLat()); } else if (uniesiony?.el === el) { clearTimeout(uniesiony.tik); uniesiony.tik = setTimeout(() => { opuscPunkt(); pokazZnaczniki(); }, 5000); } };
+  el.addEventListener('touchstart', e => {
+    clearTimeout(tik); if (!plan.otwarty) return;
+    if (e.touches.length > 1) { if (niesie) puszczony(); return; }
+    x = e.touches[0].clientX; y = e.touches[0].clientY; const g = mapa.project(z.getLngLat()); dx = g.x - x; dy = g.y - y; ruszony = false;
+    if (uniesiony?.el === el) { niesie = true; clearTimeout(uniesiony.tik); e.stopPropagation(); return; }
+    tik = setTimeout(() => { tik = 0; opuscPunkt(); uniesiony = {i, el, tik: 0}; niesie = true; el.classList.add('luzny'); navigator.vibrate?.([25, 40, 25]); podpisz('Przesuń punkt i puść'); }, 420);
+  }, {passive: true});
+  el.addEventListener('touchmove', e => {
+    const t = e.touches[0];
+    if (!niesie) { if (Math.hypot(t.clientX - x, t.clientY - y) > 10) { clearTimeout(tik); tik = 0; } return; }
+    e.preventDefault(); e.stopPropagation();
+    if (!ruszony && Math.hypot(t.clientX - x, t.clientY - y) < 6) return;
+    ruszony = true; z.setLngLat(mapa.unproject([t.clientX + dx, t.clientY + dy]));
+  }, {passive: false});
+  el.addEventListener('touchend', () => { if (tik) podpisz('Przytrzymaj punkt, żeby go przestawić'); puszczony(); }); el.addEventListener('touchcancel', puszczony);
+}
+function ustawPunkt(i, g) { const n = [g.lng, g.lat]; if (i === 0) plan.start = n; else plan.cele[i - 1] = n; przelicz(); }
+const mysz = matchMedia('(pointer:fine)');
 function pokazZnaczniki() {
+  if (uniesiony) return;         // trzymany punkt nie może zniknąć spod palca, gdy trasa się doliczy
   for (const z of znaczniki) z.remove(); znaczniki = [];
   if (!mapa) return;
   const p = [plan.start, ...plan.cele];
@@ -157,8 +182,8 @@ function pokazZnaczniki() {
     if (!c) return;
     const el = document.createElement('div'), m = meta(i); el.className = 'punkt' + (i === 0 ? ' start' : m ? ' meta' : '') + (c === plan.nowy ? ' nowy' : '') + (i - 1 === plan.wybrany ? ' wybrany' : ''); el.setAttribute('aria-label', nazwa(i));
     el.innerHTML = i === 0 ? pinezka('S', '#ff5a1f', '#1b1611') : pinezka(i, m ? '#ffc247' : '#1b1611', m ? '#1b1611' : '#fff', m);
-    const z = new maplibregl.Marker({element: el, draggable: plan.otwarty, anchor: 'bottom'}).setLngLat(c).addTo(mapa);
-    z.on('dragend', () => { const g = z.getLngLat(), n = [g.lng, g.lat]; if (i === 0) plan.start = n; else plan.cele[i - 1] = n; przelicz(); });
+    const z = new maplibregl.Marker({element: el, draggable: plan.otwarty && mysz.matches, anchor: 'bottom'}).setLngLat(c).addTo(mapa);
+    z.on('dragend', () => ustawPunkt(i, z.getLngLat())); przestawianie(el, z, i);
     znaczniki.push(z);
   });
   plan.nowy = null;
@@ -195,7 +220,7 @@ function kolorujTrase() {
 function pokazCala() {
   let a = 180, b = 90, c = -180, d = -90;
   for (const k of plan.wynik.czesci) for (const [x, y] of k.p) { a = Math.min(a, x); b = Math.min(b, y); c = Math.max(c, x); d = Math.max(d, y); }
-  mapa?.fitBounds([[a, b], [c, d]], {padding: {top: 110, bottom: Math.max(30, Math.min($('dol').offsetHeight + 30, innerHeight - 200)), left: 40, right: 90}, bearing: 0, maxZoom: 15, duration: 700}); ustawTryb('polnoc');
+  mapa?.fitBounds([[a, b], [c, d]], {padding: margines(), bearing: 0, maxZoom: 15, duration: 700}); ustawTryb('polnoc');
 }
 
 $('proporcja').oninput = e => { plan.cel = +e.target.value; $('proporcjaIle').textContent = plan.cel + '%'; };
@@ -207,7 +232,6 @@ $('planCofnij').onclick = () => { if (plan.cele.length) plan.cele.pop(); else pl
 $('planAnuluj').onclick = anulujPlan;
 $('planGotowe').onclick = () => { otworzPlan(false); if (jazdaPo && nasluch == null) ruszGps(); };
 $('trasaMenu').onclick = () => { otworzPlan(true); if (plan.wynik?.czesci) pokazCala(); };
-$('trasaUsun').onclick = () => { plan.cele = []; plan.start = null; plan.zMapy = false; plan.zapis = null; przelicz(); };
 
 // przytrzymanie palca na mapie stawia punkt; ruch, drugi palec albo dotknięcie znacznika to nie to
 function sluchajPalca() {
@@ -222,7 +246,11 @@ function sluchajPalca() {
 }
 // przyciski na mapie stoją zawsze tuż nad dolną belką, niezależnie od jej wysokości
 // gdy panel zajmuje prawie cały ekran, na przyciski nie ma już miejsca; pod wysuniętym menu stoją tam, gdzie stały
-new ResizeObserver(() => { if (wysuw) return; const h = $('belka').offsetHeight; document.documentElement.style.setProperty('--nad', h + 'px'); document.body.classList.toggle('wysoko', plan.otwarty && innerHeight - h < (innerHeight > 720 ? 330 : 190)); }).observe($('belka'));
+function ustawNad() {
+  if (wysuw) return; const h = $('belka').offsetHeight + podPanelem(); document.documentElement.style.setProperty('--nad', h + 'px');
+  document.body.classList.toggle('wysoko', plan.otwarty && !poziomo() && innerHeight - h < (innerHeight > 720 ? 330 : 190));
+}
+new ResizeObserver(ustawNad).observe($('belka')); addEventListener('resize', ustawNad);
 
 // trasa w linku: #t=długość,szerokość;…&g=procent gruntówek&n=czy niepewne; nic nie idzie na serwer
 async function wyslijTrase(t, linia, tekst) {

@@ -463,7 +463,7 @@ document.querySelectorAll('#slychac button').forEach(b => b.onclick = () => {
 });
 function raport() {
   const w = wynik;
-  return ['Gruntówki, próba telefonu (wersja 19)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
+  return ['Gruntówki, próba telefonu (wersja 20)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
     `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}, w tym po zasłonięciu strony: ${w.przezUkrycie}`, `Odczyty: ${w.pozycji}`,
     `Średnia dokładność: ${w.pozycji ? Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'}`, `Strona zasłonięta: ${w.ukryta}`,
     `Ekran podtrzymany: ${w.ekran ? 'tak' : 'nie'}`, `Głos: słychać ${slychac}, komunikaty ${w.glos}, polski głos ${polski ? 'tak' : 'nie'}`,
@@ -480,7 +480,11 @@ $('nowa').onclick = () => { $('wynik').hidden = true; $('przed').hidden = false;
 // „wysuw” to droga palca w pikselach: najpierw chowa się pasek z prędkością, a na jego miejscu rośnie menu
 let wysuw = 0, wysuwMax = 0, pasekH = 0, ruchPanelu = 0;
 const bezRuchu = matchMedia('(prefers-reduced-motion:reduce)'), poziomo = () => innerWidth > innerHeight && innerHeight <= 560;
-const najwyzej = () => innerHeight - $('uchwyt').offsetHeight - (poziomo() ? 8 : 100);
+// panel wisi trochę nad dołem ekranu; „zajete” to wszystko od dołu ekranu do jego górnej krawędzi
+const podPanelem = () => parseFloat(getComputedStyle($('dol')).bottom) || 0, zajete = () => innerHeight - $('dol').getBoundingClientRect().top;
+const najwyzej = () => innerHeight - $('uchwyt').offsetHeight - podPanelem() - (poziomo() ? 8 : 100);
+// ile mapy zasłaniają panel i przyciski: pionowo panel jest na dole, poziomo po lewej
+const margines = () => poziomo() ? {top: 30, bottom: 30, left: $('dol').getBoundingClientRect().right + 24, right: 130} : {top: 110, bottom: Math.max(30, Math.min(zajete() + 22, innerHeight - 200)), left: 40, right: 90};
 function plynnie(ustaw, z, na, potem) {
   cancelAnimationFrame(ruchPanelu);
   if (bezRuchu.matches || Math.abs(na - z) < 2) { ustaw(na); potem?.(); return; }
