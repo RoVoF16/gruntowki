@@ -205,16 +205,25 @@ setTimeout(() => { if (srednia < 1.5) przypomnij(); }, 2500);
 
 /* ---------- warstwy mapy ---------- */
 const ORTO = 'https://mapy.geoportal.gov.pl/wss/service/PZGIK/ORTO/WMTS/StandardResolution?SERVICE=WMTS&REQUEST=GetTile&VERSION=1.0.0&LAYER=ORTOFOTOMAPA&STYLE=default&FORMAT=image/jpeg&TILEMATRIXSET=EPSG:3857&TILEMATRIX=EPSG:3857:{z}&TILEROW={y}&TILECOL={x}';
+const DROGA = /^(tunnel|road|bridge)_/, krycieDrog = new Map();
 let ortoZle = false;
 function ustawWarstwy() {
   if (!mapa?.getSource?.('drogi')) return;
   const widac = (id, t) => { if (mapa.getLayer(id)) mapa.setLayoutProperty(id, 'visibility', t ? 'visible' : 'none'); };
   if (ust.podklad === 'zdjecia' && !mapa.getSource('orto')) {
-    mapa.addSource('orto', {type: 'raster', tiles: [ORTO], tileSize: 256, minzoom: 5, maxzoom: 19, bounds: [14, 48.9, 24.3, 55], attribution: 'Zdjęcia lotnicze: GUGiK'});
-    mapa.addLayer({id: 'orto', type: 'raster', source: 'orto', paint: {'raster-fade-duration': 150}}, 'drogi-brzeg');
+    // na gęstym ekranie telefonu biorę zdjęcia dokładniejsze o tyle, ile ekran ma punktów na piksel; inaczej są rozmazane
+    mapa.addSource('orto', {type: 'raster', tiles: [ORTO], tileSize: Math.round(256 / Math.max(1, Math.min(3, devicePixelRatio || 1))), minzoom: 5, maxzoom: 18, bounds: [14, 48.9, 24.3, 55], attribution: 'Zdjęcia lotnicze: GUGiK'});
+    mapa.addLayer({id: 'orto', type: 'raster', source: 'orto', paint: {'raster-fade-duration': 150, 'raster-saturation': .3, 'raster-contrast': .15, 'raster-brightness-min': .1}}, mapa.getStyle().layers.find(w => DROGA.test(w.id))?.id || 'drogi-brzeg');
     mapa.on('error', e => { if (e.sourceId === 'orto' && !ortoZle && ust.podklad === 'zdjecia') { ortoZle = true; podpisz('Zdjęcia się nie wczytują. Potrzebny jest zasięg'); } });
   }
-  ortoZle = false; widac('orto', ust.podklad === 'zdjecia'); widac('cienie', ust.podklad === 'teren');
+  const sat = ust.podklad === 'zdjecia'; ortoZle = false; widac('orto', sat); widac('cienie', ust.podklad === 'teren');
+  // zdjęcia leżą pod drogami: asfalty lekko prześwitują, a pola, budynki i ścieżki z mapy nie zasłaniają zdjęcia
+  let nad = false;
+  for (const w of mapa.getStyle().layers) {
+    if (w.id === 'orto') { nad = true; continue; }
+    if (DROGA.test(w.id) && w.type === 'line') { if (/path_pedestrian|service_track/.test(w.id)) widac(w.id, !sat); else { if (!krycieDrog.has(w.id)) krycieDrog.set(w.id, mapa.getPaintProperty(w.id, 'line-opacity') ?? 1); mapa.setPaintProperty(w.id, 'line-opacity', sat ? /casing/.test(w.id) ? .55 : .7 : krycieDrog.get(w.id)); } }
+    else if (nad && (w.type === 'fill' || w.type === 'fill-extrusion')) widac(w.id, !sat);
+  }
   const s = ['in', ['get', 's'], ['literal', [ust.zolte && 'niepewna', ust.czerwone && 'zakaz'].filter(Boolean)]];
   mapa.setFilter('drogi-brzeg', s); for (const n of ['g', 'z']) mapa.setFilter('drogi-' + n, ['all', ['==', ['get', 'n'], n], s]);
   widac('radary', ust.pokRad); widac('radary-linie', ust.pokRad); rysujZgl();
