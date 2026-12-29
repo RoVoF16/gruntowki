@@ -4,7 +4,7 @@
 const CEL_MIN = 20;          // tyle ma trwać próba
 const DOPUSZCZALNA = 10;     // dłuższa przerwa GPS (w sekundach) oznacza, że się zatrzymał
 const KLUCZ = 'gruntowki-proba';
-const WERSJA = 21;
+const WERSJA = 22;
 const $ = id => document.getElementById(id);
 const pl = (x, m = 0) => x.toLocaleString('pl-PL', {minimumFractionDigits: m, maximumFractionDigits: m});
 const zegar = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -213,7 +213,7 @@ function zoomJazdy() {
   return Math.max(10, Math.min(18, (skret ? Math.max(baza, 16.9) : baza) + poprawka));
 }
 let podpisTik = 0;
-function podpisz(t) { $('podpis').textContent = t; $('podpis').hidden = false; clearTimeout(podpisTik); podpisTik = setTimeout(() => { $('podpis').hidden = true; }, 1800); }
+function podpisz(t, ms = 1800) { $('podpis').textContent = t; $('podpis').hidden = false; clearTimeout(podpisTik); podpisTik = setTimeout(() => { $('podpis').hidden = true; }, ms); }
 // powrót do mojej strzałki od razu w zbliżeniu
 $('wroc').onclick = () => {
   sledz = true; $('wroc').setAttribute('aria-pressed', true); poprawka = 0;

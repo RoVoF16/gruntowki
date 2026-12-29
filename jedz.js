@@ -17,9 +17,15 @@ const wypowiedz = s => s.t === 'rondo' ? `na rondzie ${PORZADKOWE[s.zjazd] || s.
 const NAW = {asfalt: 'asfalt', wolno: 'gruntowa', niepewna: 'niepewna'};
 // strzałki okienka, w układzie 48×48
 const STRZALKA = {prosto: 'M24 43V9M14 18 24 8l10 10', lekkoP: 'M18 43V28L33 13M20 11h14v14', prawo: 'M14 43V26a8 8 0 0 1 8-8h17M30 8l10 10-10 10', ostroP: 'M14 43V12l19 19M34 17v15H19', trzymajP: 'M16 43V30L32 14V7M23 14l9-9 9 9',
-  zawroc: 'M34 43V20a10 10 0 0 0-20 0v14M5 26l9 9 9-9', rondo: 'M24 44V34M24 34a11 11 0 1 1 10-15M27 17l8 3 2-9', niepewna: 'M24 8 43 41H5ZM24 20v9M24 34.500v.5', meta: 'M12 43V7h24l-6 8 6 8H12', punkt: 'M24 42S10 28 10 19a14 14 0 0 1 28 0c0 9-14 23-14 23ZM24 19v.5'};
+  zawroc: 'M34 43V20a10 10 0 0 0-20 0v14M5 26l9 9 9-9', niepewna: 'M24 8 43 41H5ZM24 20v9M24 34.500v.5', meta: 'M12 43V7h24l-6 8 6 8H12', punkt: 'M24 42S10 28 10 19a14 14 0 0 1 28 0c0 9-14 23-14 23ZM24 19v.5'};
 const LUSTRO = {lekkoL: 'lekkoP', lewo: 'prawo', ostroL: 'ostroP', trzymajL: 'trzymajP'};
-const rysunek = t => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"${LUSTRO[t] ? ' style="transform:scaleX(-1)"' : ''}><path d="${STRZALKA[LUSTRO[t] || t]}"/></svg>`;
+// rondo objeżdżam w prawo, czyli przeciwnie do zegara; strzałka wychodzi tam, gdzie naprawdę jest zjazd (kąt: 0 prosto, 90 w prawo, -90 w lewo)
+function rysujRondo(kat = 0) {
+  const r = Math.max(-140, Math.min(140, kat)) * Math.PI / 180, p = (o, k) => `${(24 + o * Math.sin(k)).toFixed(1)} ${(23 - o * Math.cos(k)).toFixed(1)}`, x = 24 + 20 * Math.sin(r), y = 23 - 20 * Math.cos(r);
+  const ramie = o => `${(x - 8 * Math.sin(r + o)).toFixed(1)} ${(y + 8 * Math.cos(r + o)).toFixed(1)}`;
+  return `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round"><circle cx="24" cy="23" r="9.500" stroke-width="3" opacity=".4"/><path stroke-width="5" d="M24 45V32.500A9.500 9.500 0 ${kat < 0 ? 1 : 0} 0 ${p(9.5, r)}L${p(20, r)}M${ramie(.75)}L${p(20, r)}L${ramie(-.75)}"/></svg>`;
+}
+const rysunek = (t, kat) => t === 'rondo' ? rysujRondo(kat) : `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"${LUSTRO[t] ? ' style="transform:scaleX(-1)"' : ''}><path d="${STRZALKA[LUSTRO[t] || t]}"/></svg>`;
 
 // nowa trasa z trasa.js: spłaszczam do jednej linii z metrami od startu
 const JX = 111320 * Math.cos(50.93 * Math.PI / 180), JY = 111320;
@@ -33,13 +39,15 @@ function nowaTrasa(w) {
   const p = [], m = [0], konce = [];
   for (const c of w.czesci) { for (const q of c.p) { const o = p[p.length - 1]; if (o) { const d = Math.hypot((q[0] - o[0]) * JX, (q[1] - o[1]) * JY); if (d < .05) continue; m.push(m[m.length - 1] + d); } p.push(q); } konce.push(m[m.length - 1]); }
   // po przeliczeniu w trakcie jazdy prowadzę dalej, bez czekania na dojazd
-  const tu = jazdaPo?.odNowa ? jazdaPo.tu : null;
+  const tu = jazdaPo?.odNowa ? jazdaPo.tu : null, cicho = jazdaPo?.cicho;
   if (tu) { if (jazdaPo.gdzie > 1) minione.push(kawalek(jazdaPo, 0, jazdaPo.gdzie)); } else minione = [];
   jazdaPo = {konce, szaro: 0, p, m, dl: m[m.length - 1], w, skrety: w.zakrety, i: 0, gdzie: 0, wTrasie: false, poza: 0, powiedziane: new Set(), pytane: false, tu, szukam: !!tu, odM: metry, odNowa: false};
   if (tu) { jazdaPo.wTrasie = naTrasie(tu[0], tu[1], 0, 200).d < 50; pokazSkret(null); }
   $('pytanie').hidden = true;
+  if (tu && !cicho) { mow('Mam nową trasę.'); podpisz(`Nowa trasa, ${pl(jazdaPo.dl / 1000, 1)} km`, 4000); }
   pokazCel(); return true;
 }
+const NOWA_PO = 150;         // metry od zjechania z trasy, po których sama liczy się nowa
 function naTrasie(px, py, od, dok) {
   const {p, m} = jazdaPo; let naj = {d: Infinity, m: 0, k: 0};
   for (let i = 1; i < p.length; i++) {
@@ -68,11 +76,12 @@ function prowadz(c, v) {
     j.wTrasie = true; j.gdzie = g.m; mow('Prowadzę po trasie.');
   }
   if (g.d > tol + 10) {
-    // pytam, co dalej; bez odpowiedzi po 300 m liczę nową trasę, a po powrocie na trasę pytanie samo znika
-    if (!j.pytane && v > 1.5 && ++j.poza >= 4) { j.pytane = true; j.odM = metry; $('pytanie').hidden = false; rysujSkret(null); pik(1050, 'pikTrasa'); mow('Zjechałeś z trasy. Zmienić trasę czy zawracasz?'); }
+    // pytam, co dalej; bez odpowiedzi po 150 m od zjechania liczę nową trasę (ale daję co najmniej 4 sekundy), a po powrocie na trasę pytanie samo znika
+    if (!j.pytane && v > 1.5 && ++j.poza === 1) j.odM = metry - g.d;   // zjechałem wcześniej, mniej więcej o tyle, ile mam już do trasy
+    if (!j.pytane && j.poza >= 4) { j.pytane = true; j.pytaneOd = Date.now(); $('pytanie').hidden = false; rysujSkret(null); pik(1050, 'pikTrasa'); mow('Zjechałeś z trasy.'); }
     if (j.pytane) {
       j.tu = [px, py]; pokazSkret({t: 'zawroc'}, naTrasie(px, py, 0, Infinity).d, 'do trasy, w linii prostej');
-      if (!$('pytanie').hidden && metry - j.odM > 300) nowaStad();
+      if (!$('pytanie').hidden) { const zost = NOWA_PO - (metry - j.odM); $('pytanieIle').textContent = zost > 5 ? `Nowa za ${metryDo(zost)}` : 'Zaraz nowa'; if (zost <= 0 && Date.now() - j.pytaneOd >= 4000) nowaStad(); }
     }
     return;
   }
@@ -103,13 +112,13 @@ function prowadz(c, v) {
 $('wracam').onclick = () => { $('pytanie').hidden = true; };
 function nowaStad(cicho) {
   $('pytanie').hidden = true; if (!jazdaPo || jazdaPo.odNowa) return;
-  jazdaPo.odNowa = true; if (!cicho) mow('Liczę nową trasę.'); trasaStad(jazdaPo.tu, jazdaPo.gdzie);
+  jazdaPo.odNowa = true; jazdaPo.cicho = !!cicho; if (!cicho) mow('Liczę nową trasę.'); trasaStad(jazdaPo.tu, jazdaPo.gdzie);
 }
 $('zmienTrase').onclick = () => nowaStad();
 function pokazSkret(s, d, opis, potem) {
   $('skret').hidden = !s; if (!s) return;
   $('skret').classList.toggle('blisko', d < 200 && !opis); $('skret').classList.toggle('uwaga', s.t === 'niepewna');
-  if ($('skretRys').dataset.t !== s.t) { $('skretRys').dataset.t = s.t; $('skretRys').innerHTML = rysunek(s.t); }
+  const rys = s.t + (s.kat ?? ''); if ($('skretRys').dataset.t !== rys) { $('skretRys').dataset.t = rys; $('skretRys').innerHTML = rysunek(s.t, s.kat); }
   $('skretM').textContent = metryDo(d);
   $('skretOpis').textContent = opis || (s.t === 'niepewna' ? 'niepewna droga, sprawdź znaki' : opisz(s) + (s.n && s.t !== 'meta' && s.t !== 'punkt' ? ', ' + NAW[s.n] : ''));
   $('skretPotem').hidden = !potem; if (potem) $('skretPotem').textContent = 'potem ' + opisz(potem);

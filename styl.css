@@ -106,9 +106,14 @@ body:not(.menu) #gorap{z-index:1}
 #alarm span{display:block;margin-top:4px;font-size:16px;line-height:1.2;font-weight:600;color:var(--pyl)}
 #alarm.zle{background:#8f1d0b;color:#fff}
 #alarm.zle span{color:#fff}
-#pytanie{position:fixed;z-index:2;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--nad,90px) + 12px);max-width:560px;margin:auto;padding:16px;border-radius:18px;background:var(--ziemia)}
-#pytanie b{display:block;margin-bottom:12px;font-size:24px;line-height:1.15;color:var(--uwaga)}
-#pytanie button{min-height:84px;font-size:24px;font-weight:700;border-radius:16px}
+#pytanie{position:fixed;z-index:2;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--nad,90px) + 12px);display:flex;align-items:center;gap:8px;max-width:480px;margin:auto;padding:8px 8px 8px 14px;border-radius:18px;background:var(--ziemia)}
+#pytanie[hidden]{display:none}
+#pytanie div{flex:1;min-width:0}
+#pytanie b{display:block;font-size:17px;line-height:1.15;color:var(--uwaga)}
+#pytanie span{display:block;margin-top:3px;font-size:15px;line-height:1.2;font-weight:600;color:var(--pyl);font-variant-numeric:tabular-nums}
+#pytanie button{flex:none;min-height:60px;padding:0 13px;font-size:19px;font-weight:700;border-radius:13px}
+/* pasek leży nisko, więc przyciski mapy ustępują mu miejsca */
+body:has(#pytanie:not([hidden])) :is(#narzedzia,#zglosPrzycisk){transform:translateY(-92px)}
 #wracam{background:var(--kreda);color:var(--ziemia)}
 #zmienTrase{background:none;border:3px solid var(--uwaga);color:var(--uwaga)}
 /* przyciski na mapie */
@@ -354,7 +359,7 @@ textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-
   #plan{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
   #zglosPrzycisk{bottom:calc(var(--odstep) + var(--dolem));width:52px;height:60px;border-radius:14px;font-size:14px}
   #zglosPrzycisk svg{width:26px;height:26px}
-  body:has(.maplibregl-compact-show) #zglosPrzycisk,body:has(#karta.mala:not([hidden])) :is(#narzedzia,#zglosPrzycisk){transform:none}
+  body:has(.maplibregl-compact-show) #zglosPrzycisk,body:has(#karta.mala:not([hidden])) :is(#narzedzia,#zglosPrzycisk),body:has(#pytanie:not([hidden])) :is(#narzedzia,#zglosPrzycisk){transform:none}
   #narzedzia,.duze #narzedzia{bottom:calc(var(--odstep) + var(--dolem));display:grid;grid-template-columns:repeat(2,auto);gap:10px}
   #narzedzia button{width:52px;height:52px;padding:11px}
   .duze #narzedzia button{width:64px;height:64px;padding:14px}
@@ -373,5 +378,5 @@ textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-
   #zglosSiatka.dwie{grid-template-columns:repeat(4,1fr)}
   #zglosSiatka .zIk{min-height:76px;font-size:15px}
   .zglosGora h2{font-size:24px}
-  #karta:not(.mala) button,#pytanie button{min-height:64px;font-size:20px}
+  #karta:not(.mala) button{min-height:64px;font-size:20px}
 }

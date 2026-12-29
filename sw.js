@@ -1,6 +1,6 @@
 // Trzyma w telefonie pliki strony i oglądaną mapę, żeby apka działała bez zasięgu.
 // Przy każdej zmianie podnieś numer W tutaj, WERSJA w app.js oraz ?v= w index.html i plan.js. Przy nowych danych zmień folder d2 na d3, tutaj, w app.js i trasa.js.
-const W = 21, PAMIEC = 'gruntowki-' + W, DANE = 'gruntowki-d2', MAPA = 'gruntowki-mapa', NAJWIECEJ = 5000;
+const W = 22, PAMIEC = 'gruntowki-' + W, DANE = 'gruntowki-d2', MAPA = 'gruntowki-mapa', NAJWIECEJ = 5000;
 const PLIKI = ['./', ...['styl.css', 'app.js', 'radary.js', 'jedz.js', 'ustawienia.js', 'plan.js', 'trasy.js', 'szukaj.js', 'auto.js', 'zdjecia.js', 'zgloszenia.js', 'testy.js', 'trasa.js'].map(p => `${p}?v=${W}`), 'radary.json', 'ikona.svg', 'ikona-180.png', 'manifest.webmanifest'];
 const DROGI = ['d2/spis.json', 'd2/wolno.json', 'd2/siec.bin', 'd2/miejsca.json', 'd2/adresy.json', 'd2/dzialki.json', 'd2/wymiary.json'];
 // silnik mapy, jej styl i opis: potrzebne już po pierwszym otwarciu, a wtedy ten plik jeszcze niczego nie przechwytuje

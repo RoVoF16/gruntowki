@@ -140,7 +140,11 @@ function zakrety(kroki, nogi) {
       // rondo: liczę zjazdy aż do tego, którym zjeżdżam
       let z = 0, j = i + 1;
       for (; j < kroki.length && S.ef[kroki[j].e] & 64; j++) { const q = kroki[j], v = q.b > q.a ? S.eb[q.e] : S.ea[q.e]; for (let r = S.od[v]; r < S.od[v + 1]; r++) if (!(S.ef[S.as[r]] & 64)) { z++; break; } }
-      o.push({m: x, do: konce[j - 1], t: 'rondo', zjazd: Math.max(1, z), n: j < kroki.length ? rodz(kroki[j]) : n}); continue;
+      // kat: w którą stronę zjazd odchodzi od kierunku wjazdu (0 prosto, 90 w prawo); liczę z dalszych kawałków, bo tuż przy rondzie drogi się odginają
+      const y = konce[j - 1]; let kat = roz(az(w(x - 45), w(x - 8)), az(w(y + 8), w(y + 45)));
+      // ostro w prawo czy zawracanie: rozstrzyga, ile ronda naprawdę objeżdżam
+      if (Math.abs(kat) > 125) { let ob = 0; for (let q = x + 4; q < y - 4; q += 4) ob -= roz(az(w(q - 4), w(q)), az(w(q), w(q + 4))); kat = ob > 180 ? -140 : 140; }
+      o.push({m: x, do: y, t: 'rondo', zjazd: Math.max(1, z), kat: Math.round(kat), n: j < kroki.length ? rodz(kroki[j]) : n}); continue;
     }
     if (S.ef[a.e] & 64) continue;
     const v = a.b > a.a ? S.eb[a.e] : S.ea[a.e], wej = az(w(x - 18), w(x)), asf = n === 'asfalt' && rodz(a) === 'asfalt'; let rozw = false, prosciej = null;
