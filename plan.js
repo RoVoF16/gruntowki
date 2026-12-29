@@ -68,8 +68,8 @@ function przelicz(dopasuj = false) {
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=20');
-    liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) pobierzWzdluz(data.czesci); if (plan.jedzPo && data.czesci) $('planGotowe').onclick(); else if (plan.dopasuj && data.czesci && mapa) pokazCala(); plan.jedzPo = false; };
+    liczydlo = new Worker('trasa.js?v=21');
+    liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) { pobierzWzdluz(data.czesci); if (!plan.otwarty) pobierzMape(data.czesci.flatMap(c => c.p)); } if (plan.jedzPo && data.czesci) $('planGotowe').onclick(); else if (plan.dopasuj && data.czesci && mapa) pokazCala(); plan.jedzPo = false; };
     liczydlo.onerror = () => { plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }
   plan.dopasuj = dopasuj;
@@ -230,7 +230,7 @@ document.querySelectorAll('#powrot button').forEach(b => { b.onclick = () => { p
 $('planCofnij').onclick = () => { if (plan.cele.length) plan.cele.pop(); else plan.start = null; przelicz(); };
 // „Jedź” bez włączonego GPS-u od razu go włącza
 $('planAnuluj').onclick = anulujPlan;
-$('planGotowe').onclick = () => { otworzPlan(false); if (jazdaPo && nasluch == null) ruszGps(); };
+$('planGotowe').onclick = () => { if (plan.wynik?.czesci) pobierzMape(plan.wynik.czesci.flatMap(c => c.p)); otworzPlan(false); if (jazdaPo && nasluch == null) ruszGps(); };
 $('trasaMenu').onclick = () => { otworzPlan(true); if (plan.wynik?.czesci) pokazCala(); };
 
 // przytrzymanie palca na mapie stawia punkt; ruch, drugi palec albo dotknięcie znacznika to nie to

@@ -45,6 +45,7 @@ function zapiszTrase(stara) {
   const byly = trasy, t = nowyWpis($('trasaNazwa').value.trim() || proponowanaNazwa(), stara?.id);
   trasy = stara ? trasy.map(x => x === stara ? t : x) : [...trasy, t];
   if (!zachowajTrasy()) { trasy = byly; zachowajTrasy(); podpisz('Pamięć telefonu jest pełna, trasa nie zapisana'); return; }
+  navigator.storage?.persist?.().catch(() => {}); pobierzMape(w.czesci.flatMap(c => c.p));
   // w trakcie jazdy trasa zostaje na mapie, a w domu znika i czeka na liście
   if (plan.przed?.jechal) { plan.zapis = t.id; zapisz(); otworzPlan(false); podpisz('Trasa zapisana'); return; }
   wyczyscPlan(); otworzPlan(false);

@@ -1,25 +1,60 @@
-// Trzyma w telefonie pliki strony, żeby otworzyła się bez zasięgu.
-// Przy każdej zmianie podnieś numer tutaj i w index.html (?v=). Przy nowych danych zmień folder d2 na d3, tutaj, w app.js i trasa.js.
-const PAMIEC = 'gruntowki-20', DANE = 'gruntowki-d2';
-const PLIKI = ['./', 'styl.css?v=20', 'app.js?v=20', 'radary.js?v=20', 'jedz.js?v=20', 'ustawienia.js?v=20', 'plan.js?v=20', 'trasy.js?v=20', 'szukaj.js?v=20', 'auto.js?v=20', 'zdjecia.js?v=20', 'zgloszenia.js?v=20', 'trasa.js?v=20', 'radary.json', 'ikona.svg', 'manifest.webmanifest'];
+// Trzyma w telefonie pliki strony i oglądaną mapę, żeby apka działała bez zasięgu.
+// Przy każdej zmianie podnieś numer W tutaj, WERSJA w app.js oraz ?v= w index.html i plan.js. Przy nowych danych zmień folder d2 na d3, tutaj, w app.js i trasa.js.
+const W = 21, PAMIEC = 'gruntowki-' + W, DANE = 'gruntowki-d2', MAPA = 'gruntowki-mapa', NAJWIECEJ = 5000;
+const PLIKI = ['./', ...['styl.css', 'app.js', 'radary.js', 'jedz.js', 'ustawienia.js', 'plan.js', 'trasy.js', 'szukaj.js', 'auto.js', 'zdjecia.js', 'zgloszenia.js', 'testy.js', 'trasa.js'].map(p => `${p}?v=${W}`), 'radary.json', 'ikona.svg', 'ikona-180.png', 'manifest.webmanifest'];
 const DROGI = ['d2/spis.json', 'd2/wolno.json', 'd2/siec.bin', 'd2/miejsca.json', 'd2/adresy.json', 'd2/dzialki.json', 'd2/wymiary.json'];
+// silnik mapy, jej styl i opis: potrzebne już po pierwszym otwarciu, a wtedy ten plik jeszcze niczego nie przechwytuje
+const SILNIK = ['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'], STYL = ['https://tiles.openfreemap.org/styles/liberty', 'https://tiles.openfreemap.org/planet'];
 const swieze = p => new Request(p, {cache: 'reload'});
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(PAMIEC).then(c => c.addAll(PLIKI.map(swieze))).then(() => self.skipWaiting()));
+  const dobierz = (gdzie, l) => caches.open(gdzie).then(c => Promise.all(l.map(p => c.add(p).catch(() => {}))));
+  e.waitUntil(Promise.all([dobierz(PAMIEC, SILNIK), dobierz(MAPA, STYL)]));
   // drogi są duże, więc ich brak nie blokuje nowej wersji strony
   e.waitUntil(caches.open(DANE).then(c => Promise.all(DROGI.map(async p => { if (!await c.match(p)) await c.add(swieze(p)); }))).catch(() => {}));
 });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => x !== PAMIEC && x !== DANE).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => ![PAMIEC, DANE, MAPA].includes(x)).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
+// przy słabym zasięgu sieć potrafi milczeć minutami, więc po kilku sekundach biorę to, co jest w telefonie
+const zCzasem = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(r, ms, new Error('czas')))]);
+
+/* ---------- mapa ---------- */
+// adres kafelka ma w sobie datę wydania mapy; zapamiętuję go bez niej, a datę obok, żeby stary kafelek ratował, gdy nie ma zasięgu
+const KAFEL = /^(https:\/\/tiles\.openfreemap\.org\/planet)\/([^/]+)(\/\d+\/\d+\/\d+\.pbf)$/;
+let zapisow = 0;
+async function mapaZPamieci(e) {
+  const c = await caches.open(MAPA), q = e.request.url.match(KAFEL), klucz = q ? q[1] + q[3] : e.request.url, wydanie = q ? q[2] : '', m = await c.match(klucz);
+  if (m && (m.headers.get('x-wydanie') || '') === wydanie) return m;
+  const siec = fetch(e.request).then(async r => {
+    if (r.ok && r.type !== 'opaque') {
+      const kopia = r.clone();
+      e.waitUntil(kopia.arrayBuffer().then(b => c.put(klucz, new Response(b, {headers: {'content-type': r.headers.get('content-type') || '', 'x-wydanie': wydanie}}))).then(() => { if (++zapisow % 250 === 0) return przytnij(c); }).catch(() => {}));
+    }
+    return r;
+  });
+  if (!m) return siec;
+  siec.catch(() => {}); return zCzasem(siec, 3000).then(r => r.ok ? r : m).catch(() => m);
+}
+async function przytnij(c) { const k = await c.keys(); if (k.length > NAJWIECEJ) await Promise.all(k.slice(0, k.length - NAJWIECEJ + 500).map(x => c.delete(x))); }
+
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), swoje = u.origin === location.origin;
-  if (e.request.method !== 'GET' || (!swoje && !['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(u.hostname))) return;
+  if (e.request.method !== 'GET') return;
+  const stale = u.hostname === 'tiles.openfreemap.org' && /\.(pbf|png)$/.test(u.pathname) || u.hostname === 's3.amazonaws.com' && u.pathname.startsWith('/elevation-tiles-prod/');
+  if (stale) { e.respondWith(mapaZPamieci(e)); return; }
+  // styl, opis mapy i ikonki: najpierw sieć, potem kopia
+  const opis = u.hostname === 'tiles.openfreemap.org', obce = ['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(u.hostname);
+  if (!swoje && !opis && !obce) return;
   // dane dróg się nie zmieniają, więc raz pobrane biorę zawsze z telefonu
   if (swoje && u.pathname.includes('/d2/')) {
     e.respondWith(caches.open(DANE).then(async c => { const m = await c.match(e.request); if (m) return m; const r = await fetch(e.request); if (r.ok) c.put(e.request, r.clone()); return r; }));
     return;
   }
-  // najpierw sieć (swoje pliki zawsze świeże), a bez zasięgu kopia z telefonu
-  e.respondWith(fetch(swoje ? new Request(u.href, {cache: 'no-cache'}) : e.request)
-    .then(r => { if (r.ok) { const k = r.clone(); caches.open(PAMIEC).then(c => c.put(e.request, k)); } return r; })
-    .catch(() => caches.match(e.request, {ignoreSearch: true}).then(r => r || Response.error())));
+  // pliki z numerem wersji w adresie się nie zmieniają, więc od razu z telefonu
+  const zNumerem = u.hostname === 'unpkg.com' || swoje && u.search.startsWith('?v=');
+  // reszta: najpierw sieć, a bez zasięgu kopia z telefonu
+  const pobierz = () => fetch(swoje ? new Request(u.href, {cache: 'no-cache'}) : e.request).then(r => { if (r.ok) { const k = r.clone(); e.waitUntil(caches.open(opis ? MAPA : PAMIEC).then(c => c.put(e.request, k)).catch(() => {})); } return r; });
+  // plik z innej wersji (inne ?v=) biorę dopiero, gdy sieci naprawdę nie ma, żeby nie pomieszać wersji
+  const inny = () => caches.match(e.request, {ignoreSearch: true}), zSieci = () => pobierz().catch(() => inny().then(r => r || Response.error()));
+  if (zNumerem) { e.respondWith(caches.match(e.request).then(m => m || zSieci())); return; }
+  e.respondWith((e.request.mode === 'navigate' ? inny() : caches.match(e.request)).then(m => { if (!m) return zSieci(); const siec = pobierz(); siec.catch(() => {}); return zCzasem(siec, 4000).catch(() => m); }));
 });

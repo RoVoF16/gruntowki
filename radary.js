@@ -5,7 +5,7 @@ const PIK = 'gruntowki-pik';
 let radary = null, pikaj = true, dzwiek = null;
 try { pikaj = localStorage.getItem(PIK) !== '0'; } catch {}
 // przeglądarka pozwala na dźwięk dopiero po pierwszym dotknięciu strony
-addEventListener('pointerdown', () => { try { dzwiek ||= new (window.AudioContext || window.webkitAudioContext)(); if (dzwiek.state !== 'running') dzwiek.resume(); } catch {} }, {passive: true});
+for (const n of ['pointerdown', 'click']) addEventListener(n, () => { try { dzwiek ||= new (window.AudioContext || window.webkitAudioContext)(); if (dzwiek.state !== 'running') dzwiek.resume(); } catch {} }, {passive: true});
 function pik(ton, rodzaj) {
   if (!pikaj || rodzaj && !ust[rodzaj] || !dzwiek || dzwiek.state !== 'running') return;
   // łagodny, równy ton o średniej wysokości: słychać go w aucie, ale nie świdruje w uszach

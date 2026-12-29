@@ -11,6 +11,8 @@ Teraz: **ekran dzienny, układanie trasy i prowadzenie**. Mapa z cieniowaniem te
 - `szukaj.js`: wyszukiwarka miejsc i adresów oraz kafelek „Warto zobaczyć” przy miejscowościach, działa w telefonie (`d2/miejsca.json`, `d2/adresy.json`, `d2/a_X_Y.json`)
 - `auto.js`: moje auta: opony, szerokość, wysokość i prześwit; trasa omija drogi za niskie i za wąskie (`d2/wymiary.json`) oraz zgłoszenia wyższe niż prześwit
 - `trasy.js`: trasy zapisane pod nazwą i ostatnia zakończona, tylko w telefonie
+- `testy.js`: powitanie i uwagi od testujących
+- `sw.js`: działanie bez zasięgu; zapisuje też podkład mapy i rzeźbę, także zawczasu wzdłuż trasy
 - `zdjecia.js`: zdjęcia do zgłoszeń, tylko w telefonie (IndexedDB)
 - `zgloszenia.js`: zgłaszanie przeszkód, ostrzeżenia w czasie jazdy, warstwy mapy (zdjęcia lotnicze: Geoportal, GUGiK)
 - `plan.js`: układanie trasy na ekranie, `trasa.js`: liczenie trasy w telefonie, `d2/siec.bin`: sieć dróg

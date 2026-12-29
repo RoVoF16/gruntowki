@@ -8,9 +8,13 @@
 <meta name="theme-color" content="#1b1611">
 <link rel="manifest" href="manifest.webmanifest">
 <link rel="icon" href="ikona.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="ikona-180.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Gruntówki">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=20">
+<link rel="stylesheet" href="styl.css?v=21">
 </head>
 <body>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
@@ -98,6 +102,7 @@
     <div id="miejsca" class="dwa"></div>
     <button id="zglMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M12 44V6h26l-7 9 7 9H12"/></svg>Moje zgłoszenia</button>
     <button id="ustawieniaMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 14h20M38 14h4M6 34h4M22 34h20"/><circle cx="32" cy="14" r="6"/><circle cx="16" cy="34" r="6"/></svg>Ustawienia</button>
+    <button id="uwagaMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 8h36v26H22L12 42v-8H6ZM15 18h18M15 25h11"/></svg>Coś nie działa? Napisz</button>
     <h2>Kolory dróg</h2>
     <ul class="legenda">
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#1fa04e" stroke-width="6" stroke-dasharray="7.200 4.800"/></svg><span><b>Zielona:</b> gminna gruntowa, można jechać</span></li>
@@ -138,6 +143,8 @@
           <button id="nowa" type="button">Nowa próba</button>
         </div>
     </div>
+    <button id="witajMenu" class="zIkona" type="button">Jak używać apki</button>
+    <p id="wersja" class="drobne"></p>
   </div>
 </section>
 
@@ -237,6 +244,28 @@
   </form>
 </dialog>
 
+<dialog id="witaj" aria-labelledby="witajTytul">
+  <h2 id="witajTytul">Gruntówki</h2>
+  <ul>
+    <li><b>Trasa:</b> przytrzymaj palec na mapie tam, dokąd chcesz jechać.</li>
+    <li><b>Zielona</b> droga: można jechać. <b>Żółta:</b> sprawdź na miejscu. <b>Czerwoną</b> nie prowadzę.</li>
+    <li><b>Znak przy drodze</b> jest zawsze ważniejszy niż mapa.</li>
+    <li><b>Zgłoś:</b> drzewo, błoto albo szlaban zaznaczysz jednym przyciskiem.</li>
+    <li><b>Ekran</b> musi być włączony. Po zminimalizowaniu apki GPS staje.</li>
+  </ul>
+  <p id="witajIphone" hidden><b>iPhone:</b> najpierw otwórz tę stronę w Safari i wybierz Udostępnij, a potem Do ekranu początkowego. Używaj jej stamtąd, bo trasy zapisane w Safari tam się nie pokażą.</p>
+  <p class="drobne">Pamiętaj, żeby zabrać ekwipunek.</p>
+  <button id="witajStart" class="glowny" type="button">Zaczynamy</button>
+</dialog>
+
+<dialog id="uwaga" aria-labelledby="uwagaTytul">
+  <h2 id="uwagaTytul">Co nie działa?</h2>
+  <textarea id="uwagaTekst" aria-label="Opis" placeholder="Na przykład: skręcił w pole, a droga szła prosto"></textarea>
+  <button id="uwagaMiejsce" class="przel" type="button" role="switch" aria-checked="true"><i></i>Dołącz miejsce, w którym jestem</button>
+  <p class="drobne">Dołączę też wersję apki, model telefonu i długość trasy. Wybierzesz, komu to wysłać.</p>
+  <div class="dwa"><button type="button" data-zamknij>Wróć</button><button id="uwagaWyslij" type="button">Wyślij</button></div>
+</dialog>
+
 <input id="zdjeciePlik" type="file" accept="image/*" hidden>
 <dialog id="zdjecieOkno" aria-label="Zdjęcie">
   <img id="zdjecieDuze" alt="">
@@ -253,15 +282,16 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=20"></script>
-<script src="radary.js?v=20"></script>
-<script src="jedz.js?v=20"></script>
-<script src="ustawienia.js?v=20"></script>
-<script src="plan.js?v=20"></script>
-<script src="trasy.js?v=20"></script>
-<script src="szukaj.js?v=20"></script>
-<script src="auto.js?v=20"></script>
-<script src="zdjecia.js?v=20"></script>
-<script src="zgloszenia.js?v=20"></script>
+<script src="app.js?v=21"></script>
+<script src="radary.js?v=21"></script>
+<script src="jedz.js?v=21"></script>
+<script src="ustawienia.js?v=21"></script>
+<script src="plan.js?v=21"></script>
+<script src="trasy.js?v=21"></script>
+<script src="szukaj.js?v=21"></script>
+<script src="auto.js?v=21"></script>
+<script src="zdjecia.js?v=21"></script>
+<script src="zgloszenia.js?v=21"></script>
+<script src="testy.js?v=21"></script>
 </body>
 </html>

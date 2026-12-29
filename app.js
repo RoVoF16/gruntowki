@@ -4,6 +4,7 @@
 const CEL_MIN = 20;          // tyle ma trwać próba
 const DOPUSZCZALNA = 10;     // dłuższa przerwa GPS (w sekundach) oznacza, że się zatrzymał
 const KLUCZ = 'gruntowki-proba';
+const WERSJA = 21;
 const $ = id => document.getElementById(id);
 const pl = (x, m = 0) => x.toLocaleString('pl-PL', {minimumFractionDigits: m, maximumFractionDigits: m});
 const zegar = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -130,6 +131,25 @@ async function pobierzWzdluz(czesci) {
   const nr = ++pobieramTrase, n = new Set(); for (const c of czesci) for (const [x, y] of c.p) n.add(nazwaK(x, y));
   try { const s = await wezSpis(); for (const k of n) { if (nr !== pobieramTrase) return; if (s.has(k)) await fetch(DANE + k + '.json').then(o => o.arrayBuffer()).catch(() => {}); } } catch {}
 }
+// podkład mapy i rzeźba wzdłuż trasy, z zapasem po bokach; zapisuje je sw.js, więc w lesie bez zasięgu mapa nie znika
+let pobieramMape = 0;
+const kafelM = (x, y, z) => { const n = 2 ** z, r = y * Math.PI / 180; return z + '/' + Math.floor((x + 180) / 360 * n) + '/' + Math.floor((1 - Math.asinh(Math.tan(r)) / Math.PI) / 2 * n); };
+function kafelkiTrasy(linia) {
+  const w = new Set(), r = new Set();
+  for (const [x, y] of linia) for (const [z, m] of [[14, 450], [13, 450], [12, 1500], [11, 3000], [10, 5000], [9, 5000], [8, 5000], [7, 0], [6, 0]]) for (const i of m ? [-1, 1] : [0]) for (const j of m ? [-1, 1] : [0]) {
+    const k = kafelM(x + i * m / JX, y + j * m / JY, z); w.add(k); if (z > 8 && z < 14) r.add(k);
+  }
+  return {w: [...w], r: [...r]};
+}
+async function pobierzMape(linia) {
+  const nr = ++pobieramMape, src = mapa && Object.entries(mapa.getStyle()?.sources || {}).find(([, s]) => s.type === 'vector')?.[0], wzor = src && mapa.getSource(src)?.tiles?.[0];
+  if (!wzor || !navigator.serviceWorker?.controller || !linia.length) return;
+  const {w, r} = kafelkiTrasy(linia), url = (u, k) => { const [z, x, y] = k.split('/'); return u.replace('{z}', z).replace('{x}', x).replace('{y}', y); };
+  const l = [...w.map(k => url(wzor, k)), ...r.map(k => url(RZEZBA, k))]; let zle = 0;
+  const robotnik = async () => { while (l.length && nr === pobieramMape && zle < 12) await fetch(l.shift()).then(o => { if (!o.ok) zle++; return o.arrayBuffer(); }).catch(() => { zle++; }); };
+  await Promise.all([robotnik(), robotnik(), robotnik(), robotnik()]);
+  if (nr === pobieramMape) podpisz(zle ? 'Mapa trasy zapisana tylko częściowo' : 'Mapa trasy zapisana w telefonie');
+}
 const dodajRadaryGdyGotowe = () => { if (mapa?.getSource?.('drogi')) { dodajRadary(); ustawWarstwy(); } };
 async function zrobMape() {
   // adres z końcówką #przybliżenie/szerokość/długość otwiera mapę w tym miejscu
@@ -222,6 +242,9 @@ function powiedz(t) {
   w.onstart = () => { if (proba) proba.glos++; };
   mowa.speak(w);
 }
+
+// iPhone pozwala mówić dopiero wtedy, gdy pierwsze słowo padnie od dotknięcia, więc odzywam się raz bezgłośnie
+addEventListener('click', () => { try { const w = new SpeechSynthesisUtterance(' '); w.volume = 0; mowa?.speak(w); } catch {} }, {once: true, capture: true});
 
 /* ---------- ekran, który nie gaśnie ---------- */
 let blokada = null;
@@ -463,7 +486,7 @@ document.querySelectorAll('#slychac button').forEach(b => b.onclick = () => {
 });
 function raport() {
   const w = wynik;
-  return ['Gruntówki, próba telefonu (wersja 20)', `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
+  return [`Gruntówki, próba telefonu (wersja ${WERSJA})`, `Werdykt: ${$('werdykt').textContent}`, `Czas: ${zegar(w.sek)}`, `Droga: ${pl(w.metry / 1000, 1)} km`,
     `Najdłuższa przerwa GPS: ${Math.round(w.max)} s`, `Zatrzymania GPS: ${w.zatrzyman}, w tym po zasłonięciu strony: ${w.przezUkrycie}`, `Odczyty: ${w.pozycji}`,
     `Średnia dokładność: ${w.pozycji ? Math.round(w.sumaDokl / w.pozycji) + ' m' : 'brak'}`, `Strona zasłonięta: ${w.ukryta}`,
     `Ekran podtrzymany: ${w.ekran ? 'tak' : 'nie'}`, `Głos: słychać ${slychac}, komunikaty ${w.glos}, polski głos ${polski ? 'tak' : 'nie'}`,
