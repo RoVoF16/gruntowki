@@ -35,17 +35,15 @@ button:disabled{opacity:.5}
 #warstwy[aria-expanded=true]{color:var(--uwaga)}
 .planuje #warstwy{top:calc(118px + env(safe-area-inset-top))}
 #warstwyOkno{position:fixed;z-index:3;top:calc(66px + env(safe-area-inset-top));left:calc(64px + env(safe-area-inset-left));width:min(270px,calc(100vw - 80px));max-height:calc(100% - 82px);overflow-y:auto;padding:12px;border-radius:16px;background:var(--ziemia);box-shadow:0 6px 24px rgb(27 22 17/.4)}
-#warstwyOkno .wybor{gap:6px;margin-bottom:10px}
+#warstwyOkno .wybor{gap:6px;margin:0}
 #warstwyOkno .wybor button{padding:0 4px;font-size:16px}
-#warstwyOkno .przel{width:100%;margin-bottom:8px;justify-content:flex-start}
-#warstwyOkno .przel:last-child{margin-bottom:0}
 #zglosPrzycisk{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(var(--nad,90px) + 46px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:76px;height:76px;padding:0;border-radius:18px;background:rgb(255 194 71/.72);color:var(--ziemia);font-weight:700;font-size:17px;line-height:1.1;transition:opacity .15s,visibility .15s,transform .25s ease-out}
 /* rozwinięte źródła mapy: „Zgłoś” podskakuje, żeby ich nie zasłaniać */
 body:has(.maplibregl-compact-show) #zglosPrzycisk{transform:translateY(-52px)}
 #zglosPrzycisk svg{width:32px;height:32px}
 #zglosIle{position:absolute;top:-8px;right:-8px;display:grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border:3px solid var(--ziemia);border-radius:14px;background:var(--kreda);font-size:16px;line-height:1}
 .menu #zglosPrzycisk{opacity:0;visibility:hidden}
-.planuje #zglosPrzycisk,.zglasza #zglosPrzycisk,.zglasza #karta{display:none}
+.planuje #zglosPrzycisk,.zglasza #zglosPrzycisk,.zglasza #karta,.menu #karta.mala{display:none}
 #zglos{position:fixed;z-index:3;left:calc(var(--odstep) + env(safe-area-inset-left));right:calc(var(--odstep) + env(safe-area-inset-right));bottom:calc(var(--odstep) + var(--dolem));max-width:640px;max-height:calc(100% - 20px - var(--dolem));overflow-y:auto;margin:auto;padding:14px;border-radius:20px;background:var(--ziemia)}
 #zglosCzas{display:block;height:6px;margin:-6px 0 10px;border-radius:3px;background:var(--uwaga);transform-origin:0 50%;animation:uplywa 10s linear forwards}
 @keyframes uplywa{to{transform:scaleX(0)}}
@@ -69,6 +67,7 @@ body:has(.maplibregl-compact-show) #zglosPrzycisk{transform:translateY(-52px)}
 #karta.mala .dwa{display:flex;flex:none;gap:6px}
 #karta.mala button{min-height:44px;padding:0 14px;border-radius:12px;font-size:16px}
 #karta.mala #kartaA{background:var(--uwaga)}
+#karta.mala #kartaA[hidden]+#kartaB{min-height:52px;padding:0 20px;font-size:18px}
 #narzedzia{transition:transform .2s ease-out}
 body:has(#karta.mala:not([hidden])) :is(#narzedzia,#zglosPrzycisk){transform:translateY(-72px)}
 #kartaA{background:var(--kreda);color:var(--ziemia)}
@@ -366,6 +365,16 @@ textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-
 #ktoreLista button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia)}
 #ktoreOkno>button{width:100%}
 /* zapisane mapy */
+#mapyMapka{display:block;width:min(100%,300px);height:auto;margin:0 auto 14px}
+#mapyMapka path{fill:#3a2e22;stroke:var(--ziemia);stroke-width:2;stroke-linejoin:round;cursor:pointer}
+#mapyMapka .czesc{fill:#7b5a1e}
+#mapyMapka .jest{fill:#2c7a45}
+#mapyMapka .wybrane{stroke:var(--uwaga);stroke-width:3}
+#mapyMapka text{font:700 13px/1 var(--cyfry);fill:var(--kreda);text-anchor:middle;pointer-events:none}
+#mapyWybor{display:grid;grid-template-columns:1fr 1fr;margin-bottom:14px}
+#mapyWybor .jest::after{content:" \2713"}
+#trasyZakladki{margin-bottom:6px}
+#trasyWyczysc{width:100%;margin-bottom:16px;border:2px solid #b5452f;background:none}
 #mapyDS{margin-bottom:16px;padding:16px;border-radius:18px;background:#251d15}
 #mapyDS>b{font:700 26px/1.1 var(--cyfry)}
 #mapyDS p{margin:6px 0 12px}
@@ -455,19 +464,23 @@ body:not(.start) #panel{display:none}
 @media (min-width:600px){#menu>*{max-width:560px}}
 @media (orientation:landscape) and (max-height:560px){
   :root{--belka:70px;--bok:calc(72px + env(safe-area-inset-left));--szer:min(380px,50vw)}
-  #dol,#karta,#karta.mala,#pytanie,#podglad,#wskaz{left:var(--bok);right:auto;width:var(--szer);max-width:none;margin:0}
+  /* pasek z prędkością w prawym dolnym rogu, przyciski mapy na górze, a lewa część ekranu wolna na drogę przed autem */
+  #dol,#karta,#karta.mala,#pytanie,#podglad,#wskaz{left:auto;right:calc(var(--odstep) + env(safe-area-inset-right));width:var(--szer);max-width:none;margin:0}
   #wierzch{min-height:calc(var(--belka) - 22px)}
   #plan{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
   #zglosPrzycisk{bottom:calc(var(--odstep) + var(--dolem));width:52px;height:60px;border-radius:14px;font-size:14px}
   #zglosPrzycisk svg{width:26px;height:26px}
   body:has(.maplibregl-compact-show) #zglosPrzycisk,body:has(#karta.mala:not([hidden])) :is(#narzedzia,#zglosPrzycisk),body:has(#pytanie:not([hidden])) :is(#narzedzia,#zglosPrzycisk){transform:none}
-  #narzedzia,.duze #narzedzia{bottom:calc(var(--odstep) + var(--dolem));display:grid;grid-template-columns:repeat(2,auto);gap:10px}
+  #narzedzia,.duze #narzedzia{top:calc(12px + env(safe-area-inset-top));right:calc(var(--odstep) + env(safe-area-inset-right));bottom:auto;flex-direction:row;gap:10px}
+  .planuje:not(.wysoko) #narzedzia{display:flex}
+  .planuje #narzedzia,.menu #narzedzia{right:calc(var(--szer) + 24px + env(safe-area-inset-right))}
   #narzedzia button{width:52px;height:52px;padding:11px}
   .duze #narzedzia button{width:64px;height:64px;padding:14px}
-  #podpis,.duze #podpis{right:0;bottom:calc(100% + 10px)}
-  .maplibregl-ctrl-bottom-left{bottom:var(--dolem)!important;left:calc(var(--bok) + var(--szer))!important}
+  #podpis,.duze #podpis,.wysoko #narzedzia #podpis{right:0;top:calc(100% + 10px);bottom:auto}
+  .maplibregl-ctrl-bottom-left{bottom:var(--dolem)!important;left:var(--bok)!important}
   .maplibregl-ctrl-attrib{max-width:calc(100vw - var(--bok) - var(--szer) - 150px);font-size:11px;line-height:1.25}
-  #gorap{flex-direction:row-reverse;align-items:flex-start}
+  #gorap{top:calc(74px + env(safe-area-inset-top));right:calc(var(--odstep) + env(safe-area-inset-right));flex-direction:row-reverse;align-items:flex-start}
+  .duze #gorap{top:calc(86px + env(safe-area-inset-top))}
   #skret,#alarm,#przeszkoda{min-height:64px}
   #skret.blisko{min-height:88px}
   #skret.blisko #skretRys{width:60px;height:60px}

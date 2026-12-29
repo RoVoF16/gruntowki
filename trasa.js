@@ -1,9 +1,10 @@
 'use strict';
-// Liczy trasy w osobnym wątku, żeby mapa się nie zacinała. Działa bez zasięgu, na pliku d2/siec2.bin.
-// siec2.bin: liczby zmiennej długości; węzły i odcinki, współrzędne jako przyrosty ×100000.
+// Liczy trasy w osobnym wątku, żeby mapa się nie zacinała. Działa bez zasięgu, na plikach d3/województwo/siec.bin.
+// Wczytuje tylko województwa, przez które może iść trasa, i skleja je w węzłach z granica.json (ta sama kolejność po obu stronach granicy).
+// siec.bin: liczby zmiennej długości; węzły i odcinki, współrzędne jako przyrosty ×100000.
 // Bajt odcinka: 0-2 rodzaj (0 ulica lokalna, 1 powiatowa i wojewódzka, 2 krajowa, 3 krajowa główna, 4 gruntowa wolno, 5 gruntowa niepewna,
 // 6 autostrada i ekspresowa), 3 żwir, 4 jeden kierunek, 5 dostępny bez dróg niepewnych, 6 rondo, 7 łącznica (zjazd i wjazd).
-const KX = 111320 * Math.cos(50.93 * Math.PI / 180) / 1e5, KY = 1.1132;
+let KX = 0; const KY = 1.1132;      // metry na jednostkę współrzędnych; KX zależy od szerokości geograficznej trasy
 const PREDKOSC = [35, 55, 75, 85, 20, 18, 118];            // km/h do szacowania czasu
 const WAGA = [1.2, 1, 1.05, 3, 1, 1.5, 3];                 // w trasie z gruntówkami asfaltem raczej głównymi, żeby nie kluczyć po osiedlach
 // sam asfalt: mnożniki długości z czasu przejazdu; gruntem tylko wtedy, gdy inaczej nie da się dojechać
@@ -13,21 +14,26 @@ const asf = c => c < 4 || c === 6;
 const DALEKO = 1500;                                       // metry od najbliższej drogi, przy których punkt jest poza mapą
 let S = null, WYMIARY = [], BLOK = new Map(), TRUDNE = new Map(), DOBRE = null;                              // odcinek → metry, w których drogi nie da się przejechać
 
-function wczytaj(buf) {
-  const b = new Uint8Array(buf); let i = 0;
-  const v = () => { let r = 0, m = 1, x; do { x = b[i++]; r += (x & 127) * m; m *= 128; } while (x > 127); return r; };
-  const z = () => { const x = v(); return x % 2 ? -(x + 1) / 2 : x / 2; };
-  const n = v(), e = v(), nx = new Int32Array(n), ny = new Int32Array(n);
-  for (let k = 0, x = 0, y = 0; k < n; k++) { nx[k] = x += z(); ny[k] = y += z(); }
-  const ea = new Int32Array(e), eb = new Int32Array(e), ef = new Uint8Array(e), eo = new Int32Array(e + 1), el = new Float64Array(e), gx = [], gy = [];
-  for (let k = 0, a = 0; k < e; k++) {
-    a += v(); ea[k] = a; eb[k] = a + z(); ef[k] = b[i++]; eo[k] = gx.length;
-    let x = nx[a], y = ny[a]; gx.push(x); gy.push(y);
-    for (let p = v(); p > 0; p--) { gx.push(x += z()); gy.push(y += z()); }
-    gx.push(nx[eb[k]]); gy.push(ny[eb[k]]);
-    for (let p = eo[k] + 1; p < gx.length; p++) el[k] += Math.hypot((gx[p] - gx[p - 1]) * KX, (gy[p] - gy[p - 1]) * KY);
+// czesci: [{kod, buf, granica: {inne województwo: [węzły]}, wymiary}]
+function wczytaj(czesci) {
+  const nx = [], ny = [], ea = [], eb = [], ef = [], eo = [], gx = [], gy = [], nry = {}, gran = {}; WYMIARY = [];
+  for (const {kod, buf, granica = {}, wymiary = []} of czesci) {
+    const b = new Uint8Array(buf); let i = 0;
+    const v = () => { let r = 0, m = 1, x; do { x = b[i++]; r += (x & 127) * m; m *= 128; } while (x > 127); return r; };
+    const z = () => { const x = v(); return x % 2 ? -(x + 1) / 2 : x / 2; };
+    const n = v(), e = v(), nr = new Int32Array(n).fill(-1), od = ea.length;
+    for (const [inny, l] of Object.entries(granica)) if (nry[inny]) l.forEach((w, k) => { nr[w] = nry[inny][gran[inny][kod][k]]; });
+    for (let k = 0, x = 0, y = 0; k < n; k++) { x += z(); y += z(); if (nr[k] < 0) { nr[k] = nx.length; nx.push(x); ny.push(y); } }
+    for (let k = 0, a = 0; k < e; k++) {
+      a += v(); const A = nr[a], B = nr[a + z()]; ea.push(A); eb.push(B); ef.push(b[i++]); eo.push(gx.length);
+      let x = nx[A], y = ny[A]; gx.push(x); gy.push(y);
+      for (let p = v(); p > 0; p--) { gx.push(x += z()); gy.push(y += z()); }
+      gx.push(nx[B]); gy.push(ny[B]);
+    }
+    for (const [k, ...reszta] of wymiary) WYMIARY.push([k + od, ...reszta]);
+    nry[kod] = nr; gran[kod] = granica;
   }
-  eo[e] = gx.length;
+  const n = nx.length, e = ea.length; eo.push(gx.length); zapamietane.clear(); for (const k in spojne) delete spojne[k];
   const od = new Int32Array(n + 1);
   for (let k = 0; k < e; k++) { od[ea[k] + 1]++; if (!(ef[k] & 16)) od[eb[k] + 1]++; }
   for (let k = 0; k < n; k++) od[k + 1] += od[k];
@@ -36,8 +42,17 @@ function wczytaj(buf) {
   const wo = new Int32Array(n + 1); for (let k = 0; k < e; k++) { wo[ea[k] + 1]++; wo[eb[k] + 1]++; }
   for (let k = 0; k < n; k++) wo[k + 1] += wo[k];
   const wp = wo.slice(), ws = new Int32Array(2 * e); for (let k = 0; k < e; k++) { ws[wp[ea[k]]++] = k; ws[wp[eb[k]]++] = k; }
-  S = {n, e, wo, ws, nx, ny, ea, eb, ef, eo, el, gx: Int32Array.from(gx), gy: Int32Array.from(gy), od, as,
+  const I = l => Int32Array.from(l);
+  S = {n, e, wo, ws, nx: I(nx), ny: I(ny), ea: I(ea), eb: I(eb), ef: Uint8Array.from(ef), eo: I(eo), el: new Float64Array(e), gx: I(gx), gy: I(gy), od, as,
     koszt: new Float64Array(n), znak: new Int32Array(n), zE: new Int32Array(n), runda: 0};
+  KX = 0;
+}
+// długości odcinków liczę dla szerokości geograficznej trasy, z dokładnością do pół stopnia
+function ustawSzerokosc(szer) {
+  szer = Math.round(szer * 2) / 2; const k = 111320 * Math.cos(szer * Math.PI / 180) / 1e5; if (k === KX) return szer; KX = k; zapamietane.clear();
+  const {eo, el, gx, gy, e} = S;
+  for (let i = 0; i < e; i++) { let m = 0; for (let p = eo[i] + 1; p < eo[i + 1]; p++) m += Math.hypot((gx[p] - gx[p - 1]) * KX, (gy[p] - gy[p - 1]) * KY); el[i] = m; }
+  return szer;
 }
 
 // najbliższe miejsce na drodze, którą wolno wziąć do trasy
@@ -214,6 +229,9 @@ function dlaSzosy(niepewne) {
 }
 // blokady: miejsca nie do przejechania, trudne: takie, które lepiej ominąć, auto: {szer, wys w cm, szosa}
 function policz(q) {
+  const wsz = q.koniec ? [...q.punkty, q.koniec] : q.punkty, szer = ustawSzerokosc(wsz.reduce((s, p) => s + p[1], 0) / wsz.length), w = policzZBlokadami(q); return w.blad ? w : {...w, szer};
+}
+function policzZBlokadami(q) {
   const {szer = 0, wys = 0, szosa = false} = q.auto || {}, dodaj = (m, e, x) => m.set(e, [...(m.get(e) || []), x]);
   BLOK = new Map(); TRUDNE = new Map(); DOBRE = szosa ? dlaSzosy(!!q.niepewne) : null;
   for (const p of q.blokady || []) for (const b of trafione(p)) dodaj(BLOK, b.e, b.m);
@@ -275,13 +293,32 @@ function zbuduj(w) {
 }
 
 if (typeof WorkerGlobalScope !== 'undefined') {
-  let siec = null;
-  onmessage = async ({data}) => {
+  const DANE = 'd3/', mam = new Map(); let spis = null, wsieci = '';
+  const plik = (n, jak = 'json') => fetch(DANE + n).then(o => { if (!o.ok) throw 0; return o[jak](); });
+  // województwa, których kafelki leżą w prostokącie wokół punktów trasy
+  function potrzebne(punkty) {
+    const x = punkty.map(p => p[0]), y = punkty.map(p => p[1]), a = Math.min(...x) - .06, b = Math.min(...y) - .04, c = Math.max(...x) + .06, d = Math.max(...y) + .04;
+    return Object.keys(spis).filter(w => spis[w].some(n => { const [i, j] = n.split('_').map(Number); return i * .2 < c && (i + 1) * .2 > a && j * .125 < d && (j + 1) * .125 > b; }));
+  }
+  // bez zasięgu biorę te, które są w telefonie; oddaję kody tych, których zabrakło
+  async function zaladuj(kody) {
+    const brak = [];
+    await Promise.all(kody.filter(w => !mam.has(w)).map(async w => {
+      try { const [buf, granica, wymiary] = await Promise.all([plik(w + '/siec.bin', 'arrayBuffer'), plik(w + '/granica.json'), plik(w + '/wymiary.json').catch(() => [])]); mam.set(w, {kod: w, buf, granica, wymiary}); } catch { brak.push(w); }
+    }));
+    if (!mam.size) throw 0;
+    const teraz = [...mam.keys()].sort().join(); if (teraz !== wsieci) { wczytaj([...mam.values()].sort((a, b) => a.kod < b.kod ? -1 : 1)); wsieci = teraz; }
+    return brak;
+  }
+  let kolejka = Promise.resolve();
+  onmessage = ({data}) => { kolejka = kolejka.then(async () => {
+    let w, brakWoj;
     try {
-      siec ||= fetch('d2/siec2.bin').then(o => { if (!o.ok) throw 0; return o.arrayBuffer(); }).then(wczytaj);
-      await siec;
-      if (!WYMIARY.length) WYMIARY = await fetch('d2/wymiary2.json').then(o => o.ok ? o.json() : []).catch(() => []);
-    } catch { siec = null; postMessage({nr: data.nr, blad: 'siec'}); return; }
-    postMessage({nr: data.nr, ...policz(data)});
-  };
-} else if (typeof module !== 'undefined') module.exports = {wczytaj, policz, przyklej, stan: () => S, wymiary: w => { WYMIARY = w; }, trafione};
+      spis ||= await plik('spis.json'); const punkty = data.koniec ? [...data.punkty, data.koniec] : data.punkty;
+      brakWoj = await zaladuj(potrzebne(punkty)); w = policz(data);
+      // najkrótsza droga bywa po drugiej stronie granicy: gdy przejazdu nie ma, próbuję jeszcze raz ze wszystkimi województwami
+      if (w.blad === 'brak' && mam.size < Object.keys(spis).length) { const ile = mam.size; await zaladuj(Object.keys(spis)); if (mam.size > ile) w = policz(data); }
+    } catch { postMessage({nr: data.nr, blad: 'siec'}); return; }
+    postMessage({nr: data.nr, ...(brakWoj.length ? {brakWoj} : {}), ...w});
+  }); };
+} else if (typeof module !== 'undefined') module.exports = {wczytaj, policz, przyklej, ustawSzerokosc, stan: () => S, trafione};

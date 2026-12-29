@@ -71,7 +71,7 @@ function przelicz(dopasuj = false, zWariantem = false) {
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=23');
+    liczydlo = new Worker('trasa.js?v=24');
     liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (plan.dalej && data.blad) { plan.dalej = false; podpisz('Stąd nie znam drogi. Pokazuję całą trasę', 5000); przelicz(); return; } plan.dalej = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) { pobierzWzdluz(data.czesci); if (!plan.otwarty) pobierzMape(data.czesci.flatMap(c => c.p)); } if (plan.jedzPo && data.czesci) $('planGotowe').onclick(); else if (plan.dopasuj && data.czesci && mapa) pokazCala(); plan.jedzPo = false; };
     liczydlo.onerror = () => { plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }
@@ -98,7 +98,8 @@ function opisTrasy() {
   if (!plan.cele.length) return ['Dokąd?', 'Przytrzymaj palec na mapie w miejscu, do którego chcesz dojechać'];
   if (plan.liczy || !w) return ['Liczę trasę…', 'Szukam gruntówek po drodze'];
   if (w.blad === 'siec') return ['Brak danych dróg', 'Otwórz stronę raz z zasięgiem, potem zadziała bez niego'];
-  if (w.blad === 'daleko') return ['Za daleko od drogi', `${nazwa(w.punkt)}: nie znam drogi w pobliżu. Mam na razie tylko Dolny Śląsk`];
+  if (w.blad && w.brakWoj) return ['Tej okolicy nie ma w telefonie', `Brakuje dróg: ${w.brakWoj.map(k => WOJE[k]).join(', ')}. Otwórz mapę z zasięgiem albo pobierz całość w „Zapisanych mapach”`];
+  if (w.blad === 'daleko') return ['Za daleko od drogi', `${nazwa(w.punkt)}: nie znam drogi w pobliżu. Mam ${Object.values(WOJE).join(', ')}`];
   if (w.blad === 'blokada') return ['Nie ma objazdu', `Jedyna droga prowadzi przez: ${coBlokuje(w)}. Przesuń punkt${plan.niepewne ? '' : ' albo włącz niepewne drogi'}`];
   if (w.blad) return ['Nie ma przejazdu', plan.niepewne ? 'Przesuń ostatni punkt trochę dalej' : 'Włącz niepewne drogi albo przesuń punkt'];
   const u = Math.round(w.udzial);
@@ -106,7 +107,7 @@ function opisTrasy() {
   const d = w.odsun ? w.odsun.findIndex(x => x > 150) : -1, daleko = d < 0 ? '' : `. ${nazwa(d)}: ${metryDo(w.odsun[d])} od drogi`;
   const szybkie = w.szybkie > 1000 ? `, w tym ${pl(w.szybkie / 1000, 0)} km autostradą i ekspresową` : '';
   const nazad = plan.powrot === 'asfalt' ? `, z tego powrót ${pl(w.nazad / 1000, 1)} km` : '';
-  return [`${pl(w.metry / 1000, 1)} km, ok. ${godz(w.sekundy)}`, `${u}% gruntówek` + (nazad ? ' w tamtą stronę' : '') + (w.niepewna > 50 ? `, w tym ${pl(w.niepewna / 1000, 1)} km niepewnych` : '') + szybkie + nazad + kosztTrasy(w.metry) + uwaga + daleko];
+  return [`${pl(w.metry / 1000, 1)} km, ok. ${godz(w.sekundy)}`, `${u}% gruntówek` + (nazad ? ' w tamtą stronę' : '') + (w.niepewna > 50 ? `, w tym ${pl(w.niepewna / 1000, 1)} km niepewnych` : '') + szybkie + nazad + kosztTrasy(w.metry) + uwaga + daleko + (w.brakWoj ? `. Bez zasięgu liczę tylko z tego, co jest w telefonie, brakuje: ${w.brakWoj.map(k => WOJE[k]).join(', ')}` : '')];
 }
 const meta = i => i > 0 && i === plan.cele.length && plan.powrot !== 'petla';
 const nazwa = i => i === 0 ? 'Start' : i > plan.cele.length ? 'Powrót' : `Punkt ${i}${meta(i) ? ' (meta)' : ''}`;

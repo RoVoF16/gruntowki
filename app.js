@@ -4,7 +4,7 @@
 const CEL_MIN = 20;          // tyle ma trwać próba
 const DOPUSZCZALNA = 10;     // dłuższa przerwa GPS (w sekundach) oznacza, że się zatrzymał
 const KLUCZ = 'gruntowki-proba';
-const WERSJA = 23;
+const WERSJA = 24;
 const $ = id => document.getElementById(id);
 const pl = (x, m = 0) => x.toLocaleString('pl-PL', {minimumFractionDigits: m, maximumFractionDigits: m});
 const zegar = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -15,8 +15,21 @@ let mapa = null, znacznik = null, sledz = true, tryb = 'polnoc', kurs = null, pa
 const RZEZBA = 'https://s3.amazonaws.com/elevation-tiles-prod/terrarium/{z}/{x}/{y}.png';
 const KOLORY = {wolno: '#1fa04e', niepewna: '#f2a900', zakaz: '#b3200f'};
 const obrot = () => tryb === 'polnoc' ? {bearing: 0} : tryb === 'jazda' && kurs != null ? {bearing: kurs} : {};
-// w kierunku jazdy auto stoi niżej, żeby widać było więcej drogi przed nim
-const widok = () => ({...obrot(), offset: [0, tryb === 'jazda' ? innerHeight * .14 : -40]});
+// pochylenie zmieniają tylko dwa palce kierowcy; w zakręcie mapa kładzie się na chwilę mocniej i wraca do niego
+const POCHYL = 'gruntowki-pochylenie', W_ZAKRECIE = 20;
+let pochyl = 0, jechalem = 0; try { pochyl = Math.max(0, Math.min(60, Number(localStorage.getItem(POCHYL)) || 0)); } catch {}
+const pochylenie = () => Math.min(60, pochyl + (wZakrecie() ? W_ZAKRECIE : 0));
+const jade = () => !plan.otwarty && (tryb === 'jazda' || !!jazdaPo?.wTrasie || Date.now() - jechalem < 60000);
+// gdzie na ekranie stoi strzałka: w czasie jazdy nisko, w 1/4 odsłoniętej mapy, żeby widać było drogę przed autem; gdy jadę w dół ekranu, odwrotnie
+function kotwica_() {
+  const p = poziomo(), dol = $('dol').getBoundingClientRect(), okno = $('skret').hidden ? null : $('skret').getBoundingClientRect();
+  const k = p ? {gora: 12, dol: innerHeight - 12, lewo: 72, prawo: dol.left} : {gora: Math.max(60, okno?.bottom || 0), dol: dol.top, lewo: 12, prawo: innerWidth - 70};
+  const x = p ? (k.lewo + k.prawo) / 2 : innerWidth / 2;
+  if (!jade()) return {...k, x, y: innerHeight / 2 - (p ? 0 : 40)};
+  const w = kurs == null || tryb === 'jazda' ? 1 : Math.max(-1, Math.min(1, 1 + 2 * Math.cos((kurs - (tryb === 'polnoc' ? 0 : mapa.getBearing())) * Math.PI / 180)));
+  return {...k, x, y: (k.gora + k.dol) / 2 + (k.dol - k.gora) * (p ? .32 : .25) * w};
+}
+const widok = () => { const k = kotwica_(); return {...obrot(), pitch: pochylenie(), offset: [Math.round(k.x - innerWidth / 2), Math.round(k.y - innerHeight / 2)]}; };
 
 // podkład w kolorach ziemi: przemalowuję gotowy styl OpenFreeMap
 const USUN = /^(natural_earth|park|poi_|building-3d|landuse_(pitch|track|cemetery|hospital|school))/;
@@ -65,18 +78,46 @@ async function styl() {
 }
 // drogi-klasy.json: linie według statusu i nawierzchni; przyrosty współrzędnych pomnożone przez 100000
 const rozpakuj = l => { let x = 0, y = 0; const o = []; for (let i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; o.push([x / 1e5, y / 1e5]); } return o; };
-// dane województwa w folderze d2: zielone drogi w całości, reszta w kafelkach 0,2° × 0,125°, pobieranych tam, gdzie patrzysz albo jedziesz
-const DANE = 'd2/', KX = .2, KY = .125, NA_MAPIE = 16;
+// dane dróg: d3/województwo/…: zielone drogi w całości, reszta w kafelkach 0,2° × 0,125°, pobieranych tam, gdzie patrzysz albo jedziesz
+// spis.json: {województwo: [nazwy kafelków]}; kafelek na granicy jest w każdym z województw osobno, a tu składam go w całość
+const DANE = 'd3/', KX = .2, KY = .125, NA_MAPIE = 16, WOJE = {ds: 'Dolny Śląsk', op: 'Opolskie', lb: 'Lubuskie', wk: 'Wielkopolska'};
 let spis = null;
 const kafelki = new Map();      // nazwa → obietnica z zawartością
 const nazwaK = (x, y) => Math.floor(x / KX + 1e-9) + '_' + Math.floor(y / KY + 1e-9);
-const wezSpis = () => spis ||= fetch(DANE + 'spis.json').then(o => { if (!o.ok) throw 0; return o.json(); }).then(l => new Set(l)).catch(e => { spis = null; throw e; });
+const wezPlik = n => fetch(DANE + n).then(o => { if (!o.ok) throw 0; return o.json(); });
+// kafelek → województwa, które go mają
+const wezSpis = () => spis ||= wezPlik('spis.json').then(d => { const s = new Map(); for (const [w, l] of Object.entries(d)) for (const n of l) s.set(n, [...(s.get(n) || []), w]); return s; }).catch(e => { spis = null; throw e; });
+const plikiK = (s, n) => (s.get(n) || []).map(w => w + '/' + n + '.json');
+function zlacz(l) {
+  if (l.length === 1) return l[0];
+  const o = {}, dodaj = (g, d) => { for (const [k, v] of Object.entries(d)) if (k === 'p' && g === o) dodaj(o.p ||= {}, v); else (g[k] ||= []).push(...v); };
+  for (const d of l) dodaj(o, d); return o;
+}
 function kafelek(n) {
   if (!kafelki.has(n)) {
     if (kafelki.size > 40) kafelki.delete(kafelki.keys().next().value);
-    kafelki.set(n, fetch(DANE + n + '.json').then(o => { if (!o.ok) throw 0; return o.json(); }).catch(e => { kafelki.delete(n); throw e; }));
+    kafelki.set(n, wezSpis().then(s => Promise.allSettled(plikiK(s, n).map(wezPlik))).then(l => {
+      const jest = l.filter(o => o.status === 'fulfilled').map(o => o.value); if (jest.length < l.length) kafelki.delete(n);
+      if (!jest.length) throw 0; return zlacz(jest);
+    }).catch(e => { kafelki.delete(n); throw e; }));
   }
   return kafelki.get(n);
+}
+// zielone drogi i ogródki działkowe województw, które widać na mapie albo przez które jadę
+const wojNaMapie = new Map();   // województwo → {zielone, dzialki}
+async function dociagnijWoj(x0, y0, x1, y1) {
+  if (!mapa?.getSource?.('wolno')) return;
+  const s = await wezSpis(), chce = new Set(); for (const [n, l] of s) { const [i, j] = n.split('_').map(Number); if (i * KX < x1 && (i + 1) * KX > x0 && j * KY < y1 && (j + 1) * KY > y0) l.forEach(w => chce.add(w)); }
+  await Promise.all([...chce].filter(w => !wojNaMapie.has(w)).map(async w => {
+    wojNaMapie.set(w, null);
+    try {
+      const klasy = await wezPlik(w + '/wolno.json'); wojNaMapie.set(w, {zielone: cechy(klasy), dzialki: []});
+      zieloneLinie = zieloneLinie.concat(Object.values(klasy).flat()); limityZ = '';
+      mapa.getSource('wolno').setData({type: 'FeatureCollection', features: [...wojNaMapie.values()].flatMap(q => q?.zielone || [])});
+      // ogródki działkowe: alejek nie ma w danych dróg, a te z podkładu zasłaniam jednym kolorem
+      wezPlik(w + '/dzialki.json').then(l => { wojNaMapie.get(w).dzialki = l.map(q => q.map(rozpakuj)); mapa.getSource('dzialki').setData({type: 'Feature', properties: {}, geometry: {type: 'MultiPolygon', coordinates: [...wojNaMapie.values()].flatMap(q => q?.dzialki || [])}}); }).catch(() => {});
+    } catch { wojNaMapie.delete(w); }
+  }));
 }
 // kafelki w prostokącie, najpierw te najbliżej środka
 async function kafelkiW(x0, y0, x1, y1) {
@@ -88,7 +129,9 @@ const cechy = klasy => Object.entries(klasy).filter(([k]) => k !== 'p').map(([k,
 const naMapie = new Map();      // nazwa → gotowe linie
 let doczytuje = false, jeszczeRaz = false;
 async function dociagnij() {
-  if (!mapa?.getSource?.('drogi') || mapa.getZoom() < 10.4) return;
+  if (!mapa?.getSource?.('drogi')) return;
+  { const g = mapa.getBounds(); dociagnijWoj(g.getWest(), g.getSouth(), g.getEast(), g.getNorth()).catch(() => {}); }
+  if (mapa.getZoom() < 10.4) return;
   if (doczytuje) { jeszczeRaz = true; return; }
   doczytuje = true;
   try {
@@ -105,15 +148,10 @@ async function dociagnij() {
 }
 let zieloneLinie = [];          // te same linie co na mapie, do liczenia kilometrów gruntówkami
 async function dodajDrogi() {
-  const klasyZ = await (await fetch(DANE + 'wolno.json')).json(), zielone = cechy(klasyZ); zieloneLinie = Object.entries(klasyZ).filter(([k]) => k !== 'p').flatMap(([, l]) => l); limityZ = '';
-  mapa.addSource('wolno', {type: 'geojson', attribution: 'Drogi: BDOT10k (GUGiK), © OpenStreetMap', data: {type: 'FeatureCollection', features: zielone}});
-  mapa.addSource('drogi', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
+  const pusto = {type: 'FeatureCollection', features: []};
+  mapa.addSource('wolno', {type: 'geojson', attribution: 'Drogi: BDOT10k (GUGiK), © OpenStreetMap', data: pusto});
+  mapa.addSource('drogi', {type: 'geojson', data: pusto}); mapa.addSource('dzialki', {type: 'geojson', data: pusto});
   const przed = mapa.getStyle().layers.find(w => w.type === 'symbol')?.id;
-  // ogródki działkowe: alejek nie ma w danych dróg, a te z podkładu zasłaniam jednym kolorem
-  fetch(DANE + 'dzialki.json').then(o => o.json()).then(l => {
-    mapa.addSource('dzialki', {type: 'geojson', data: {type: 'Feature', properties: {}, geometry: {type: 'MultiPolygon', coordinates: l.map(w => w.map(rozpakuj))}}});
-    mapa.addLayer({id: 'dzialki', type: 'fill', source: 'dzialki', minzoom: 11, paint: {'fill-color': '#bdb77f'}}, mapa.getStyle().layers.find(w => /^road_/.test(w.id) && !SCIEZKI.test(w.id))?.id || 'drogi-brzeg');
-  }).catch(() => {});
   const jest = s => ['==', ['get', 's'], s];
   // z daleka tylko zielone, bliżej żółte, na końcu zakazy
   const krycie = (zr, k) => zr === 'wolno' ? k : ['step', ['zoom'], 0, 11, ['case', jest('zakaz'), 0, k], 12, k];
@@ -124,13 +162,14 @@ async function dodajDrogi() {
   for (const zr of ZR) for (const [n, kreski] of [['g', [1.2, .8]], ['z', [3.4, .9]]])
     mapa.addLayer({id: zr + '-' + n, type: 'line', source: zr, ...blisko(zr), filter: ['==', ['get', 'n'], n], layout: {'line-join': 'round'},
       paint: {'line-color': ['match', ['get', 's'], 'wolno', KOLORY.wolno, 'niepewna', KOLORY.niepewna, KOLORY.zakaz], 'line-opacity': krycie(zr, 1), 'line-width': szer(0), 'line-dasharray': kreski}}, przed);
+  mapa.addLayer({id: 'dzialki', type: 'fill', source: 'dzialki', minzoom: 11, paint: {'fill-color': '#bdb77f'}}, mapa.getStyle().layers.find(w => /^road_/.test(w.id) && !SCIEZKI.test(w.id))?.id || 'drogi-brzeg');
   mapa.on('moveend', dociagnij); dociagnij();
 }
 // obszary wzdłuż trasy pobieram zawczasu, żeby w lesie bez zasięgu drogi i limity już były w telefonie
 let pobieramTrase = 0;
 async function pobierzWzdluz(czesci) {
   const nr = ++pobieramTrase, n = new Set(); for (const c of czesci) for (const [x, y] of c.p) n.add(nazwaK(x, y));
-  try { const s = await wezSpis(); for (const k of n) { if (nr !== pobieramTrase) return; if (s.has(k)) await fetch(DANE + k + '.json').then(o => o.arrayBuffer()).catch(() => {}); } } catch {}
+  try { const s = await wezSpis(); for (const k of n) { if (nr !== pobieramTrase) return; for (const p of plikiK(s, k)) await fetch(DANE + p).then(o => o.arrayBuffer()).catch(() => {}); } } catch {}
 }
 // podkład mapy i rzeźba wzdłuż trasy, z zapasem po bokach; zapisuje je sw.js, więc w lesie bez zasięgu mapa nie znika
 let pobieramMape = 0;
@@ -156,7 +195,7 @@ async function zrobMape() {
   // adres z końcówką #przybliżenie/szerokość/długość otwiera mapę w tym miejscu
   const h = location.hash.slice(1).split('/').map(Number), miejsce = h.length === 3 && h.every(Number.isFinite) ? h : null;
   try {
-    mapa = new maplibregl.Map({container: 'mapa', style: await styl(), center: miejsce ? [miejsce[2], miejsce[1]] : [16.75, 50.93], zoom: miejsce ? miejsce[0] : 10.2, attributionControl: false});
+    mapa = new maplibregl.Map({container: 'mapa', style: await styl(), center: miejsce ? [miejsce[2], miejsce[1]] : [16.75, 50.93], zoom: miejsce ? miejsce[0] : 10.2, pitch: pochyl, attributionControl: false});
   } catch (e) { mapa = null; $('brakmapy').hidden = false; return; }
   mapa.addControl(new maplibregl.AttributionControl({compact: true}), 'bottom-left');
   // źródła mapy zwijają się po chwili do ikony „i”
@@ -169,6 +208,9 @@ async function zrobMape() {
   mapa.on('zoomend', () => { if (zPalcow != null && sledz) poprawka = Math.max(-4, Math.min(4, poprawka + mapa.getZoom() - zPalcow)); zPalcow = null; });
   mapa.on('zoom', skalaZgl); skalaZgl();
   mapa.on('rotatestart', e => { if (e.originalEvent) ustawTryb('reczny'); });
+  // pochylenie ustawione palcami zostaje, także po zamknięciu apki; prostuje je tylko taki sam ruch
+  let zReki = false; mapa.on('pitchstart', e => { zReki = !!e.originalEvent; });
+  mapa.on('pitchend', e => { if (!zReki && !e.originalEvent) return; zReki = false; const p = mapa.getPitch(); pochyl = p < 4 ? 0 : Math.round(Math.max(0, p - (sledz && wZakrecie() ? W_ZAKRECIE : 0))); try { localStorage.setItem(POCHYL, pochyl); } catch {} });
   // w trakcie gestu nie przesuwam mapy za autem, żeby nie wyrywać jej spod palców
   for (const n of ['touchstart', 'touchend', 'touchcancel']) mapa.getCanvasContainer().addEventListener(n, e => { palce = e.touches.length; if (palce) zoomDo = 0; }, {passive: true});
   // igła kompasu zawsze pokazuje północ
@@ -210,8 +252,23 @@ function zoomJazdy() {
   const z = ust.zoomPredkosc ? a[1] + (b[1] - a[1]) * (a === b ? 0 : (k - a[0]) / (b[0] - a[0])) : 15.5;
   if (baza == null || Math.abs(z - baza) > .25) baza = z;      // drobne zmiany prędkości nie ruszają mapy
   const j = jazdaPo?.wTrasie && !jazdaPo.pytane ? jazdaPo : null, s = j?.skrety[j.i];
-  const skret = ust.zoomSkret && s && s.t !== 'niepewna' && s.m - j.gdzie < Math.max(150, srednia * 9);
-  return Math.max(10, Math.min(18, (skret ? Math.max(baza, 16.9) : baza) + poprawka));
+  const skret = ust.zoomSkret && s && s.t !== 'niepewna' && s.m - j.gdzie < (s.t === 'zjazd' ? Math.max(300, srednia * 14) : Math.max(150, srednia * 9));
+  // przed skrętem najbliżej, jak się da, byle na ekranie było widać i mnie, i cały skręt
+  return Math.max(10, Math.min(18, skret ? Math.min(Math.max(baza, 16.9) + poprawka, zoomNaSkret(j, s)) : baza + poprawka));
+}
+function zoomNaSkret(j, s) {
+  const k = kotwica_(), b = (tryb === 'polnoc' ? 0 : tryb === 'jazda' ? kurs ?? 0 : mapa.getBearing()) * Math.PI / 180, tu = gdzieJa(), mpx = 78271.5 * Math.cos(tu[1] * Math.PI / 180); let z = 18;
+  for (const m of [s.m, (s.do || s.m) + 35]) {
+    const q = kawalek(j, m, m)[0], dx = (q[0] - tu[0]) * JX, dy = (q[1] - tu[1]) * JY, x = dx * Math.cos(b) - dy * Math.sin(b), y = dx * Math.sin(b) + dy * Math.cos(b);
+    for (const [d, px] of [[x, k.prawo - k.x], [-x, k.x - k.lewo], [y, k.y - k.gora], [-y, k.dol - k.y]]) if (d > 5) z = Math.min(z, Math.log2(Math.max(20, px - 24) * mpx / d));
+  }
+  return Math.max(13.5, z);
+}
+// w zakręcie: od kilkudziesięciu metrów przed skrętem do chwili po nim
+function wZakrecie() {
+  const j = jazdaPo; if (!j?.wTrasie || j.pytane || !ust.zoomSkret || plan.otwarty) return false;
+  const s = j.skrety[j.i], skret = q => q && !['niepewna', 'meta', 'punkt'].includes(q.t);
+  return skret(s) && s.m - j.gdzie < Math.max(45, srednia * 3.5) || j.poSkrecie != null && j.gdzie - j.poSkrecie < 30;
 }
 let podpisTik = 0;
 function podpisz(t, ms = 1800) { $('podpis').textContent = t; $('podpis').hidden = false; clearTimeout(podpisTik); podpisTik = setTimeout(() => { $('podpis').hidden = true; }, ms); }
@@ -227,7 +284,7 @@ $('kierunek').onclick = () => {
   ustawTryb(naPolnocy ? 'jazda' : 'polnoc');
   if (tryb === 'jazda') { sledz = true; $('wroc').setAttribute('aria-pressed', true); }
   podpisz(tryb === 'polnoc' ? 'Północ u góry' : kurs == null ? 'Obrócę mapę, gdy ruszysz' : 'Kierunek jazdy u góry');
-  mapa?.easeTo({...(sledz && ostatni ? {center: [ostatni.coords.longitude, ostatni.coords.latitude]} : {}), ...(sledz ? widok() : obrot()), ...(tryb === 'polnoc' ? {pitch: 0} : {}), duration: 500});
+  mapa?.easeTo({...(sledz && ostatni ? {center: [ostatni.coords.longitude, ostatni.coords.latitude]} : {}), ...(sledz ? widok() : obrot()), duration: 500});
 };
 
 /* ---------- głos ---------- */
@@ -333,18 +390,15 @@ function dodajLimity(s, klasy) {
 }
 // limity mam zawsze dla kafelka z autem i sąsiednich w promieniu kilku kilometrów
 let limityZ = '', limityCzekaja = 0;
-// autostrady, ekspresowe i ich zjazdy: {ograniczenie: linie}, z obrysem, żeby brać tylko te w pobliżu
-let szybkie_ = null;
-const szybkieDrogi = () => szybkie_ ||= fetch(DANE + 'szybkie.json').then(o => { if (!o.ok) throw 0; return o.json(); }).then(d => Object.entries(d).flatMap(([k, l]) => l.map(q => { const p = rozpakuj(q), x = p.map(a => a[0]), y = p.map(a => a[1]); return {k, l: q, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y)}; }))).catch(() => { szybkie_ = null; return []; });
 async function wczytajLimity(c) {
   if (Date.now() < limityCzekaja) return;
+  await dociagnijWoj(c.longitude - .02, c.latitude - .02, c.longitude + .02, c.latitude + .02).catch(() => {});
   const d = .035, blisko = await kafelkiW(c.longitude - d, c.latitude - d, c.longitude + d, c.latitude + d), klucz = blisko.slice().sort().join();
   if (klucz === limityZ || blisko.every(n => limityZ.split(',').includes(n))) return;
   limityCzekaja = Date.now() + 15000;      // bez zasięgu ponawiam co 15 s
   const w = await Promise.all(blisko.map(kafelek)), s = new Map(); for (const k of w) dodajLimity(s, k.p || {});
   const g = new Map(), daleko = .13; for (const {p, ...reszta} of w) dodajLimity(g, reszta);
   dodajLimity(g, {wolno: zieloneLinie.filter(l => Math.abs(l[0] / 1e5 - c.longitude) < daleko * 1.6 && Math.abs(l[1] / 1e5 - c.latitude) < daleko)});
-  const f = (await szybkieDrogi()).filter(q => q.x0 < c.longitude + .06 && q.x1 > c.longitude - .06 && q.y0 < c.latitude + .05 && q.y1 > c.latitude - .05); for (const q of f) dodajLimity(s, {[q.k]: [q.l]});
   siatka = s; siatkaGruntu = g; limityZ = klucz; limityCzekaja = 0;
 }
 function najblizszaDroga(siatka, c, kier) {
@@ -397,7 +451,7 @@ function pozycja(p) {
   if (v == null && ostatni && teraz > ostatniCzas) v = odleglosc(ostatni.coords, c) / ((teraz - ostatniCzas) / 1000);
   v = v || 0;
   if (v > 1.5 && c.heading != null && !Number.isNaN(c.heading)) kurs = c.heading;
-  srednia = srednia * .6 + v * .4;
+  srednia = srednia * .6 + v * .4; if (v > 1.5) jechalem = teraz;
   policzDroge(c); wczytajLimity(c).catch(() => {}); pokazLimit(c, v);
   if (proba) zapiszPozycje(p, teraz);
   const pierwszy = !ostatni;
@@ -524,8 +578,8 @@ const bezRuchu = matchMedia('(prefers-reduced-motion:reduce)'), poziomo = () => 
 // panel wisi trochę nad dołem ekranu; „zajete” to wszystko od dołu ekranu do jego górnej krawędzi
 const podPanelem = () => parseFloat(getComputedStyle($('dol')).bottom) || 0, zajete = () => innerHeight - $('dol').getBoundingClientRect().top;
 const najwyzej = () => innerHeight - $('uchwyt').offsetHeight - podPanelem() - (poziomo() ? 8 : 100);
-// ile mapy zasłaniają panel i przyciski: pionowo panel jest na dole, poziomo po lewej
-const margines = () => poziomo() ? {top: 30, bottom: 30, left: $('dol').getBoundingClientRect().right + 24, right: 130} : {top: 110, bottom: Math.max(30, Math.min(zajete() + 22, innerHeight - 200)), left: 40, right: 90};
+// ile mapy zasłaniają panel i przyciski: pionowo panel jest na dole, poziomo po prawej
+const margines = () => poziomo() ? {top: 76, bottom: 30, left: 84, right: innerWidth - $('dol').getBoundingClientRect().left + 24} : {top: 110, bottom: Math.max(30, Math.min(zajete() + 22, innerHeight - 200)), left: 40, right: 90};
 function plynnie(ustaw, z, na, potem) {
   cancelAnimationFrame(ruchPanelu);
   if (bezRuchu.matches || Math.abs(na - z) < 2) { ustaw(na); potem?.(); return; }

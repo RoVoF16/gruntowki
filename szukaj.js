@@ -1,27 +1,34 @@
 'use strict';
-// Wyszukiwarka miejsc i adresów z plików w folderze d2 (OpenStreetMap). Działa bez zasięgu i niczego nie wysyła.
+// Wyszukiwarka miejsc i adresów ze wszystkich województw w folderze d3 (OpenStreetMap). Działa bez zasięgu i niczego nie wysyła.
 // miejsca.json: k = rodzaje, d = [rodzaj, nazwa, gdzie, długość, szerokość]; adresy.json: [miejscowość, x, y, ulice, kafelek]; a_X_Y.json: numery domów
 const RODZAJE = {
   paliwo: ['Stacja paliw', ['stacja benzynowa', 'stacja paliw', 'stacje benzynowe', 'stacje paliw', 'stacja', 'paliwo', 'benzyna', 'tankowanie', 'cpn', 'lpg', 'diesel']],
   sklep: ['Sklep', ['sklep spozywczy', 'sklepy', 'sklep', 'supermarket', 'market', 'zakupy', 'spozywczy']],
   jedzenie: ['Jedzenie', ['restauracja', 'restauracje', 'jedzenie', 'obiad', 'bar', 'kawa', 'kawiarnia', 'fast food', 'pizzeria']],
-  nocleg: ['Nocleg', ['nocleg', 'noclegi', 'hotel', 'kemping', 'camping', 'pole namiotowe', 'schronisko']],
+  nocleg: ['Nocleg', ['nocleg', 'noclegi', 'hotel', 'pensjonat', 'schronisko']], kemping: ['Kemping', ['kemping', 'kempingi', 'camping', 'pole namiotowe', 'biwak']],
   warsztat: ['Warsztat', ['warsztat', 'mechanik', 'serwis']], myjnia: ['Myjnia', ['myjnia', 'myjnie', 'mycie']], parking: ['Parking', ['parking', 'parkingi']],
   widok: ['Punkt widokowy', ['punkt widokowy', 'punkty widokowe', 'widok']], atrakcja: ['Atrakcja', ['atrakcje', 'atrakcja', 'zwiedzanie', 'zamki', 'ruiny']],
   apteka: ['Apteka', ['apteka', 'apteki']], szpital: ['Szpital', ['szpital', 'sor', 'pogotowie']], bankomat: ['Bankomat', ['bankomat', 'bankomaty', 'gotowka']],
   toaleta: ['Toaleta', ['toaleta', 'toalety', 'wc']], woda: ['Woda', ['woda pitna', 'woda', 'zrodlo']], czesci: ['Części i opony', ['czesci', 'opony', 'motoryzacyjny', 'wulkanizacja']], budowlany: ['Sklep budowlany', ['budowlany', 'narzedzia']],
   szczyt: ['Szczyt', ['szczyt', 'szczyty']], m1: ['Miasto'], m2: ['Miasto'], m3: ['Wieś'], m4: ['Część miejscowości'], m5: ['Okolica']};
-const SKROTY = ['paliwo', 'sklep', 'jedzenie', 'nocleg', 'warsztat', 'myjnia', 'parking', 'atrakcja', 'widok', 'woda'];
+const SKROTY = ['paliwo', 'sklep', 'jedzenie', 'nocleg', 'kemping', 'warsztat', 'myjnia', 'parking', 'atrakcja', 'widok', 'woda'];
 const WAGA_R = {m1: 0, m2: 1, m3: 2, m4: 3, m5: 5};
 const uprosc = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9/]+/g, ' ').trim();
 const POMIN = new Set(['ul', 'ulica', 'al', 'pl', 'os', 'nr', 'numer', 'w', 'we', 'na', 'przy']);
 const metrow = (a, b) => Math.hypot((a[0] - b[0]) * JX, (a[1] - b[1]) * JY);
 let baza_ = null, pytanieNr = 0;
-const plikD = n => fetch(DANE + n).then(o => { if (!o.ok) throw 0; return o.json(); });
-const wczytajBaze = () => baza_ ||= Promise.all([plikD('miejsca.json'), plikD('adresy.json')]).then(([m, a]) => ({
-  miejsca: m.d.map(([k, n, gdzie, x, y]) => ({r: m.k[k], n, gdzie, p: [x / 1e5, y / 1e5], s: uprosc(n).split(' '), g: uprosc(gdzie).split(' ')})),
-  adresy: a.map(([n, x, y, ulice, plik], i) => ({i, n, plik, p: [x / 1e5, y / 1e5], x, y, s: uprosc(n).split(' '), ulice, u: ulice.map(q => uprosc(q).split(' '))})),
-})).catch(e => { baza_ = null; throw e; });
+// jedno województwo po drugim, z oddechem dla ekranu; którego nie ma w telefonie i nie da się pobrać, to pomijam i próbuję znowu przy następnym szukaniu
+const wczytajBaze = () => baza_ ||= (async () => {
+  const b = {miejsca: [], adresy: [], brak: []}, l = await Promise.allSettled(Object.keys(WOJE).map(w => Promise.all([w, wezPlik(w + '/miejsca.json'), wezPlik(w + '/adresy.json')])));
+  for (const [nr, o] of l.entries()) {
+    if (o.status !== 'fulfilled') { b.brak.push(Object.keys(WOJE)[nr]); continue; }
+    const [w, m, a] = o.value;
+    for (const [k, n, gdzie, x, y] of m.d) b.miejsca.push({r: m.k[k], n, gdzie, p: [x / 1e5, y / 1e5], s: uprosc(n).split(' '), g: uprosc(gdzie).split(' ')});
+    a.forEach(([n, x, y, ulice, plik], i) => b.adresy.push({i, n, plik: `${w}/a_${plik}.json`, p: [x / 1e5, y / 1e5], x, y, s: uprosc(n).split(' '), ulice, u: ulice.map(q => uprosc(q).split(' '))}));
+    await new Promise(r => setTimeout(r));
+  }
+  if (!b.miejsca.length) throw 0; if (b.brak.length) setTimeout(() => { baza_ = null; }, 30000); return b;
+})().catch(e => { baza_ = null; throw e; });
 const skadLicze = () => gdzieJa() || (mapa ? [mapa.getCenter().lng, mapa.getCenter().lat] : [16.75, 50.93]);
 const pasuje = (t, slowa) => slowa.some(s => s.startsWith(t));
 
@@ -66,12 +73,13 @@ async function adresy(baza, q) {
     m.u.forEach((s, k) => { if (!m.ulice[k]) return; let u = 0; for (let j = 0; j < t.length; j++) { if (pasuje(t[j], s)) u++; else if (!wM[j]) return; } if (u) o.push({m, k, w: Math.min(6, d / 20000) + (s.length - u) * .3}); });
   }
   const naj = o.sort((a, b) => a.w - b.w).slice(0, 8);
-  const pliki = new Map(await Promise.all([...new Set(naj.map(x => x.m.plik))].map(async f => [f, await plikD(`a_${f}.json`).catch(() => null)])));
+  const pliki = new Map(await Promise.all([...new Set(naj.map(x => x.m.plik))].map(async f => [f, await wezPlik(f).catch(() => null)])));
   const wyn = [];
   for (const {m, k} of naj) {
     const z = pliki.get(m.plik)?.[m.i]?.[k]; if (!z) continue;
     const nry = z[0].split('|'), pkt = []; let x = m.x, y = m.y; for (let j = 0; j < z[1].length; j += 2) { x += z[1][j]; y += z[1][j + 1]; pkt.push([x / 1e5, y / 1e5]); }
     const maly = nry.map(n => n.toLowerCase()); let j = nr ? maly.indexOf(nr) : pkt.length >> 1, uwaga = '';
+    if (j < 0) j = maly.findIndex(n => n.split(/[/-]/).includes(nr));      // „80” to też „80/82”
     if (j < 0) { const c = parseInt(nr); j = 0; maly.forEach((n, l) => { if (Math.abs(parseInt(n) - c) < Math.abs(parseInt(maly[j]) - c)) j = l; }); uwaga = `nie mam numeru ${nr.toUpperCase()}, najbliższy to ${nry[j]}`; }
     const ulica = m.ulice[k] || m.n;
     wyn.push({r: 'adres', n: nr ? `${ulica} ${nry[j]}` : ulica, gdzie: (m.ulice[k] ? m.n : '') + (uwaga ? (m.ulice[k] ? ', ' : '') + uwaga : ''), p: pkt[j], d: metrow(pkt[j], tu), dokladny: nr && !uwaga});
@@ -162,7 +170,7 @@ function pokazMiejsce(m) {
   podgladZ = new maplibregl.Marker({element: el, anchor: 'bottom'}).setLngLat(m.p).addTo(mapa);
   $('podgladNazwa').textContent = m.n; $('podglad').hidden = false; document.body.classList.add('podglada');
   $('podgladJedz').textContent = plan.cele.length ? 'Dodaj' : 'Jedź tu'; $('podgladJedz').onclick = () => { schowajPodglad(); const p = [...m.p, m.n]; if (plan.cele.length) dodajPoDrodze(p); else jedzDo({n: m.n, p}); };
-  mapa.easeTo({center: m.p, zoom: Math.max(15, mapa.getZoom()), offset: poziomo() ? [Math.round($('dol').getBoundingClientRect().right / 2), 20] : [0, plan.otwarty ? -zajete() / 2 : 0], duration: 600});
+  mapa.easeTo({center: m.p, zoom: Math.max(15, mapa.getZoom()), offset: poziomo() ? [Math.round(($('dol').getBoundingClientRect().left - innerWidth) / 2 + 36), 20] : [0, plan.otwarty ? -zajete() / 2 : 0], duration: 600});
 }
 function schowajPodglad() { podgladZ?.remove(); podgladZ = null; $('podglad').hidden = true; document.body.classList.remove('podglada'); }
 $('podgladZamknij').onclick = schowajPodglad;

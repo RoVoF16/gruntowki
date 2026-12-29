@@ -5,7 +5,7 @@ const ZGL = 'gruntowki-zgloszenia', ILE_CZEKAM = 10, PATROL = 3 * 3600e3;
 const GRUPY = {
   drzewo: ['Drzewo', 'M7 44V30l4 3 4-6V44ZM47.2 13.9 34.8 30.5 32.9 24.8 22.4 37.7 18.7 26.3 13.9 27.9 12.1 22.1 16.8 20.6 13.1 9.2 29.2 13.4 27.4 7.7Z', true], koleiny: ['Koleiny', 'M14 44c0-10 6-12 6-20S14 12 14 4M34 44c0-10-6-12-6-20s6-12 6-20'], woda: ['Błoto, woda', 'M5 18c4-6 9-6 13 0s8 6 12 0 9-6 13 0M5 33c4-6 9-6 13 0s8 6 12 0 9-6 13 0'],
   teren: ['Trudny teren', 'M4 39 18 13l9 15 5-8 12 19Z'], przejazd: ['Przejazd', 'M4 24h13M11 16l8 8-8 8M44 24H31M37 16l-8 8 8 8'], zakaz: ['Zakaz', 'M24 5a19 19 0 1 0 0 38 19 19 0 0 0 0-38M14 24h20'],
-  patrol: ['Patrol', 'M24 4 40 10v12c0 10-7 17-16 22C15 39 8 32 8 22V10Z'], widok: ['Widok, nocleg', 'M3 24s8-14 21-14 21 14 21 14-8 14-21 14S3 24 3 24ZM24 18a6 6 0 1 0 0 12 6 6 0 0 0 0-12'], inne: ['Inne', 'M24 7v22M24 39v.5']};
+  patrol: ['Patrol', 'M24 4 40 10v12c0 10-7 17-16 22C15 39 8 32 8 22V10Z'], widok: ['Widok, kemping', 'M3 24s8-14 21-14 21 14 21 14-8 14-21 14S3 24 3 24ZM24 18a6 6 0 1 0 0 12 6 6 0 0 0 0-12'], inne: ['Inne', 'M24 7v22M24 39v.5']};
 // jak przejechać: napis na przycisku, tekst dla głosu, czy blokuje drogę
 const JAK = {L: ['Jedź lewą', 'jedź lewą stroną'], P: ['Jedź prawą', 'jedź prawą stroną'], S: ['Jedź środkiem', 'jedź środkiem'], O: ['Da się ominąć', 'da się ominąć'], N: ['Nie da się przejechać', 'nie da się przejechać', true],
   T: ['Da się przejechać', 'da się przejechać'], X: ['Da się otworzyć', 'da się otworzyć'], Z: ['Zamknięte', 'zamknięte', true], a: ['Z lewej', 'z lewej strony'], b: ['Z prawej', 'z prawej strony'], c: ['W poprzek drogi', 'w poprzek drogi']};
@@ -66,16 +66,22 @@ function odliczaj() {
 }
 function zamknijZ() { clearTimeout(zglTik); const byl = zgl; zgl = null; if (byl) rysujZgl(); $('zglos').hidden = true; document.body.classList.remove('zglasza'); }
 function zatwierdzZ(samo) {
-  const {p, g, t = null, w = '', cm = 0, stare, zGps} = zgl; zamknijZ();
+  const {p, g, t = null, w = '', cm = 0, stare, zGps} = zgl, przedtem = stare && {g: stare.g, t: stare.t, w: stare.w, cm: stare.cm}, pokazane = ust.pokZgl; zamknijZ();
   if (stare) Object.assign(stare, {g, t, w, cm}); else zgloszenia.push({id: Date.now().toString(36) + Math.random().toString(36).slice(2, 6), g, t, w, cm, p, kiedy: Date.now(), uwaga: ''});
   const z = stare || zgloszenia[zgloszenia.length - 1]; swieze.add(z.id); nowyZ = z.id;
   if (!ust.pokZgl) { ust.pokZgl = true; zachowaj(USTAW, ust); pokazUstawienia(); }
   zapiszZgl(); navigator.vibrate?.(30);
-  podpisz(t ? 'Zapisane: ' + CO[t].n : 'Punkt zapisany, uzupełnisz później'); if (zGps && srednia > 1.5) mow(samo ? 'Punkt zapisany.' : 'Zapisane.');
+  if (zGps && srednia > 1.5) mow(samo ? 'Punkt zapisany.' : 'Zapisane.');
   // droga nie do przejechania: od razu szukam objazdu
   if (blokuje(z)) { if (jazdaPo?.wTrasie && ostatni) { jazdaPo.tu = gdzieJa(); mow('Szukam objazdu.'); nowaStad(true); } else if (plan.cele.length && !jazdaPo?.wTrasie) przelicz(); }
-  // na postoju od razu pytam o zdjęcie; w czasie jazdy nie, można je dodać później z listy
-  if (!stare && t && t !== 'patrol' && srednia < 1.5) karta(`${CO[t].n}: zapisane. Dodać zdjęcie?`, zGps ? 'Zrób zdjęcie' : 'Z galerii', () => zrobZdjecie(z, zGps), 'Bez zdjęcia', null, 20);
+  // po każdym zgłoszeniu pasek z cofaniem; zdjęcie proponuję tylko na postoju, można je dodać później z listy
+  const cofnij = () => {
+    if (!zgloszenia.includes(z)) return; const blok = blokuje(z); if (stare) Object.assign(z, przedtem); else { zgloszenia = zgloszenia.filter(x => x !== z); if (z.zdj) usunZdjecia(z.id); }
+    if (!pokazane) { ust.pokZgl = false; zachowaj(USTAW, ust); pokazUstawienia(); }
+    zapiszZgl(); podpisz(stare ? 'Zmiana cofnięta' : 'Zgłoszenie cofnięte');
+    if (blok !== blokuje(z) || blok && !stare) { if (jazdaPo?.wTrasie && ostatni) { jazdaPo.tu = gdzieJa(); nowaStad(true); } else if (plan.cele.length && !jazdaPo?.wTrasie) przelicz(); }
+  };
+  const zdj = !stare && t && t !== 'patrol' && srednia < 1.5, n = t ? CO[t].n : ''; pasekZ(n ? 'Zapisane: ' + n[0].toLowerCase() + n.slice(1) : 'Punkt zapisany, uzupełnisz później', cofnij, zdj && (zGps ? 'Zdjęcie' : 'Z galerii'), () => zrobZdjecie(z, zGps));
 }
 function zglosTu() {
   if (!ostatni) { zglosPalcem(); return; }
@@ -165,9 +171,12 @@ function zglZLinku() {
 /* ---------- pytanie na karcie ---------- */
 let kartaTik = 0;
 function karta(t, a, fa, b, fb, sek = 0) {
-  $('kartaTekst').textContent = t; $('kartaA').textContent = a; $('kartaB').textContent = b; $('karta').hidden = false; $('karta').classList.toggle('mala', srednia < 1.5); clearTimeout(kartaTik);      // na postoju mały pasek, w jeździe duże przyciski
+  $('kartaTekst').textContent = t; $('kartaA').textContent = a; $('kartaB').textContent = b; $('kartaA').hidden = false; $('karta').hidden = false; $('karta').classList.toggle('mala', srednia < 1.5); clearTimeout(kartaTik);      // na postoju mały pasek, w jeździe duże przyciski
   const zam = f => () => { clearTimeout(kartaTik); $('karta').hidden = true; f?.(); }; $('kartaA').onclick = zam(fa); $('kartaB').onclick = zam(fb); if (sek) kartaTik = setTimeout(zam(), sek * 1000);
 }
+
+// ta sama karta jako niski pasek: „Anuluj” zawsze, drugi przycisk tylko wtedy, gdy ma co robić
+function pasekZ(t, cofnij, a, fa) { karta(t, a || '', fa, 'Anuluj', cofnij, a ? 20 : 10); $('karta').classList.add('mala'); $('kartaA').hidden = !a; }
 
 /* ---------- ostrzeżenia w czasie jazdy ---------- */
 const swieze = new Set(), stany = new Map();      // id → {poziom, min}
@@ -232,6 +241,6 @@ function ustawWarstwy() {
 }
 $('warstwy').onclick = () => { const o = $('warstwyOkno'); o.hidden = !o.hidden; $('warstwy').setAttribute('aria-expanded', !o.hidden); };
 addEventListener('pointerdown', e => { if (!$('warstwyOkno').hidden && !e.target.closest?.('#warstwyOkno,#warstwy')) { $('warstwyOkno').hidden = true; $('warstwy').setAttribute('aria-expanded', false); } });
-document.querySelectorAll('#warstwyOkno [data-ust],.legenda [data-ust]').forEach(b => b.addEventListener('click', ustawWarstwy));
+document.querySelectorAll('#warstwyOkno [data-ust],.legenda [data-ust],[data-ust=pokZgl],[data-ust=pokRad]').forEach(b => b.addEventListener('click', ustawWarstwy));
 
-pokazAuto(); zapiszZgl(); zachowajTrasy(); startPlan(); zglZLinku(); addEventListener('hashchange', zglZLinku);
+pokazAuto(); zapiszZgl(); przeniesOstatnia(); zachowajTrasy(); startPlan(); zglZLinku(); addEventListener('hashchange', zglZLinku);

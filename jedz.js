@@ -28,9 +28,10 @@ function rysujRondo(kat = 0) {
 const rysunek = (t, kat) => t === 'rondo' ? rysujRondo(kat) : `<svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5.500" stroke-linecap="round" stroke-linejoin="round"${LUSTRO[t] ? ' style="transform:scaleX(-1)"' : ''}><path d="${STRZALKA[LUSTRO[t] || t]}"/></svg>`;
 
 // nowa trasa z trasa.js: spłaszczam do jednej linii z metrami od startu
-const JX = 111320 * Math.cos(50.93 * Math.PI / 180), JY = 111320;
+// JX: metry na stopień długości; w Wielkopolsce stopień jest krótszy niż pod Kłodzkiem, więc trasa.js podaje szerokość, dla której liczył
+let JX = 111320 * Math.cos(51 * Math.PI / 180); const JY = 111320;
 function nowaTrasa(w) {
-  if (!w?.blad) dojechane = false;
+  if (!w?.blad) dojechane = false; if (w?.szer) JX = 111320 * Math.cos(w.szer * Math.PI / 180);
   // nowej trasy nie ma: w trakcie jazdy zostaje stara
   // innej drogi nie ma: kończę prowadzenie, zamiast prowadzić przez miejsce nie do przejechania
   if (w?.blad === 'blokada' && jazdaPo?.odNowa) { mow('Nie ma objazdu. Dalej tą trasą nie przejedziesz.'); karta(`Nie ma objazdu. Dalej jest: ${coBlokuje(w)}`, 'Zmień trasę', () => otworzPlan(true), 'Zamknij'); }
@@ -73,7 +74,7 @@ function prowadz(c, v) {
       const s = j.p[0], doS = Math.hypot((s[0] - px) * JX, (s[1] - py) * JY);
       pokazSkret({t: 'punkt'}, j.szukam ? g.d : doS, `do ${j.szukam ? '' : 'startu '}trasy, w linii prostej`); return;
     }
-    j.wTrasie = true; j.gdzie = g.m; mow('Prowadzę po trasie.');
+    j.wTrasie = true; j.gdzie = g.m; mow('Prowadzę po trasie.'); if (j.w === plan.wynik) zapiszPrzejazd();
   }
   if (g.d > tol + 10) {
     // pytam, co dalej; bez odpowiedzi po 150 m od zjechania liczę nową trasę (ale daję co najmniej 4 sekundy), a po powrocie na trasę pytanie samo znika
@@ -88,7 +89,7 @@ function prowadz(c, v) {
   if (j.pytane) { j.pytane = false; $('pytanie').hidden = true; mow('Wróciłeś na trasę.'); }
   j.poza = 0; j.gdzie = g.m; zapiszPostep(j);
   if (Math.abs(j.gdzie - j.szaro) >= 20) { j.szaro = j.gdzie; rysuj(); }
-  while (j.i < j.skrety.length && j.skrety[j.i].m < j.gdzie - 12) j.i++;
+  while (j.i < j.skrety.length && j.skrety[j.i].m < j.gdzie - 12) { const s = j.skrety[j.i++]; if (!['niepewna', 'punkt'].includes(s.t)) j.poSkrecie = s.do || s.m; }
   // trasa prowadzi w drugą stronę niż stoi auto: zaraz po objeździe mówię od razu, w trakcie jazdy po trzech pomiarach
   const kaw = kurs == null || j.dl - j.gdzie < 40 ? [] : kawalek(j, j.gdzie, j.gdzie + 15), k0 = kaw[0], k1 = kaw[kaw.length - 1];
   const tylem = kaw.length > 1 && kat(Math.atan2((k1[0] - k0[0]) * JX, (k1[1] - k0[1]) * JY) * 180 / Math.PI, kurs) > 135;

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gruntówki">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=23">
+<link rel="stylesheet" href="styl.css?v=24">
 </head>
 <body class="start">
 <script>if (location.hash.length > 1) document.body.className = '';</script>
@@ -34,8 +34,6 @@
 <button id="warstwy" type="button" aria-label="Warstwy mapy" aria-expanded="false" aria-controls="warstwyOkno"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M24 6 44 17 24 28 4 17Z"/><path d="m6 26 18 10 18-10M6 34l18 10 18-10"/></svg></button>
 <div id="warstwyOkno" hidden>
   <div class="wybor" role="group" aria-label="Podkład mapy"><button type="button" data-ust="podklad" value="teren">Teren</button><button type="button" data-ust="podklad" value="mapa">Mapa</button><button type="button" data-ust="podklad" value="zdjecia">Satelita</button></div>
-  <button class="przel" type="button" role="switch" data-ust="pokZgl"><i></i>Zgłoszenia</button>
-  <button class="przel" type="button" role="switch" data-ust="pokRad"><i></i>Fotoradary</button>
 </div>
 <button id="zglosPrzycisk" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M12 44V6h26l-7 9 7 9H12"/></svg>Zgłoś<b id="zglosIle" aria-label="do uzupełnienia" hidden></b></button>
 <div id="gorap">
@@ -116,7 +114,7 @@
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#fff6e2" stroke-width="9"/><path d="M1 7H43" stroke="#6b6862" stroke-width="6"/></svg><span><b>Szara:</b> asfalt</span></li>
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#1fa04e" stroke-width="6" stroke-dasharray="20 5"/></svg><span>długie kreski: żwir, krótkie: ziemia</span></li>
     </ul>
-    <p class="drobne">Przełącznik chowa drogi tylko na mapie. Znak przy drodze jest zawsze ważniejszy niż mapa. Kolory i ograniczenia prędkości są na razie dla Dolnego Śląska.</p>
+    <p class="drobne">Przełącznik chowa drogi tylko na mapie. Znak przy drodze jest zawsze ważniejszy niż mapa. Kolory i ograniczenia prędkości są dla czterech województw: dolnośląskiego, opolskiego, lubuskiego i wielkopolskiego.</p>
     <div id="proba">
       <h2>Próba telefonu</h2>
       <div id="przed">
@@ -186,7 +184,7 @@
   </div>
 </section>
 
-<dialog id="ktoreOkno" aria-labelledby="ktoreTytul"><h2 id="ktoreTytul">Którym autem jedziesz?</h2><div id="ktoreLista"></div><button type="button" data-zamknij>Wróć</button></dialog>
+<dialog id="ktoreOkno" aria-labelledby="ktoreTytul"><h2 id="ktoreTytul">Którym autem jedziesz?</h2><div id="ktoreLista"></div><button type="button" data-zamknij>Bez zmian</button></dialog>
 
 <dialog id="pogodaOkno" aria-labelledby="pogodaTytul">
   <div class="naglowek"><h2 id="pogodaTytul">Pogoda w okolicy</h2><button type="button" data-zamknij>Gotowe</button></div>
@@ -206,9 +204,12 @@
 
 <dialog id="mapyOkno" aria-labelledby="mapyTytul">
   <div class="naglowek"><h2 id="mapyTytul">Zapisane mapy</h2><button type="button" data-zamknij>Gotowe</button></div>
-  <div id="mapyDS"><b>Dolny Śląsk</b><p id="mapyOpis"></p><div id="mapyPasek" hidden><i></i></div><p id="mapyStan" role="status"></p>
+  <svg id="mapyMapka" viewBox="0 0 208 270" aria-hidden="true"></svg>
+  <div id="mapyWybor" class="wybor" role="group" aria-label="Województwo"></div>
+  <div id="mapyDS"><b id="mapyNazwa"></b><p id="mapyOpis"></p><div id="mapyPasek" hidden><i></i></div><p id="mapyStan" role="status"></p>
   <button id="mapyPobierz" class="glowny" type="button"></button><button id="mapyUsun" type="button">Usuń z telefonu</button></div>
-  <p class="drobne">Mapa wokół Twojej trasy i tak zapisuje się sama. Całe województwo przyda się, gdy jedziesz bez planu. Zdjęcia satelitarne działają tylko z zasięgiem. Opolskie, lubuskie i wielkopolskie dojdą później, razem z ich drogami.</p>
+  <p class="drobne">Mapa wokół Twojej trasy i tak zapisuje się sama. Całe województwo przyda się, gdy jedziesz bez planu. Zdjęcia satelitarne działają tylko z zasięgiem.</p>
+  <p class="drobne">W Lubuskiem nie ma zielonych dróg, bo urzędowy spis dróg gminnych jest tam teraz niedostępny. Gruntówki są żółte, więc sprawdzaj znaki.</p>
 </dialog>
 
 <dialog id="ustawienia" aria-labelledby="ustawieniaTytul">
@@ -223,7 +224,7 @@
     <button class="przel" type="button" role="switch" data-ust="pikRadar"><i></i>Piknij przed fotoradarem</button>
     <button class="przel" type="button" role="switch" data-ust="pikTrasa"><i></i>Piknij, gdy zjadę z trasy</button>
     <button class="przel" type="button" role="switch" data-ust="pikPrzeszkoda"><i></i>Piknij przed zgłoszoną przeszkodą</button>
-    <p class="drobne">Radary są z OpenStreetMap, stan z 28.12.2026. Mogą być niepełne.</p>
+    <p class="drobne">Radary są z OpenStreetMap, stan z 29.12.2026. Mogą być niepełne.</p>
   </div></details>
   <details><summary>Głos i głośność</summary><div>
     <p id="glosyOpis">Który głos</p>
@@ -236,10 +237,12 @@
     <button class="przel" type="button" role="switch" data-ust="rada"><i></i>Przy drzewie i wyrwie mów „zatrzymaj się i sprawdź”</button>
   </div></details>
   <details><summary>Prowadzenie</summary><div>
-    <button class="przel" type="button" role="switch" data-ust="zoomSkret"><i></i>Przybliżaj mapę przed skrętem</button>
+    <button class="przel" type="button" role="switch" data-ust="zoomSkret"><i></i>Przybliżaj i pochylaj mapę przy skręcie</button>
     <button class="przel" type="button" role="switch" data-ust="zoomPredkosc"><i></i>Oddalaj mapę przy szybkiej jeździe</button>
   </div></details>
   <details><summary>Wygląd mapy</summary><div>
+    <button class="przel" type="button" role="switch" data-ust="pokZgl"><i></i>Pokazuj zgłoszenia na mapie</button>
+    <button class="przel" type="button" role="switch" data-ust="pokRad"><i></i>Pokazuj fotoradary na mapie</button>
     <p>Mapa</p>
     <div class="wybor" role="group" aria-label="Jasna czy ciemna mapa"><button type="button" data-ust="tryb" value="auto">Auto</button><button type="button" data-ust="tryb" value="jasny">Jasna</button><button type="button" data-ust="tryb" value="ciemny">Ciemna</button></div>
     <p class="drobne">Auto ściemnia mapę po zachodzie słońca.</p>
@@ -286,7 +289,7 @@
   <div id="szukajSkroty" role="group" aria-label="Rodzaje miejsc w pobliżu"></div>
   <p id="szukajInfo" role="status"></p>
   <div id="szukajWyniki"></div>
-  <p class="drobne">Miejsca i adresy z OpenStreetMap, stan z 28.12.2026. Mogą być niepełne. Wyszukiwanie działa w telefonie i niczego nie wysyła.</p>
+  <p class="drobne">Miejsca i adresy z OpenStreetMap, stan z 29.12.2026. Mogą być niepełne. Wyszukiwanie działa w telefonie i niczego nie wysyła.</p>
 </dialog>
 
 <dialog id="zglDialog" aria-labelledby="zglTytul">
@@ -298,9 +301,11 @@
 </dialog>
 
 <dialog id="trasyDialog" aria-labelledby="trasyTytul">
-  <div class="naglowek"><h2 id="trasyTytul">Zapisane trasy</h2><button type="button" data-zamknij>Gotowe</button></div>
-  <p id="trasyPusto">Nie masz jeszcze zapisanych tras. Ułóż trasę i dotknij „Zapisz”.</p>
+  <div class="naglowek"><h2 id="trasyTytul">Trasy</h2><button type="button" data-zamknij>Gotowe</button></div>
+  <div id="trasyZakladki" class="wybor" role="group" aria-label="Która lista"><button type="button" value="zapisane">Zapisane</button><button type="button" value="historia">Historia</button></div>
+  <p id="trasyPusto"></p>
   <div id="trasyLista"></div>
+  <button id="trasyWyczysc" type="button" hidden>Wyczyść całą historię</button>
   <p class="drobne">Trasy są zapisane w tym telefonie. Przy otwarciu liczę je od nowa, żeby ominęły nowe zgłoszenia.</p>
 </dialog>
 
@@ -351,19 +356,19 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=23"></script>
-<script src="radary.js?v=23"></script>
-<script src="jedz.js?v=23"></script>
-<script src="ustawienia.js?v=23"></script>
-<script src="plan.js?v=23"></script>
-<script src="trasy.js?v=23"></script>
-<script src="szukaj.js?v=23"></script>
-<script src="auto.js?v=23"></script>
-<script src="zdjecia.js?v=23"></script>
-<script src="zgloszenia.js?v=23"></script>
-<script src="pogoda.js?v=23"></script>
-<script src="mapy.js?v=23"></script>
-<script src="start.js?v=23"></script>
-<script src="testy.js?v=23"></script>
+<script src="app.js?v=24"></script>
+<script src="radary.js?v=24"></script>
+<script src="jedz.js?v=24"></script>
+<script src="ustawienia.js?v=24"></script>
+<script src="plan.js?v=24"></script>
+<script src="trasy.js?v=24"></script>
+<script src="szukaj.js?v=24"></script>
+<script src="auto.js?v=24"></script>
+<script src="zdjecia.js?v=24"></script>
+<script src="zgloszenia.js?v=24"></script>
+<script src="pogoda.js?v=24"></script>
+<script src="mapy.js?v=24"></script>
+<script src="start.js?v=24"></script>
+<script src="testy.js?v=24"></script>
 </body>
 </html>

@@ -1,51 +1,84 @@
 'use strict';
-// Zapisane mapy: całe województwo w telefonie, na jazdę bez zasięgu. Na razie Dolny Śląsk, bo tylko dla niego są drogi.
-// Kafelki leżą w osobnej pamięci, której sw.js nie sprząta; klucz kafelka jest bez daty wydania mapy, tak samo jak w sw.js.
-const WOJ = 'gruntowki-woj-dolnoslaskie', WOJ_STAN = 'gruntowki-woj', WOJ_MB = 420;
-let wojStan = wczytaj(WOJ_STAN, {}), wojTrwa = false;      // {gotowe, z, ile, kiedy, wydanie}
+// Zapisane mapy: całe województwa w telefonie, na jazdę bez zasięgu. Wybiera się je na mapce.
+// Kafelki leżą w osobnych pamięciach, po jednej na województwo, których sw.js nie sprząta; klucz kafelka jest bez daty wydania mapy, tak samo jak w sw.js.
+const WOJ = 'gruntowki-woj-', WOJ_STAN = 'gruntowki-woj', WOJ_PAMIEC = {ds: 'dolnoslaskie', op: 'opolskie', lb: 'lubuskie', wk: 'wielkopolskie'}, WOJ_MB = {ds: 420, op: 210, lb: 300, wk: 600};
+// kształty do mapki: granice z OpenStreetMap, uproszczone; dwie liczby to miejsce na napis
+const WOJ_KSZTALT = {
+  ds: ['M125 210 122 212 123 213 122 219 117 219 115 223 114 229 110 228 106 233 112 241 113 246 112 247 111 245 105 248 99 255 94 252 93 246 85 239 84 235 80 236 77 232 82 226 84 227 88 221 83 215 78 215 76 218 73 215 69 220 68 219 69 218 68 214 62 214 60 209 55 210 44 205 41 207 40 203 37 199 36 193 32 193 32 190 30 192 27 191 23 192 25 194 24 201 17 201 24 183 26 172 23 166 25 164 33 159 39 163 42 154 46 154 51 160 56 155 55 152 60 151 61 144 62 141 67 139 67 135 76 138 75 141 78 141 80 145 86 136 92 136 98 141 96 145 102 146 103 150 110 153 121 151 123 146 133 147 137 151 134 156 136 162 145 163 143 166 145 169 144 174 147 178 141 180 139 178 136 181 137 186 135 187 136 192 131 194 131 198 128 197 129 200 126 204 127 206 123 208 125 210Z', 80, 184],
+  op: ['M132 243 127 243 127 239 124 239 121 235 108 230 110 228 114 229 117 219 123 218 123 213 122 212 125 210 123 208 127 206 126 204 129 200 128 197 131 198 131 194 136 192 135 187 137 186 136 181 138 178 141 180 148 178 147 182 151 184 163 179 176 183 177 185 180 181 181 186 185 187 186 190 182 195 184 197 183 202 178 206 181 209 177 212 178 218 181 219 183 222 180 224 175 223 176 228 177 230 172 228 172 232 174 244 171 244 166 247 167 248 158 250 159 254 156 258 158 262 156 261 152 264 150 264 146 261 144 255 138 251 145 247 145 241 142 239 139 243 132 243Z', 153, 220],
+  lb: ['M61 143 63 141 67 139 67 135 76 138 75 141 78 141 80 145 86 136 84 129 72 128 74 121 69 122 67 120 68 117 61 113 63 110 62 103 64 94 60 90 64 89 58 76 59 71 66 69 65 64 63 63 67 60 66 47 67 42 63 42 59 46 60 47 58 51 52 52 48 49 40 54 37 53 39 57 37 59 28 62 20 58 21 61 19 61 13 75 8 74 5 77 9 80 7 83 8 86 4 93 6 100 12 104 10 113 14 116 11 128 6 134 14 145 13 154 22 158 23 166 33 159 39 163 42 154 46 154 51 160 56 155 55 152 60 151 61 143Z', 36, 104],
+  wk: ['M62 105 63 110 61 113 68 117 67 120 69 122 74 121 72 128 84 129 85 136 96 139 98 142 96 145 102 146 104 151 111 153 121 151 121 147 126 146 135 149 137 153 134 156 136 162 145 162 143 166 145 169 145 176 149 178 148 183 153 184 163 178 163 172 160 173 159 167 164 164 165 159 170 162 172 158 171 145 174 142 175 133 178 131 186 133 189 126 187 123 187 116 196 115 196 107 203 107 204 104 204 102 201 102 201 97 196 93 196 95 189 97 186 91 179 86 173 88 171 83 167 87 163 85 160 84 160 82 155 83 155 80 152 80 150 76 145 76 145 75 142 78 139 71 132 73 133 69 130 67 130 65 134 65 135 55 125 51 129 40 127 39 126 35 130 34 131 31 123 24 129 16 124 12 112 14 107 4 101 6 100 13 97 16 88 16 87 18 89 23 99 29 96 32 96 35 93 34 90 39 86 39 82 48 74 49 66 47 67 59 63 63 65 64 66 69 59 71 58 76 64 89 60 90 64 93 62 105Z', 118, 100]};
+let wojStan = wczytaj(WOJ_STAN, {}), wojTrwa = '', wojWybrane = 'ds';      // {województwo: {gotowe, z, ile, kiedy, dane: folder dróg}}
 if (!wojStan || typeof wojStan !== 'object') wojStan = {};
+// do wersji 23 był tu sam Dolny Śląsk
+if ('z' in wojStan || 'gotowe' in wojStan) wojStan = {ds: wojStan};
 const BEZ_DATY = /^(https:\/\/tiles\.openfreemap\.org\/planet)\/([^/]+)(\/\d+\/\d+\/\d+\.pbf)$/;
 // wszystkie kafelki, które dotykają obszarów z drogami: podkład do 14, rzeźba do 12
-async function listaWoj(wzor) {
-  const w = new Set(), r = new Set(), n = [...await wezSpis()];
-  for (const k of n) {
-    const [i, j] = k.split('_').map(Number), a = i * KX, b = j * KY;
+async function listaWoj(k, wzor) {
+  const w = new Set(), r = new Set(), n = [...await wezSpis()].filter(([, l]) => l.includes(k)).map(([a]) => a);
+  for (const q of n) {
+    const [i, j] = q.split('_').map(Number), a = i * KX, b = j * KY;
     for (let z = 6; z <= 14; z++) { const [, x0, y1] = kafelM(a, b, z).split('/').map(Number), [, x1, y0] = kafelM(a + KX - 1e-6, b + KY - 1e-6, z).split('/').map(Number); for (let x = x0; x <= x1; x++) for (let y = y0; y <= y1; y++) { w.add(z + '/' + x + '/' + y); if (z > 7 && z < 13) r.add(z + '/' + x + '/' + y); } }
   }
-  const url = (u, k) => { const [z, x, y] = k.split('/'); return u.replace('{z}', z).replace('{x}', x).replace('{y}', y); };
+  const url = (u, q) => { const [z, x, y] = q.split('/'); return u.replace('{z}', z).replace('{x}', x).replace('{y}', y); };
   // najpierw ogólne kafelki, potem szczegóły, żeby przerwane pobieranie też się do czegoś nadawało
   const poz = l => [...l].sort((p, q) => parseInt(p) - parseInt(q));
-  return {mapa: [...poz(r).map(k => url(RZEZBA, k)), ...poz(w).map(k => url(wzor, k))], drogi: n.flatMap(k => [DANE + k + '.json', DANE + 'a_' + k + '.json'])};
+  return {mapa: wzor ? [...poz(r).map(q => url(RZEZBA, q)), ...poz(w).map(q => url(wzor, q))] : [], drogi: await drogiWoj(k, n)};
+}
+async function drogiWoj(k, n) {
+  const adr = await wezPlik(k + '/adresy.json');
+  return [...['siec.bin', 'granica.json', 'wymiary.json', 'wolno.json', 'dzialki.json', 'miejsca.json', 'adresy.json'].map(p => DANE + k + '/' + p), ...n.map(q => `${DANE}${k}/${q}.json`), ...[...new Set(adr.map(q => q[4]))].map(q => `${DANE}${k}/a_${q}.json`)];
 }
 const wzorKafla = () => { const src = mapa && Object.entries(mapa.getStyle()?.sources || {}).find(([, s]) => s.type === 'vector')?.[0]; return src && mapa.getSource(src)?.tiles?.[0]; };
-async function pobierzWoj() {
-  if (wojTrwa) { wojTrwa = false; pokazMapy(); return; }
+// drogi i adresy trafiają do pamięci danych, tak jak przy zwykłym oglądaniu mapy
+const pobierzDrogi = async u => { const o = await fetch(u); if (!o.ok && o.status !== 404) throw 0; await o.arrayBuffer(); };
+async function pobierzWoj(k) {
+  if (wojTrwa) { wojTrwa = ''; pokazMapy(); return; }
   const wzor = wzorKafla(); if (!wzor || !window.caches) { $('mapyStan').textContent = 'Potrzebny jest zasięg. Otwórz mapę z internetem i spróbuj jeszcze raz.'; return; }
-  wojTrwa = true; pokazMapy(); navigator.storage?.persist?.().catch(() => {}); trzymajEkran();
-  let zle = 0;
+  wojTrwa = k; $('mapyStan').textContent = ''; pokazMapy(); navigator.storage?.persist?.().catch(() => {}); trzymajEkran();
+  let zle = 0; const trwa = () => wojTrwa === k;
   try {
-    const wolne = await navigator.storage?.estimate?.().catch(() => null); if (wolne?.quota && wolne.quota - wolne.usage < 5e8) throw new Error('miejsce');
-    const c = await caches.open(WOJ), jest = new Set((await c.keys()).map(q => q.url)), {mapa: l, drogi} = await listaWoj(wzor), klucz = u => { const m = u.match(BEZ_DATY); return m ? m[1] + m[3] : u; }, wydanie = u => u.match(BEZ_DATY)?.[2] || '';
+    const wolne = await navigator.storage?.estimate?.().catch(() => null); if (wolne?.quota && wolne.quota - wolne.usage < (WOJ_MB[k] + 80) * 1e6) throw new Error('miejsce');
+    const c = await caches.open(WOJ + WOJ_PAMIEC[k]), jest = new Set((await c.keys()).map(q => q.url)), {mapa: l, drogi} = await listaWoj(k, wzor), klucz = u => { const m = u.match(BEZ_DATY); return m ? m[1] + m[3] : u; }, wydanie = u => u.match(BEZ_DATY)?.[2] || '';
     const brak = l.filter(u => !jest.has(klucz(u))); let zrobione = l.length - brak.length; const razem = l.length + drogi.length;
-    const postep = () => { wojStan = {...wojStan, gotowe: false, z: razem, ile: zrobione}; if (zrobione % 40 === 0) { zachowaj(WOJ_STAN, wojStan); pokazMapy(); } };
-    const robotnik = async (lista, f) => { while (lista.length && wojTrwa && zle < 25) { const u = lista.shift(); try { await f(u); zrobione++; } catch (e) { if (e?.name === 'QuotaExceededError') throw e; zle++; lista.push(u); await new Promise(r => setTimeout(r, 1500)); } postep(); } };
+    const postep = () => { wojStan[k] = {...wojStan[k], gotowe: false, z: razem, ile: zrobione}; if (zrobione % 40 === 0) { zachowaj(WOJ_STAN, wojStan); pokazMapy(); } };
+    const robotnik = async (lista, f) => { while (lista.length && trwa() && zle < 25) { const u = lista.shift(); try { await f(u); zrobione++; } catch (e) { if (e?.name === 'QuotaExceededError') throw e; zle++; lista.push(u); await new Promise(r => setTimeout(r, 1500)); } postep(); } };
     const kafel = async u => { const o = await fetch(u, {cache: 'no-store'}); if (!o.ok && o.status !== 404 && o.status !== 204) throw 0; const b = o.ok ? await o.arrayBuffer() : new ArrayBuffer(0); await c.put(klucz(u), new Response(b, {headers: {'content-type': o.headers.get('content-type') || '', 'x-wydanie': wydanie(u)}})); };
-    // drogi i adresy trafiają do pamięci danych, tak jak przy zwykłym oglądaniu mapy; nie każdy obszar ma adresy
-    await Promise.all([1, 2, 3].map(() => robotnik(drogi, async u => { const o = await fetch(u); if (!o.ok && o.status !== 404) throw 0; await o.arrayBuffer(); })));
+    await Promise.all([1, 2, 3].map(() => robotnik(drogi, pobierzDrogi)));
     await Promise.all([1, 2, 3, 4, 5, 6].map(() => robotnik(brak, kafel)));
-    if (wojTrwa && !brak.length && !drogi.length) { wojStan = {gotowe: true, z: razem, ile: razem, kiedy: Date.now()}; podpisz('Dolny Śląsk zapisany w telefonie', 4000); }
+    if (trwa() && !brak.length && !drogi.length) { wojStan[k] = {gotowe: true, z: razem, ile: razem, kiedy: Date.now(), dane: DANE}; podpisz(WOJE[k] + ': mapa zapisana w telefonie', 4000); }
     $('mapyStan').textContent = zle >= 25 ? 'Zasięg jest za słaby. Reszta pobierze się, gdy dotkniesz „Pobierz dalej”.' : '';
-  } catch (e) { $('mapyStan').textContent = e?.message === 'miejsce' || e?.name === 'QuotaExceededError' ? 'W telefonie jest za mało wolnego miejsca. Potrzeba około 500 MB.' : 'Nie udało się pobrać mapy. Sprawdź zasięg i spróbuj jeszcze raz.'; }
-  wojTrwa = false; zachowaj(WOJ_STAN, wojStan); pokazMapy();
+  } catch (e) { $('mapyStan').textContent = e?.message === 'miejsce' || e?.name === 'QuotaExceededError' ? `W telefonie jest za mało wolnego miejsca. Potrzeba około ${WOJ_MB[k] + 80} MB.` : 'Nie udało się pobrać mapy. Sprawdź zasięg i spróbuj jeszcze raz.'; }
+  if (trwa()) wojTrwa = ''; zachowaj(WOJ_STAN, wojStan); pokazMapy();
 }
+const stanWoj = k => { const s = wojStan[k] || {}; return {...s, trwa: wojTrwa === k, czesc: !s.gotowe && s.ile > 0, proc: s.z ? Math.min(99, Math.floor(s.ile / s.z * 100)) : 0}; };
 function pokazMapy() {
-  const s = wojStan, ma = s.gotowe, czesc = !ma && s.ile > 0, proc = s.z ? Math.min(99, Math.floor(s.ile / s.z * 100)) : 0;
-  $('startMapy').lastChild.textContent = ma ? 'Mapa zapisana' : wojTrwa ? `Zapisuję ${proc}%` : 'Zapisane mapy';
-  $('mapyOpis').textContent = ma ? `Zapisany ${new Date(s.kiedy).toLocaleDateString('pl-PL')}. Mapa, drogi, adresy i cieniowanie działają bez zasięgu.` : wojTrwa ? `Pobieram, gotowe ${proc}%. Nie zamykaj apki i nie gaś ekranu.` : czesc ? `Pobrane w ${proc}%. Resztę możesz dokończyć w dowolnej chwili.` : `Około ${WOJ_MB} MB. Najlepiej pobierać przez Wi-Fi.`;
-  $('mapyPasek').hidden = !wojTrwa && !czesc; $('mapyPasek').firstElementChild.style.width = proc + '%';
-  $('mapyPobierz').hidden = ma; $('mapyPobierz').textContent = wojTrwa ? 'Zatrzymaj' : czesc ? 'Pobierz dalej' : 'Pobierz Dolny Śląsk'; $('mapyUsun').hidden = wojTrwa || !ma && !czesc;
+  const k = wojWybrane, {gotowe, kiedy, trwa, czesc, proc} = stanWoj(k), ile = Object.keys(WOJE).filter(w => wojStan[w]?.gotowe).length;
+  $('startMapy').lastChild.textContent = wojTrwa ? `Zapisuję ${stanWoj(wojTrwa).proc}%` : ile ? `Zapisane mapy (${ile})` : 'Zapisane mapy';
+  $('mapyMapka').innerHTML = Object.entries(WOJ_KSZTALT).sort(([a], [b]) => (a === k) - (b === k)).map(([w, [d]]) => { const s = stanWoj(w); return `<path data-woj="${w}" class="${s.gotowe ? 'jest' : s.trwa || s.czesc ? 'czesc' : ''}${w === k ? ' wybrane' : ''}" d="${d}"/>`; }).join('') + Object.entries(WOJ_KSZTALT).map(([w, [, x, y]]) => `<text x="${x}" y="${y}">${WOJE[w].split(' ').map((s, i, l) => `<tspan x="${x}" dy="${i ? 13 : l.length > 1 ? -6 : 0}">${s}</tspan>`).join('')}</text>`).join('');
+  $('mapyWybor').querySelectorAll('button').forEach(b => { b.setAttribute('aria-pressed', b.value === k); b.classList.toggle('jest', !!wojStan[b.value]?.gotowe); });
+  $('mapyNazwa').textContent = WOJE[k];
+  $('mapyOpis').textContent = gotowe ? `Zapisane ${new Date(kiedy).toLocaleDateString('pl-PL')}. Mapa, drogi, adresy i cieniowanie działają bez zasięgu.` : trwa ? `Pobieram, gotowe ${proc}%. Nie zamykaj apki i nie gaś ekranu.` : czesc ? `Pobrane w ${proc}%. Resztę możesz dokończyć w dowolnej chwili.` : `Około ${WOJ_MB[k]} MB. Najlepiej pobierać przez Wi-Fi.`;
+  $('mapyPasek').hidden = !trwa && !czesc; $('mapyPasek').firstElementChild.style.width = proc + '%';
+  $('mapyPobierz').hidden = !!gotowe; $('mapyPobierz').disabled = !!wojTrwa && !trwa; $('mapyPobierz').textContent = trwa ? 'Zatrzymaj' : wojTrwa ? `Poczekaj, pobieram: ${WOJE[wojTrwa]}` : czesc ? 'Pobierz dalej' : 'Pobierz'; $('mapyUsun').hidden = trwa || !gotowe && !czesc;
 }
-$('mapyPobierz').onclick = pobierzWoj;
-$('mapyUsun').onclick = async () => { if (!confirm('Usunąć zapisaną mapę Dolnego Śląska z telefonu?')) return; try { await caches.delete(WOJ); } catch {} wojStan = {}; zachowaj(WOJ_STAN, wojStan); $('mapyStan').textContent = 'Usunięta.'; pokazMapy(); };
+const wybierzWoj = k => { wojWybrane = k; $('mapyStan').textContent = ''; pokazMapy(); };
+$('mapyWybor').replaceChildren(...Object.entries(WOJE).map(([k, n]) => { const b = document.createElement('button'); b.type = 'button'; b.value = k; b.textContent = n; b.onclick = () => wybierzWoj(k); return b; }));
+$('mapyMapka').onclick = e => { const k = e.target.dataset?.woj; if (k) wybierzWoj(k); };
+$('mapyPobierz').onclick = () => pobierzWoj(wojWybrane);
+$('mapyUsun').onclick = async () => {
+  const k = wojWybrane; if (!confirm(`Usunąć z telefonu zapisaną mapę: ${WOJE[k]}?`)) return;
+  try { await caches.delete(WOJ + WOJ_PAMIEC[k]); const c = await caches.open('gruntowki-d3'); for (const q of await c.keys()) if (q.url.includes(`/${DANE}${k}/`)) await c.delete(q); } catch {}
+  delete wojStan[k]; zachowaj(WOJ_STAN, wojStan); $('mapyStan').textContent = 'Usunięta.'; pokazMapy();
+};
 const otworzMapy = () => { $('mapyStan').textContent = ''; pokazMapy(); $('mapyOkno').showModal(); };
 $('startMapy').onclick = otworzMapy; $('mapyMenu').onclick = () => { menu(false); otworzMapy(); };
+// nowa wersja przyniosła nowe dane dróg: zapisane województwa dobieram w tle, sam podkład zostaje
+async function odswiezDrogiWoj() {
+  for (const k of Object.keys(WOJE)) {
+    const s = wojStan[k]; if (!s?.gotowe || s.dane === DANE) continue;
+    try { for (const u of (await listaWoj(k, null)).drogi) await pobierzDrogi(u); s.dane = DANE; zachowaj(WOJ_STAN, wojStan); } catch { return; }
+  }
+}
+// dopiero gdy sw.js działa, bo to on odkłada pliki w telefonie
+navigator.serviceWorker?.ready.then(() => setTimeout(odswiezDrogiWoj, 15000)).catch(() => {}); addEventListener('online', () => setTimeout(odswiezDrogiWoj, 5000));

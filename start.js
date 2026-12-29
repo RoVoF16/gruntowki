@@ -44,20 +44,20 @@ function otworzStart() {
   pokazTlo(tlo.nr); pokazStart(); $('panel').scrollTop = 0; odswiezPogode();
 }
 function zamknijStart() { document.body.classList.remove('start'); clearInterval(tloTik); if (nasluch == null) ruszGps(); }
-// o auto pytam tylko wtedy, gdy jest z czego wybierać
-function ktoreAuto(potem) {
-  if (garaz.auta.length < 2) { potem(); return; }
-  $('ktoreLista').replaceChildren(...garaz.auta.map((a, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = a.n; b.setAttribute('aria-pressed', i === garaz.nr); b.onclick = () => { $('ktoreOkno').close(); wybierzAuto(i); potem(); }; return b; }));
+// o auto pytam raz, przy otwarciu apki, i tylko wtedy, gdy jest z czego wybierać; później zmienia się je w garażu
+function ktoreAuto() {
+  if (garaz.auta.length < 2) return;
+  $('ktoreLista').replaceChildren(...garaz.auta.map((a, i) => { const b = document.createElement('button'); b.type = 'button'; b.textContent = a.n; b.setAttribute('aria-pressed', i === garaz.nr); b.onclick = () => { $('ktoreOkno').close(); wybierzAuto(i); }; return b; }));
   $('ktoreOkno').showModal();
 }
-// nowa trasa z panelu: poprzednia nie ginie, tylko trafia na listę jako „Ostatnia trasa”
+// nowa trasa z panelu: poprzednia nie ginie, tylko trafia do historii albo do zapisanych
 function nowaZPanelu() {
   let prob = 0; const dalej = () => { if (plan.cele.length && plan.liczy && prob++ < 40) { $('startHaslo').textContent = 'Chwila, odkładam poprzednią trasę…'; setTimeout(dalej, 250); return; } zamknijStart(); if (plan.cele.length) odlozTrase(); otworzPlan(true); };
   dalej();
 }
 $('startGaraz').onclick = () => otworzGaraz();
-$('startPlanuj').onclick = () => ktoreAuto(nowaZPanelu);
-$('startMapa').onclick = () => ktoreAuto(() => { zamknijStart(); if (ostatni) $('wroc').onclick(); });
+$('startPlanuj').onclick = nowaZPanelu;
+$('startMapa').onclick = () => { zamknijStart(); if (ostatni) $('wroc').onclick(); };
 $('startZglos').onclick = () => { zamknijStart(); $('zglosPrzycisk').onclick(); };
 $('startDalej').onclick = () => { zamknijStart(); jedzDalej(); };
 $('startTrasy').onclick = () => $('trasyMenu').onclick();
@@ -77,6 +77,6 @@ zastosujTryb();
   const p = trwajacy();
   // strona odświeżyła się w trakcie jazdy: prowadzę dalej bez pytania; tak samo bez panelu otwieram linki
   if (p && !p.koniec && Date.now() - p.kiedy < 3 * 60000) { document.body.classList.remove('start'); jedzDalej(); }
-  else if (naStarcie() && $('przerwana').hidden && !plan.otwarty) otworzStart();
+  else if (naStarcie() && $('przerwana').hidden && !plan.otwarty) { otworzStart(); ktoreAuto(); }
   else document.body.classList.remove('start');
 }
