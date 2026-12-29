@@ -1,7 +1,7 @@
 // Trzyma w telefonie pliki strony i oglądaną mapę, żeby apka działała bez zasięgu.
 // Przy każdej zmianie podnieś numer W tutaj, WERSJA w app.js oraz ?v= w index.html i plan.js. Przy nowych danych zmień folder d3 na d4, tutaj, w app.js, mapy.js i trasa.js.
-const W = 25, PAMIEC = 'gruntowki-' + W, DANE = 'gruntowki-d3', MAPA = 'gruntowki-mapa', NAJWIECEJ = 5000, WOJ = 'gruntowki-woj-';   // WOJ: całe województwa pobrane w mapy.js, tych nie sprzątam
-const PLIKI = ['./', ...['styl.css', 'app.js', 'radary.js', 'jedz.js', 'ustawienia.js', 'plan.js', 'trasy.js', 'szukaj.js', 'auto.js', 'zdjecia.js', 'zgloszenia.js', 'zapis.js', 'teren.js', 'pogoda.js', 'mapy.js', 'start.js', 'testy.js', 'trasa.js'].map(p => `${p}?v=${W}`), 'radary.json', 'obszary.json', 'auta.json', 'tla/1.webp', 'tla/2.webp', 'tla/3.webp', 'tla/4.webp', 'ikona.svg', 'ikona-180.png', 'manifest.webmanifest'];
+const W = 26, PAMIEC = 'gruntowki-' + W, DANE = 'gruntowki-d3', MAPA = 'gruntowki-mapa', NAJWIECEJ = 5000, WOJ = 'gruntowki-woj-';   // WOJ: całe województwa pobrane w mapy.js, tych nie sprzątam
+const PLIKI = ['./', ...['styl.css', 'app.js', 'radary.js', 'jedz.js', 'ustawienia.js', 'plan.js', 'trasy.js', 'szukaj.js', 'okolica.js', 'auto.js', 'zdjecia.js', 'zgloszenia.js', 'zapis.js', 'teren.js', 'pogoda.js', 'mapy.js', 'start.js', 'testy.js', 'trasa.js'].map(p => `${p}?v=${W}`), 'radary.json', 'obszary.json', 'punkty.json', 'auta.json', 'tla/1.webp', 'tla/2.webp', 'tla/3.webp', 'tla/4.webp', 'ikona.svg', 'ikona-180.png', 'manifest.webmanifest'];
 // od razu tylko Dolny Śląsk; pozostałe województwa zapisują się, gdy ktoś tam zajrzy, pojedzie albo je pobierze
 const DROGI = ['d3/spis.json', ...['wolno.json', 'siec.bin', 'granica.json', 'miejsca.json', 'adresy.json', 'dzialki.json', 'wymiary.json'].map(p => 'd3/ds/' + p)];
 // silnik mapy, jej styl i opis: potrzebne już po pierwszym otwarciu, a wtedy ten plik jeszcze niczego nie przechwytuje

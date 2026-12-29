@@ -201,8 +201,6 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--dolem
 .zwiniety #planGuziki{margin-bottom:12px}
 /* wysoki panel: punkty jeden pod drugim */
 .lista #rzad{display:block;position:relative;margin-right:0}
-.lista #szukajPlan{position:absolute;top:0;left:0}
-.lista #punkty>button{margin-left:60px}
 .lista #punkty{flex-direction:column;align-items:stretch;overflow:visible;padding:0;touch-action:pan-y}
 .lista #punkty>button{text-align:left}
 .wiersz{display:flex;align-items:center;gap:6px}
@@ -212,6 +210,26 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--dolem
 .nazwaP span{display:block;font-size:15px;font-weight:500;color:var(--pyl)}
 .dodajP{display:flex;flex-wrap:wrap;gap:8px}
 .dodajP:empty{display:none}
+#planTresc #okolicaPlan{min-height:46px;margin-bottom:10px;padding:0 14px;font-size:17px;text-align:left}
+#okolicaPlan svg{flex:none;width:24px;height:24px;color:var(--uwaga)}
+#okolicaPlan span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#okolicaRodzaje{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#okolicaRodzaje button{display:grid;grid-template-columns:32px 1fr;align-items:center;gap:0 10px;min-height:62px;padding:6px 10px;font-size:16px;line-height:1.15;text-align:left}
+#okolicaRodzaje svg{grid-row:1/3;width:32px;height:32px}
+#okolicaRodzaje span{align-self:end;min-width:0;font-weight:600}
+#okolica h3{margin:16px 0 8px}
+#okolicaRodzaje i{align-self:start;font-size:15px;font-style:normal;font-variant-numeric:tabular-nums;color:var(--pyl)}
+#okolicaRodzaje button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+#okolicaRodzaje button[aria-pressed=true] i{color:inherit}
+#okolica .wybor{margin-bottom:10px}
+#okolica .wybor button{min-height:48px;padding:0 4px;font-size:16px}
+#okolicaPokaz{position:sticky;box-shadow:0 0 0 8px var(--ziemia);bottom:calc(12px + env(safe-area-inset-bottom));width:100%}
+#okolicaPokaz:disabled{opacity:1;background:var(--ziemia2);color:var(--pyl)}
+#okolicaPasek{position:fixed;z-index:1;top:calc(14px + env(safe-area-inset-top));left:calc(64px + env(safe-area-inset-left));right:calc(64px + env(safe-area-inset-right));display:flex;align-items:center;gap:6px;max-width:420px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--ziemia);line-height:1.15;font-size:16px}
+#okolicaPasek b{flex:1}
+#okolicaPasek button{min-height:40px;padding:0 10px;font-size:15px}
+.okolicuje #stanopis{display:none}
+#podgladNazwa span{display:block;margin-top:3px;font-size:15px;font-weight:500;color:var(--pyl)}
 #warianty{display:grid;gap:8px;margin-bottom:10px}
 #warianty button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:78px;padding:6px 4px;border-radius:14px;text-align:center;line-height:1.15;font-variant-numeric:tabular-nums}
 #warianty b{font:700 23px/1 var(--cyfry);white-space:nowrap}
@@ -262,7 +280,7 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--dolem
 .zIkona svg{width:28px;height:28px}
 dialog{border:2px solid #4f4031;color:var(--kreda);background:var(--ziemia);overscroll-behavior:contain}
 dialog::backdrop{background:rgb(27 22 17/.6)}
-#ustawienia,#garazOkno,#pogodaOkno,#mapyOkno,#szukaj,#zglDialog,#trasyDialog{width:100%;max-width:560px;height:100%;max-height:100%;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right)) calc(28px + var(--dolem)) calc(16px + env(safe-area-inset-left))}
+#ustawienia,#garazOkno,#pogodaOkno,#mapyOkno,#szukaj,#zglDialog,#trasyDialog,#okolica{width:100%;max-width:560px;height:100%;max-height:100%;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right)) calc(28px + var(--dolem)) calc(16px + env(safe-area-inset-left))}
 .naglowek{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 -16px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--ziemia)}
 .naglowek h2{margin:0;font:700 30px/1.05 var(--cyfry)}
 .naglowek button{background:var(--uwaga);color:var(--ziemia);font-weight:700}

@@ -14,7 +14,7 @@
 <meta name="apple-mobile-web-app-title" content="Gruntówki">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=25">
+<link rel="stylesheet" href="styl.css?v=26">
 </head>
 <body class="start">
 <script>if (location.hash.length > 1) document.body.className = '';</script>
@@ -36,6 +36,7 @@
   <div class="wybor" role="group" aria-label="Podkład mapy"><button type="button" data-ust="podklad" value="teren">Teren</button><button type="button" data-ust="podklad" value="mapa">Mapa</button><button type="button" data-ust="podklad" value="zdjecia">Satelita</button></div>
 </div>
 <button id="zglosPrzycisk" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M12 44V6h26l-7 9 7 9H12"/></svg>Zgłoś<b id="zglosIle" aria-label="do uzupełnienia" hidden></b></button>
+<div id="okolicaPasek" role="status" hidden><b id="okolicaTekst"></b><button id="okolicaZmien" type="button">Zmień</button><button id="okolicaUkryj" type="button">Ukryj</button></div>
 <div id="gorap">
 <div id="skret" hidden>
   <div id="skretRys"></div>
@@ -89,6 +90,7 @@
       <div id="planGuziki"><button id="planAnuluj" type="button">Anuluj</button><button id="planZapisz" type="button" disabled>Zapisz</button><button id="planGotowe" type="button" disabled>Jedź</button></div>
       <div id="planTresc">
         <button id="szukajPlan" type="button"><span id="szukajPlanTekst">Dokąd? Wpisz adres</span><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="21" cy="21" r="13"/><path d="m31 31 11 11"/></svg></button>
+        <button id="okolicaPlan" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M24 44S9 29 9 19a15 15 0 0 1 30 0c0 10-15 25-15 25Z"/><circle cx="24" cy="19" r="5"/></svg><span id="okolicaPlanTekst">Pokaż miejsca w okolicy</span></button>
         <div id="warianty" role="group" aria-label="Trasy do wyboru" hidden></div>
         <div id="rzad"><div id="punkty"></div></div>
         <div id="powrot" role="group" aria-label="Rodzaj trasy"><button type="button" value="">W jedną stronę</button><button type="button" value="petla">Pętla</button><button type="button" value="asfalt">Powrót asfaltem</button></div>
@@ -166,6 +168,15 @@
   <div class="dwa"><button id="zglosPalcem" type="button">Inne miejsce na mapie</button><button id="zglosLista" type="button">Moje zgłoszenia</button></div>
 </section>
 <div id="karta" role="alertdialog" aria-labelledby="kartaTekst" hidden><b id="kartaTekst"></b><div class="dwa"><button id="kartaA" type="button"></button><button id="kartaB" type="button"></button></div></div>
+<dialog id="okolica" aria-labelledby="okolicaTytul">
+  <div class="naglowek"><h2 id="okolicaTytul">Miejsca w okolicy</h2><button id="okolicaZamknij" type="button">Zamknij</button></div>
+  <div id="okolicaRodzaje" role="group" aria-label="Rodzaje miejsc"></div>
+  <h3>Jak daleko</h3>
+  <div id="okolicaKm" class="wybor" role="group" aria-label="Promień"></div>
+  <div id="okolicaSkad" class="wybor" role="group" aria-label="Skąd liczyć"><button type="button" value="ja">Wokół mnie</button><button type="button" value="mapa">Wokół środka mapy</button></div>
+  <p id="okolicaInfo" class="drobne" role="status"></p>
+  <button id="okolicaPokaz" class="glowny" type="button">Pokaż na mapie</button>
+</dialog>
 <div id="podglad" role="status" hidden><b id="podgladNazwa"></b><button id="podgladJedz" type="button">Jedź tu</button><button id="podgladZamknij" type="button">Zamknij</button></div>
 <div id="wskaz" role="status" hidden><p id="wskazTekst"></p><button id="wskazAnuluj" type="button">Anuluj</button></div>
 
@@ -376,21 +387,22 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=25"></script>
-<script src="radary.js?v=25"></script>
-<script src="jedz.js?v=25"></script>
-<script src="ustawienia.js?v=25"></script>
-<script src="plan.js?v=25"></script>
-<script src="trasy.js?v=25"></script>
-<script src="szukaj.js?v=25"></script>
-<script src="auto.js?v=25"></script>
-<script src="zdjecia.js?v=25"></script>
-<script src="zgloszenia.js?v=25"></script>
-<script src="zapis.js?v=25"></script>
-<script src="teren.js?v=25"></script>
-<script src="pogoda.js?v=25"></script>
-<script src="mapy.js?v=25"></script>
-<script src="start.js?v=25"></script>
-<script src="testy.js?v=25"></script>
+<script src="app.js?v=26"></script>
+<script src="radary.js?v=26"></script>
+<script src="jedz.js?v=26"></script>
+<script src="ustawienia.js?v=26"></script>
+<script src="plan.js?v=26"></script>
+<script src="trasy.js?v=26"></script>
+<script src="szukaj.js?v=26"></script>
+<script src="okolica.js?v=26"></script>
+<script src="auto.js?v=26"></script>
+<script src="zdjecia.js?v=26"></script>
+<script src="zgloszenia.js?v=26"></script>
+<script src="zapis.js?v=26"></script>
+<script src="teren.js?v=26"></script>
+<script src="pogoda.js?v=26"></script>
+<script src="mapy.js?v=26"></script>
+<script src="start.js?v=26"></script>
+<script src="testy.js?v=26"></script>
 </body>
 </html>

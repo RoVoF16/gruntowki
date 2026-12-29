@@ -25,6 +25,7 @@ function otworzPlan(tak) {
   if (tak && dojechane) { nowaTrasa(plan.wynik); rysuj(); }
   if (tak) { menu(false, true); pokazSkret(null); sledz = false; $('wroc').setAttribute('aria-pressed', false); }
   else { if (jazdaPo) { ustawTryb('jazda'); pokazSkret(null); } $('wroc').onclick(); }
+  globalThis.rysujOkolice?.();
   rysuj(); odswiez();
 }
 function anulujPlan() {
@@ -71,7 +72,7 @@ function przelicz(dopasuj = false, zWariantem = false) {
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=25');
+    liczydlo = new Worker('trasa.js?v=26');
     liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (plan.dalej && data.blad) { plan.dalej = false; podpisz('Stąd nie znam drogi. Pokazuję całą trasę', 5000); przelicz(); return; } plan.dalej = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) { pobierzWzdluz(data.czesci); if (!plan.otwarty) pobierzMape(data.czesci.flatMap(c => c.p)); } if (plan.jedzPo && data.czesci) $('planGotowe').onclick(); else if (plan.dopasuj && data.czesci && mapa) pokazCala(); plan.jedzPo = false; };
     liczydlo.onerror = () => { plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }
@@ -213,7 +214,7 @@ function rysuj() {
   const przed = mapa.getStyle().layers.find(w => w.type === 'symbol')?.id, w = (a, b) => ['interpolate', ['linear'], ['zoom'], 9, a, 15, b], uklad = {'line-join': 'round', 'line-cap': 'round'};
   const warstwa = (id, source, paint, reszta = {}) => mapa.addLayer({id, type: 'line', source, layout: uklad, paint, ...reszta}, przed);
   warstwa('inne-obrys', 'inne', {'line-color': '#fff', 'line-width': w(6, 13), 'line-opacity': .8}); warstwa('inne-linia', 'inne', {'line-color': '#6f86b8', 'line-width': w(3.5, 9)});
-  mapa.on('click', e => { if (!plan.otwarty) return; const przy = (r, id) => mapa.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], {layers: [id]}), f = przy(4, 'inne-linia')[0] || !przy(4, 'trasa-wstega').length && przy(16, 'inne-linia')[0]; if (f) wybierzWariant(f.properties.id); });
+  mapa.on('click', e => { if (!plan.otwarty || dotknijOkolicy(e.point)) return; const przy = (r, id) => mapa.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], {layers: [id]}), f = przy(4, 'inne-linia')[0] || !przy(4, 'trasa-wstega').length && przy(16, 'inne-linia')[0]; if (f) wybierzWariant(f.properties.id); });
   // przejechany kawałek leży pod spodem, więc droga powrotna tą samą drogą zostaje widoczna
   warstwa('minione-obrys', 'minione', {'line-color': '#fff', 'line-width': w(6, 13), 'line-opacity': .7});
   warstwa('minione-linia', 'minione', {'line-color': '#8f8b83', 'line-width': w(4, 9)});
