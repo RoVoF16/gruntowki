@@ -1,11 +1,15 @@
 'use strict';
-// Liczy trasy w osobnym wątku, żeby mapa się nie zacinała. Działa bez zasięgu, na pliku d2/siec.bin.
-// siec.bin: liczby zmiennej długości; węzły i odcinki, współrzędne jako przyrosty ×100000.
-// Bajt odcinka: 0-2 rodzaj (0 ulica lokalna, 1 powiatowa i wojewódzka, 2 krajowa, 3 ekspresowa, 4 gruntowa wolno, 5 gruntowa niepewna),
-// 3 żwir, 4 jeden kierunek, 5 dostępny bez dróg niepewnych, 6 rondo.
+// Liczy trasy w osobnym wątku, żeby mapa się nie zacinała. Działa bez zasięgu, na pliku d2/siec2.bin.
+// siec2.bin: liczby zmiennej długości; węzły i odcinki, współrzędne jako przyrosty ×100000.
+// Bajt odcinka: 0-2 rodzaj (0 ulica lokalna, 1 powiatowa i wojewódzka, 2 krajowa, 3 krajowa główna, 4 gruntowa wolno, 5 gruntowa niepewna,
+// 6 autostrada i ekspresowa), 3 żwir, 4 jeden kierunek, 5 dostępny bez dróg niepewnych, 6 rondo, 7 łącznica (zjazd i wjazd).
 const KX = 111320 * Math.cos(50.93 * Math.PI / 180) / 1e5, KY = 1.1132;
-const PREDKOSC = [35, 55, 75, 95, 20, 18];                 // km/h do szacowania czasu
-const WAGA = [1.2, 1, 1.05, 3, 1, 1.5];                    // asfaltem raczej głównymi, żeby nie kluczyć po osiedlach
+const PREDKOSC = [35, 55, 75, 85, 20, 18, 118];            // km/h do szacowania czasu
+const WAGA = [1.2, 1, 1.05, 3, 1, 1.5, 3];                 // w trasie z gruntówkami asfaltem raczej głównymi, żeby nie kluczyć po osiedlach
+// sam asfalt: mnożniki długości z czasu przejazdu; gruntem tylko wtedy, gdy inaczej nie da się dojechać
+const CZAS = PREDKOSC.map((v, i) => PREDKOSC[6] / v * (i === 4 || i === 5 ? 3 : 1));
+const ASFALT = {szybka: CZAS, bezA: CZAS.map((w, i) => i === 6 ? Infinity : w), male: [1.25, 1, 1.7, 3, 8, 12, Infinity]}, TYLKO_ASFALT = 5;
+const asf = c => c < 4 || c === 6;
 const DALEKO = 1500;                                       // metry od najbliższej drogi, przy których punkt jest poza mapą
 let S = null, WYMIARY = [], BLOK = new Map(), TRUDNE = new Map(), DOBRE = null;                              // odcinek → metry, w których drogi nie da się przejechać
 
@@ -37,16 +41,18 @@ function wczytaj(buf) {
 }
 
 // najbliższe miejsce na drodze, którą wolno wziąć do trasy
-function przyklej([lon, lat], niepewne) {
-  const px = lon * 1e5, py = lat * 1e5; let naj = null, ile = Infinity;
+// kurs podaję tylko w trakcie jazdy: wtedy auto może stać na autostradzie i liczy się, w którą stronę jedzie
+function przyklej([lon, lat], niepewne, kurs = null) {
+  const px = lon * 1e5, py = lat * 1e5, jx = Math.sin(kurs * Math.PI / 180), jy = Math.cos(kurs * Math.PI / 180); let naj = null, ile = Infinity;
   for (let k = 0; k < S.e; k++) {
     const f = S.ef[k];
-    if ((f & 7) === 3 || (!niepewne && !(f & 32)) || (DOBRE && !DOBRE[k])) continue;
+    if (kurs == null && ((f & 7) === 6 || f & 128) || (!niepewne && !(f & 32)) || (DOBRE && !DOBRE[k])) continue;
     let m = 0;
     for (let p = S.eo[k] + 1; p < S.eo[k + 1]; p++) {
       const ax = (S.gx[p - 1] - px) * KX, ay = (S.gy[p - 1] - py) * KY, dx = (S.gx[p] - S.gx[p - 1]) * KX, dy = (S.gy[p] - S.gy[p - 1]) * KY, d2 = dx * dx + dy * dy, dl = Math.sqrt(d2);
       const t = d2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / d2)) : 0, d = Math.hypot(ax + t * dx, ay + t * dy);
-      if (d < ile) { ile = d; naj = {e: k, m: m + t * dl, d, x: S.gx[p - 1] + t * dx / KX, y: S.gy[p - 1] + t * dy / KY}; }
+      let kara = 0; if (kurs != null && dl) { const zg = (dx * jx + dy * jy) / dl; kara = f & 16 ? zg < 0 ? 80 : zg < .7 ? 15 : 0 : Math.abs(zg) < .7 ? 15 : 0; }
+      if (d + kara < ile) { ile = d + kara; naj = {e: k, m: m + t * dl, d, x: S.gx[p - 1] + t * dx / KX, y: S.gy[p - 1] + t * dy / KY}; }
       m += dl;
     }
   }
@@ -63,9 +69,9 @@ function wyjmij() {
 }
 
 // najtańsza droga między dwoma miejscami; mn = mnożniki długości dla rodzajów dróg (wszystkie >= 1)
-function odcinek(s, t, mn, uzyte) {
+function odcinek(s, t, mn, uzyte, unikaj) {
   const {ea, eb, ef, el, nx, ny, od, as, koszt, znak, zE} = S, r = ++S.runda;
-  const cena = (e, m) => m * mn[ef[e] & 7] * (uzyte.has(e) ? 3 : 1) + (TRUDNE.has(e) && TRUDNE.get(e).some(x => m > S.el[e] - .5 || x < m) ? 2500 : 0), jedno = e => ef[e] & 16;
+  const cena = (e, m) => m * mn[ef[e] & 7] * (uzyte.has(e) ? 3 : 1) * (unikaj?.has(e) ? 1.7 : 1) + (TRUDNE.has(e) && TRUDNE.get(e).some(x => m > S.el[e] - .5 || x < m) ? 2500 : 0), jedno = e => ef[e] & 16;
   const zost = n => Math.hypot((nx[n] - t.x) * KX, (ny[n] - t.y) * KY) * .999;
   hk = []; hv = []; let naj = Infinity, koniec = -1, kDo = 0;
   const stoi = (e, a, b) => BLOK.get(e)?.some(m => m > Math.min(a, b) && m < Math.max(a, b));
@@ -101,21 +107,22 @@ function wytnij({e, a, b}) {
 }
 
 // powrot: '' w jedną stronę, 'petla' wraca na start tak samo jak jedzie (inną drogą, jeśli się da), 'asfalt' wraca asfaltem
-function przejazd(miejsca, x, niepewne, powrot, koniec) {
-  const wagi = x => { const m = WAGA.map((w, i) => w * Math.max(1, 2 ** (i < 4 ? x : -x))); if (!niepewne) m[5] = Infinity; return m; };
-  const mn = wagi(x); if (powrot) miejsca = [...miejsca, koniec];
+const wagi = x => WAGA.map((w, i) => w * Math.max(1, 2 ** (asf(i) ? x : -x)));
+// mn: mnożniki długości dla rodzajów dróg, unikaj: odcinki innego wariantu, od których ten ma się różnić
+function przejazd(miejsca, mn, niepewne, powrot, koniec, unikaj = null) {
+  const bez5 = m => niepewne ? m : m.map((w, i) => i === 5 ? Infinity : w), mnNazad = bez5(CZAS); mn = bez5(mn); if (powrot) miejsca = [...miejsca, koniec];
   const uzyte = new Set(), kroki = [], nogi = []; let tam = 0;
   for (let i = 1; i < miejsca.length; i++) {
     const nazad = powrot === 'asfalt' && i === miejsca.length - 1; if (nazad) tam = kroki.length;
-    const o = odcinek(miejsca[i - 1], miejsca[i], nazad ? wagi(-3) : mn, nazad ? new Set() : uzyte); if (!o) return {brak: i};
+    const o = odcinek(miejsca[i - 1], miejsca[i], nazad ? mnNazad : mn, nazad ? new Set() : uzyte, nazad ? null : unikaj); if (!o) return {brak: i};
     for (const k of o) if (Math.abs(k.a - k.b) > .5) { kroki.push(k); uzyte.add(k.e); }
     nogi.push(kroki.length);
   }
-  const m = [0, 0, 0], t = [0, 0]; let czas = 0; tam ||= kroki.length;
+  const m = [0, 0, 0], t = [0, 0]; let czas = 0, szybkie = 0; tam ||= kroki.length;
   // proporcję liczę bez powrotu asfaltem
-  for (const [i, k] of kroki.entries()) { const c = S.ef[k.e] & 7, d = Math.abs(k.a - k.b); m[c < 4 ? 0 : c - 3] += d; if (i < tam) t[+(c > 3)] += d; czas += d / (PREDKOSC[c] + (S.ef[k.e] & 8 ? 8 : 0)) * 3.6; }
+  for (const [i, k] of kroki.entries()) { const c = S.ef[k.e] & 7, d = Math.abs(k.a - k.b); m[asf(c) ? 0 : c - 3] += d; if (c === 6) szybkie += d; if (i < tam) t[+!asf(c)] += d; czas += d / ((S.ef[k.e] & 128 ? 55 : PREDKOSC[c]) + (S.ef[k.e] & 8 ? 8 : 0)) * 3.6; }
   const razem = m[0] + m[1] + m[2];
-  return {kroki, nogi, m, razem, czas, nazad: razem - t[0] - t[1], udzial: razem ? t[1] / (t[0] + t[1]) * 100 : 0};
+  return {kroki, nogi, m, razem, czas, szybkie, nazad: razem - t[0] - t[1], udzial: razem ? t[1] / (t[0] + t[1]) * 100 : 0};
 }
 
 // cel = ile procent trasy ma iść gruntówkami; szukam trasy, która jest najbliżej tej proporcji
@@ -128,7 +135,7 @@ function zakrety(kroki, nogi) {
   }
   const w = x => { x = Math.max(0, Math.min(suma, x)); let a = 1, b = m.length - 1; while (a < b) { const c = (a + b) >> 1; if (m[c] < x) a = c + 1; else b = c; } const t = (x - m[a - 1]) / (m[a] - m[a - 1] || 1); return [p[a - 1][0] + t * (p[a][0] - p[a - 1][0]), p[a - 1][1] + t * (p[a][1] - p[a - 1][1])]; };
   const az = (a, b) => Math.atan2((b[0] - a[0]) * KX, (b[1] - a[1]) * KY) * 180 / Math.PI, roz = (a, b) => ((b - a + 540) % 360 + 360) % 360 - 180;
-  const rodz = k => { const c = S.ef[k.e] & 7; return c < 4 ? 'asfalt' : c === 4 ? 'wolno' : 'niepewna'; };
+  const rodz = k => { const c = S.ef[k.e] & 7; return asf(c) ? 'asfalt' : c === 4 ? 'wolno' : 'niepewna'; };
   // kierunek, w którym odchodzi z węzła inna droga
   const odchodzi = (e, n) => { const zp = S.ea[e] === n, q = wytnij(zp ? {e, a: 0, b: Math.min(18, S.el[e])} : {e, a: S.el[e], b: Math.max(0, S.el[e] - 18)}); return az(q[0], q[q.length - 1]); };
   const o = [];
@@ -147,11 +154,13 @@ function zakrety(kroki, nogi) {
       o.push({m: x, do: y, t: 'rondo', zjazd: Math.max(1, z), kat: Math.round(kat), n: j < kroki.length ? rodz(kroki[j]) : n}); continue;
     }
     if (S.ef[a.e] & 64) continue;
-    const v = a.b > a.a ? S.eb[a.e] : S.ea[a.e], wej = az(w(x - 18), w(x)), asf = n === 'asfalt' && rodz(a) === 'asfalt'; let rozw = false, prosciej = null;
+    // zjazd z autostrady ma swój komunikat, a mijanie zjazdów żadnego
+    if ((S.ef[a.e] & 7) === 6) { if (S.ef[b.e] & 128) { o.push({m: x, t: 'zjazd', n}); continue; } if ((S.ef[b.e] & 7) === 6 && Math.abs(kier) < 28) continue; }
+    const v = a.b > a.a ? S.eb[a.e] : S.ea[a.e], wej = az(w(x - 18), w(x)), obaA = n === 'asfalt' && rodz(a) === 'asfalt'; let rozw = false, prosciej = null;
     for (let r = S.wo[v]; r < S.wo[v + 1]; r++) {
       const e = S.ws[r]; if (e === a.e || e === b.e) continue;
       if (S.ef[e] & 16 && S.ea[e] !== v) continue;                  // tam i tak nie wolno wjechać
-      if (asf && (S.ef[e] & 7) > 3 && Math.abs(kier) < 55) continue;   // polna droga przy zakręcie asfaltu to nie skrzyżowanie
+      if (obaA && !asf(S.ef[e] & 7) && Math.abs(kier) < 55) continue;   // polna droga przy zakręcie asfaltu to nie skrzyżowanie
       rozw = true; const g = roz(wej, odchodzi(e, v)); if (Math.abs(g) < 28 && (prosciej == null || Math.abs(g) < Math.abs(prosciej))) prosciej = g;
     }
     const typ = z => { const s = z > 0 ? 'P' : 'L', k = Math.abs(z); return k > 165 ? 'zawroc' : k < 52 ? 'lekko' + s : k < 125 ? (s === 'P' ? 'prawo' : 'lewo') : 'ostro' + s; };
@@ -196,7 +205,7 @@ function trafione([lon, lat]) {
 const spojne = {};
 function dlaSzosy(niepewne) {
   if (spojne[niepewne]) return spojne[niepewne];
-  const wolno = k => { const c = S.ef[k] & 7; return c < 4 || (S.ef[k] & 8) && (niepewne || c === 4); }, o = new Int32Array(S.n).map((_, i) => i), ile = new Map();
+  const wolno = k => { const c = S.ef[k] & 7; return asf(c) || (S.ef[k] & 8) && (niepewne || c === 4); }, o = new Int32Array(S.n).map((_, i) => i), ile = new Map();
   const kto = x => { while (o[x] !== x) x = o[x] = o[o[x]]; return x; };
   for (let k = 0; k < S.e; k++) if (wolno(k)) o[kto(S.ea[k])] = kto(S.eb[k]);
   for (let k = 0; k < S.e; k++) if (wolno(k)) { const x = kto(S.ea[k]); ile.set(x, (ile.get(x) || 0) + 1); }
@@ -216,12 +225,26 @@ function policz(q) {
   for (const k of bez.kroki) for (const m of b.get(k.e) || []) if (m >= Math.min(k.a, k.b) && m <= Math.max(k.a, k.b)) return {blad: 'blokada', gdzie: wytnij({e: k.e, a: m, b: Math.min(S.el[k.e], m + .5)})[0]};
   return w;
 }
-function policzRaz({punkty, cel, niepewne, powrot = '', koniec = null}, same = false) {
+// oddaje wybrany wariant, a w polu „warianty” wszystkie do porównania
+function policzRaz({punkty, cel, niepewne, powrot = '', koniec = null, wariant = '', jeden = false, kurs = null}, same = false) {
   const miejsca = [];
-  for (let i = 0; i < punkty.length; i++) { const p = przyklej(punkty[i], niepewne); if (!p || p.d > DALEKO) return {blad: 'daleko', punkt: i}; miejsca.push(p); }
+  for (let i = 0; i < punkty.length; i++) { const p = przyklej(punkty[i], niepewne, i ? null : kurs); if (!p || p.d > DALEKO) return {blad: 'daleko', punkt: i}; miejsca.push(p); }
   const doDomu = powrot ? koniec ? przyklej(koniec, niepewne) : miejsca[0] : null;
+  const pelny = (w, id, najw, najm) => ({id, ...zbuduj(w), najw, najm, odsun: miejsca.map(p => p.d), miejsca: miejsca.map(p => [p.x / 1e5, p.y / 1e5])});
+  // jaka część trasy b idzie tymi samymi drogami co a
+  const wspolne = (a, b) => { const z = new Set(a.kroki.map(k => k.e)); return b.kroki.reduce((s, k) => s + (z.has(k.e) ? Math.abs(k.a - k.b) : 0), 0) / (b.razem || 1); };
+  const oddaj = l => { const w = l.find(q => q.id === wariant) || l[0]; return l.length > 1 ? {...w, warianty: l} : w; };
+  if (cel <= TYLKO_ASFALT) {
+    const l = []; let brak = null; const chce = ASFALT[wariant] ? wariant : 'szybka';
+    for (const id of same || jeden ? [chce, 'szybka', 'bezA'] : ['szybka', 'bezA', 'male']) {
+      const w = przejazd(miejsca, ASFALT[id], niepewne, powrot, doDomu); if (!w.kroki) { brak = w.brak; continue; }
+      if (same) return {kroki: w.kroki}; if (l.some(q => wspolne(q.w, w) > .93)) continue;
+      l.push({id, w}); if (jeden) break;
+    }
+    return l.length ? oddaj(l.map(q => pelny(q.w, q.id, q.w.udzial, q.w.udzial))) : {blad: 'brak', punkt: brak};
+  }
   const proby = []; let brak = null;
-  const sprawdz = x => { const w = przejazd(miejsca, x, niepewne, powrot, doDomu); if (w.kroki) proby.push({x, ...w}); else brak = w.brak; return w.kroki; };
+  const sprawdz = x => { const w = przejazd(miejsca, wagi(x), niepewne, powrot, doDomu); if (w.kroki) proby.push({x, ...w}); else brak = w.brak; return w.kroki; };
   for (const x of [-3, -1, 0, 1, 2, 4]) if (!sprawdz(x)) break;
   if (!proby.length) return {blad: 'brak', punkt: brak};
   // dokładniej w miejscu, gdzie proporcja przeskakuje przez oczekiwaną
@@ -234,22 +257,30 @@ function policzRaz({punkty, cel, niepewne, powrot = '', koniec = null}, same = f
   // z podobnie dobrych biorę najkrótszą
   const w = proby.filter(p => Math.abs(p.udzial - cel) <= ile + 3).sort((a, b) => a.razem - b.razem)[0];
   if (same) return {kroki: w.kroki};
+  const najw = Math.max(...proby.map(p => p.udzial)), najm = Math.min(...proby.map(p => p.udzial)), l = [w];
+  // do dwóch innych tras o podobnym udziale gruntówek; nie dłuższe niż o połowę
+  for (let r = 0; r < 2 && !jeden; r++) {
+    const u = przejazd(miejsca, wagi(w.x), niepewne, powrot, doDomu, new Set(l.flatMap(q => q.kroki.map(k => k.e))));
+    if (!u.kroki || u.razem > w.razem * 1.5 || Math.abs(u.udzial - cel) > Math.abs(w.udzial - cel) + 15 || l.some(q => wspolne(q, u) > .75)) break; l.push(u);
+  }
+  return oddaj(l.map((q, i) => pelny(q, 'm' + i, najw, najm)));
+}
+function zbuduj(w) {
   const czesci = [];
   for (const k of w.kroki) {
-    const f = S.ef[k.e], r = (f & 7) < 4 ? 'asfalt' : (f & 7) === 4 ? 'wolno' : 'niepewna', p = wytnij(k), o = czesci[czesci.length - 1];
+    const f = S.ef[k.e], r = asf(f & 7) ? 'asfalt' : (f & 7) === 4 ? 'wolno' : 'niepewna', p = wytnij(k), o = czesci[czesci.length - 1];
     if (o && o.r === r) o.p.push(...p.slice(1)); else czesci.push({r, p});
   }
-  const najw = Math.max(...proby.map(p => p.udzial)), najm = Math.min(...proby.map(p => p.udzial));
-  return {czesci, ...zakrety(w.kroki, w.nogi), metry: w.razem, asfalt: w.m[0], wolno: w.m[1], niepewna: w.m[2], sekundy: w.czas, udzial: w.udzial, nazad: w.nazad, najw, najm, odsun: miejsca.map(p => p.d), miejsca: miejsca.map(p => [p.x / 1e5, p.y / 1e5])};
+  return {czesci, ...zakrety(w.kroki, w.nogi), metry: w.razem, asfalt: w.m[0], wolno: w.m[1], niepewna: w.m[2], sekundy: w.czas, udzial: w.udzial, nazad: w.nazad, szybkie: w.szybkie};
 }
 
 if (typeof WorkerGlobalScope !== 'undefined') {
   let siec = null;
   onmessage = async ({data}) => {
     try {
-      siec ||= fetch('d2/siec.bin').then(o => { if (!o.ok) throw 0; return o.arrayBuffer(); }).then(wczytaj);
+      siec ||= fetch('d2/siec2.bin').then(o => { if (!o.ok) throw 0; return o.arrayBuffer(); }).then(wczytaj);
       await siec;
-      if (!WYMIARY.length) WYMIARY = await fetch('d2/wymiary.json').then(o => o.ok ? o.json() : []).catch(() => []);
+      if (!WYMIARY.length) WYMIARY = await fetch('d2/wymiary2.json').then(o => o.ok ? o.json() : []).catch(() => []);
     } catch { siec = null; postMessage({nr: data.nr, blad: 'siec'}); return; }
     postMessage({nr: data.nr, ...policz(data)});
   };

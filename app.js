@@ -4,7 +4,7 @@
 const CEL_MIN = 20;          // tyle ma trwać próba
 const DOPUSZCZALNA = 10;     // dłuższa przerwa GPS (w sekundach) oznacza, że się zatrzymał
 const KLUCZ = 'gruntowki-proba';
-const WERSJA = 22;
+const WERSJA = 23;
 const $ = id => document.getElementById(id);
 const pl = (x, m = 0) => x.toLocaleString('pl-PL', {minimumFractionDigits: m, maximumFractionDigits: m});
 const zegar = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -103,8 +103,9 @@ async function dociagnij() {
     }
   } catch {} finally { doczytuje = false; if (jeszczeRaz) { jeszczeRaz = false; dociagnij(); } }
 }
+let zieloneLinie = [];          // te same linie co na mapie, do liczenia kilometrów gruntówkami
 async function dodajDrogi() {
-  const zielone = cechy(await (await fetch(DANE + 'wolno.json')).json());
+  const klasyZ = await (await fetch(DANE + 'wolno.json')).json(), zielone = cechy(klasyZ); zieloneLinie = Object.entries(klasyZ).filter(([k]) => k !== 'p').flatMap(([, l]) => l); limityZ = '';
   mapa.addSource('wolno', {type: 'geojson', attribution: 'Drogi: BDOT10k (GUGiK), © OpenStreetMap', data: {type: 'FeatureCollection', features: zielone}});
   mapa.addSource('drogi', {type: 'geojson', data: {type: 'FeatureCollection', features: []}});
   const przed = mapa.getStyle().layers.find(w => w.type === 'symbol')?.id;
@@ -257,12 +258,22 @@ async function trzymajEkran() {
 let metry = 0, kotwica = null, slad = [];
 const LICZNIK = 'gruntowki-licznik';
 try { const z = JSON.parse(localStorage.getItem(LICZNIK)); if (z && Date.now() - z.kiedy < 3 * 3600e3) metry = z.metry; } catch {}
+// kilometry gruntówkami od pierwszego użycia: liczę kawałek, gdy najbliższa droga w tym kierunku jest gruntowa
+const GRUNT = 'gruntowki-grunt';
+let grunt = 0, siatkaGruntu = null;
+try { grunt = Number(localStorage.getItem(GRUNT)) || 0; } catch {}
+function naGruncie(a, b) {
+  if (!siatkaGruntu) return false;
+  const kier = Math.atan2((b.longitude - a.longitude) * Math.cos(b.latitude * Math.PI / 180), b.latitude - a.latitude), g = najblizszaDroga(siatkaGruntu, b, kier);
+  return g.ile <= Math.min(22, 10 + b.accuracy) && g.ile < (siatka ? najblizszaDroga(siatka, b, kier).ile : Infinity);
+}
 function policzDroge(c) {
   // liczę od ostatniego pewnego punktu, żeby drgania na postoju się nie sumowały
   if (c.accuracy > 30) return;
   if (!kotwica) { kotwica = c; zmierzWysokosc(c); return; }
   const d = odleglosc(kotwica, c);
   if (d <= Math.max(12, c.accuracy)) return;
+  if (d < 300 && naGruncie(kotwica, c)) { grunt += d; zachowaj(GRUNT, Math.round(grunt)); }
   metry += d; kotwica = c; zmierzWysokosc(c);
   if (!jazdaPo?.wTrasie) $('przejechane').textContent = pl(metry / 1000, 1) + ' km';
   try { localStorage.setItem(LICZNIK, JSON.stringify({metry, kiedy: Date.now()})); } catch {}
@@ -322,16 +333,22 @@ function dodajLimity(s, klasy) {
 }
 // limity mam zawsze dla kafelka z autem i sąsiednich w promieniu kilku kilometrów
 let limityZ = '', limityCzekaja = 0;
+// autostrady, ekspresowe i ich zjazdy: {ograniczenie: linie}, z obrysem, żeby brać tylko te w pobliżu
+let szybkie_ = null;
+const szybkieDrogi = () => szybkie_ ||= fetch(DANE + 'szybkie.json').then(o => { if (!o.ok) throw 0; return o.json(); }).then(d => Object.entries(d).flatMap(([k, l]) => l.map(q => { const p = rozpakuj(q), x = p.map(a => a[0]), y = p.map(a => a[1]); return {k, l: q, x0: Math.min(...x), x1: Math.max(...x), y0: Math.min(...y), y1: Math.max(...y)}; }))).catch(() => { szybkie_ = null; return []; });
 async function wczytajLimity(c) {
   if (Date.now() < limityCzekaja) return;
   const d = .035, blisko = await kafelkiW(c.longitude - d, c.latitude - d, c.longitude + d, c.latitude + d), klucz = blisko.slice().sort().join();
   if (klucz === limityZ || blisko.every(n => limityZ.split(',').includes(n))) return;
   limityCzekaja = Date.now() + 15000;      // bez zasięgu ponawiam co 15 s
   const w = await Promise.all(blisko.map(kafelek)), s = new Map(); for (const k of w) dodajLimity(s, k.p || {});
-  siatka = s; limityZ = klucz; limityCzekaja = 0;
+  const g = new Map(), daleko = .13; for (const {p, ...reszta} of w) dodajLimity(g, reszta);
+  dodajLimity(g, {wolno: zieloneLinie.filter(l => Math.abs(l[0] / 1e5 - c.longitude) < daleko * 1.6 && Math.abs(l[1] / 1e5 - c.latitude) < daleko)});
+  const f = (await szybkieDrogi()).filter(q => q.x0 < c.longitude + .06 && q.x1 > c.longitude - .06 && q.y0 < c.latitude + .05 && q.y1 > c.latitude - .05); for (const q of f) dodajLimity(s, {[q.k]: [q.l]});
+  siatka = s; siatkaGruntu = g; limityZ = klucz; limityCzekaja = 0;
 }
-function znajdzLimit(c) {
-  const kx = 111320 * Math.cos(c.latitude * Math.PI / 180), ky = 111320, kier = kurs * Math.PI / 180, jx = Math.sin(kier), jy = Math.cos(kier);
+function najblizszaDroga(siatka, c, kier) {
+  const kx = 111320 * Math.cos(c.latitude * Math.PI / 180), ky = 111320, jx = Math.sin(kier), jy = Math.cos(kier);
   const blisko = new Set();
   for (const dx of [-3e-4, 3e-4]) for (const dy of [-2e-4, 2e-4]) for (const o of siatka.get(oczko(c.longitude + dx, c.latitude + dy)) || []) blisko.add(o);
   let naj = null, ile = Infinity;
@@ -343,8 +360,9 @@ function znajdzLimit(c) {
     const t = Math.max(0, Math.min(1, -(ax * dx + ay * dy) / (dl * dl))), d = Math.hypot(ax + t * dx, ay + t * dy);
     if (d < ile) { ile = d; naj = o; }
   }
-  return naj && ile <= Math.min(22, 10 + c.accuracy) ? naj.v : 0;
+  return {naj, ile};
 }
+function znajdzLimit(c) { const {naj, ile} = najblizszaDroga(siatka, c, kurs * Math.PI / 180); return naj && ile <= Math.min(22, 10 + c.accuracy) ? naj.v : 0; }
 function pokazLimit(c, v) {
   // na postoju kierunek jest niepewny, więc zostawiam ostatni znak
   if (!siatka || kurs == null || v < 2.5) return;
@@ -387,7 +405,7 @@ function pozycja(p) {
   ostatni = p; ostatniCzas = teraz;
   if (pierwszy && plan.otwarty) przelicz();
   $('kmh').textContent = Math.round(v * 3.6);
-  jazda(c, v, teraz); prowadz(c, v); pilnujPrzeszkod(c, v);
+  jazda(c, v, teraz); if (czekaDalej) dalejStad(c); else prowadz(c, v); pilnujPrzeszkod(c, v);
   const d = Math.round(c.accuracy);
   stan(`${d} m`, d <= 25 ? `GPS działa, dokładność ${d} m` : `GPS słaby, dokładność ${d} m`, d <= 25 ? 'dobrze' : 'uwaga');
   pokazMnie(p);

@@ -5,7 +5,7 @@ const ZGL = 'gruntowki-zgloszenia', ILE_CZEKAM = 10, PATROL = 3 * 3600e3;
 const GRUPY = {
   drzewo: ['Drzewo', 'M7 44V30l4 3 4-6V44ZM47.2 13.9 34.8 30.5 32.9 24.8 22.4 37.7 18.7 26.3 13.9 27.9 12.1 22.1 16.8 20.6 13.1 9.2 29.2 13.4 27.4 7.7Z', true], koleiny: ['Koleiny', 'M14 44c0-10 6-12 6-20S14 12 14 4M34 44c0-10-6-12-6-20s6-12 6-20'], woda: ['Błoto, woda', 'M5 18c4-6 9-6 13 0s8 6 12 0 9-6 13 0M5 33c4-6 9-6 13 0s8 6 12 0 9-6 13 0'],
   teren: ['Trudny teren', 'M4 39 18 13l9 15 5-8 12 19Z'], przejazd: ['Przejazd', 'M4 24h13M11 16l8 8-8 8M44 24H31M37 16l-8 8 8 8'], zakaz: ['Zakaz', 'M24 5a19 19 0 1 0 0 38 19 19 0 0 0 0-38M14 24h20'],
-  patrol: ['Patrol', 'M24 4 40 10v12c0 10-7 17-16 22C15 39 8 32 8 22V10Z'], widok: ['Widok, piknik', 'M3 24s8-14 21-14 21 14 21 14-8 14-21 14S3 24 3 24ZM24 18a6 6 0 1 0 0 12 6 6 0 0 0 0-12'], inne: ['Inne', 'M24 7v22M24 39v.5']};
+  patrol: ['Patrol', 'M24 4 40 10v12c0 10-7 17-16 22C15 39 8 32 8 22V10Z'], widok: ['Widok, nocleg', 'M3 24s8-14 21-14 21 14 21 14-8 14-21 14S3 24 3 24ZM24 18a6 6 0 1 0 0 12 6 6 0 0 0 0-12'], inne: ['Inne', 'M24 7v22M24 39v.5']};
 // jak przejechać: napis na przycisku, tekst dla głosu, czy blokuje drogę
 const JAK = {L: ['Jedź lewą', 'jedź lewą stroną'], P: ['Jedź prawą', 'jedź prawą stroną'], S: ['Jedź środkiem', 'jedź środkiem'], O: ['Da się ominąć', 'da się ominąć'], N: ['Nie da się przejechać', 'nie da się przejechać', true],
   T: ['Da się przejechać', 'da się przejechać'], X: ['Da się otworzyć', 'da się otworzyć'], Z: ['Zamknięte', 'zamknięte', true], a: ['Z lewej', 'z lewej strony'], b: ['Z prawej', 'z prawej strony'], c: ['W poprzek drogi', 'w poprzek drogi']};
@@ -16,7 +16,7 @@ const CO = {
   kamienie: {g: 'teren', n: 'Kamienie', jak: 'LPSON'}, korzen: {g: 'teren', n: 'Wystający korzeń albo kamień', jak: 'LPSON'}, uskok: {g: 'teren', n: 'Stromy uskok albo próg', jak: 'TON'}, wyrwa: {g: 'teren', n: 'Wyrwa w drodze', jak: 'LPSON', rada: true}, trawers: {g: 'teren', n: 'Trawers, duży przechył'}, row: {g: 'teren', n: 'Rów albo skarpa', jak: 'abc'}, zakret: {g: 'teren', n: 'Ostry zakręt na zjeździe'}, sprawdz: {g: 'teren', n: 'Sprawdź pieszo', m: 'trudne miejsce', rada: true},
   waski: {g: 'przejazd', n: 'Wąski przejazd', jak: 'TN'}, niski: {g: 'przejazd', n: 'Niski przejazd, gałęzie', jak: 'TN'}, mostek: {g: 'przejazd', n: 'Słaby mostek', jak: 'TN'}, slepy: {g: 'przejazd', n: 'Ślepy koniec', m: 'ślepy koniec, nie ma jak zawrócić'}, rozjazd: {g: 'przejazd', n: 'Mylący rozjazd'},
   szlaban: {g: 'zakaz', n: 'Brama albo szlaban', jak: 'XZ'}, prywatny: {g: 'zakaz', n: 'Teren prywatny', blok: true}, las: {g: 'zakaz', n: 'Las z zakazem wjazdu', blok: true}, zakaz: {g: 'zakaz', n: 'Inny zakaz wjazdu', blok: true},
-  patrol: {g: 'patrol', n: 'Patrol', m: 'zgłoszony patrol'}, widok: {g: 'widok', n: 'Punkt widokowy', cicho: true}, piknik: {g: 'widok', n: 'Miejsce na piknik', cicho: true, o: 'M9 13h30M4 27h40M18 13 10 42M30 13l8 29'}, snieg: {g: 'inne', n: 'Głęboki śnieg', jak: 'TN'}, smieci: {g: 'inne', n: 'Śmieci w lesie', cicho: true}, inne: {g: 'inne', n: 'Inna przeszkoda', jak: 'TON'}};
+  patrol: {g: 'patrol', n: 'Patrol', m: 'zgłoszony patrol'}, widok: {g: 'widok', n: 'Punkt widokowy', cicho: true}, piknik: {g: 'widok', n: 'Miejsce na piknik', cicho: true, o: 'M9 13h30M4 27h40M18 13 10 42M30 13l8 29'}, kemping: {g: 'widok', n: 'Kemping, miejsce na nocleg', cicho: true, o: 'M5 41 24 9l19 32ZM24 9l-4-5M24 9l4-5M24 24l-8 17M24 24l8 17'}, snieg: {g: 'inne', n: 'Głęboki śnieg', jak: 'TN'}, smieci: {g: 'inne', n: 'Śmieci w lesie', cicho: true}, inne: {g: 'inne', n: 'Inna przeszkoda', jak: 'TON'}};
 const obrazZ = g => `<svg viewBox="0 0 48 48" aria-hidden="true" fill="${GRUPY[g][2] ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="${GRUPY[g][2] ? 2 : 4.5}" stroke-linecap="round" stroke-linejoin="round"><path d="${GRUPY[g][1]}"/></svg>`;
 // przy tych pytam o centymetry, żeby porównać je z prześwitem auta
 const MIERZ = {koleina: 'głęboko', gleboka: 'głęboko', snieg: 'głęboko', kamienie: 'wysoko', korzen: 'wysoko', uskok: 'wysoko'}, CM = [10, 15, 20, 25, 30, 40];
@@ -225,8 +225,10 @@ function ustawWarstwy() {
     else if (nad && (w.type === 'fill' || w.type === 'fill-extrusion')) widac(w.id, !sat);
   }
   const s = ['in', ['get', 's'], ['literal', [ust.zolte && 'niepewna', ust.czerwone && 'zakaz'].filter(Boolean)]];
-  mapa.setFilter('drogi-brzeg', s); for (const n of ['g', 'z']) mapa.setFilter('drogi-' + n, ['all', ['==', ['get', 'n'], n], s]);
-  widac('radary', ust.pokRad); widac('radary-linie', ust.pokRad); rysujZgl();
+  // auto na szosowych oponach nie pojedzie po ziemi, więc takich dróg mu nie pokazuję
+  const szosa = auto().opony === 'szosa', zwir = ['==', ['get', 'n'], 'z']; mapa.setFilter('wolno-brzeg', szosa ? zwir : null); widac('wolno-g', !szosa); widac('drogi-g', !szosa);
+  mapa.setFilter('drogi-brzeg', szosa ? ['all', zwir, s] : s); for (const n of ['g', 'z']) mapa.setFilter('drogi-' + n, ['all', ['==', ['get', 'n'], n], s]);
+  widac('radary', ust.pokRad); widac('radary-linie', ust.pokRad); rysujZgl(); malujMape();
 }
 $('warstwy').onclick = () => { const o = $('warstwyOkno'); o.hidden = !o.hidden; $('warstwy').setAttribute('aria-expanded', !o.hidden); };
 addEventListener('pointerdown', e => { if (!$('warstwyOkno').hidden && !e.target.closest?.('#warstwyOkno,#warstwy')) { $('warstwyOkno').hidden = true; $('warstwy').setAttribute('aria-expanded', false); } });

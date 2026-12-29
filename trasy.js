@@ -34,12 +34,12 @@ function nowyWpis(n, id) {
 }
 const wyczyscPlan = () => { Object.assign(plan, {start: null, zMapy: false, cele: [], powrot: '', zapis: null}); przelicz(); };
 // koniec prowadzenia niczego nie usuwa: trasa bez nazwy zostaje na liście jako „Ostatnia trasa”
-$('trasaZakoncz').onclick = () => {
+function odlozTrase() {
   const z = zapisana(), taSama = z && JSON.stringify([z.cele, z.powrot]) === JSON.stringify([plan.cele, plan.powrot]);
   if (!taSama && plan.wynik?.czesci && !plan.liczy) { const l = trasy; trasy = [...trasy.filter(t => !t.auto), {...nowyWpis('Ostatnia trasa'), auto: true}]; if (!zachowajTrasy()) { trasy = l; zachowajTrasy(); } }
-  const jest = taSama || trasy.some(t => t.auto);
-  menu(false); mowa?.cancel(); wyczyscPlan(); podpisz('Trasa zakończona' + (jest ? '. Jest w zapisanych trasach' : ''));
-};
+  const jest = taSama || trasy.some(t => t.auto); mowa?.cancel(); wyczyscPlan(); return jest;
+}
+$('trasaZakoncz').onclick = () => { menu(false); podpisz('Trasa zakończona' + (odlozTrase() ? '. Jest w zapisanych trasach' : '')); };
 function zapiszTrase(stara) {
   const w = plan.wynik; $('trasaOkno').close(); if (!w?.czesci || plan.liczy) { podpisz('Poczekaj, aż policzę trasę'); return; }
   const byly = trasy, t = nowyWpis($('trasaNazwa').value.trim() || proponowanaNazwa(), stara?.id);
@@ -54,8 +54,8 @@ function zapiszTrase(stara) {
 function wezTrase(t, jedz) {
   if (plan.cele.length > 1 && !zapisana() && !confirm('Zastąpić obecną trasę? Nie jest zapisana.')) return;
   $('trasyDialog').open && $('trasyDialog').close(); zapamietaj();
-  Object.assign(plan, {start: t.start, zMapy: true, cele: [...t.cele], cel: t.cel, niepewne: t.niepewne, powrot: t.powrot || '', zapis: t.id});
-  otworzPlan(true); plan.jedzPo = !!jedz; przelicz(true);
+  Object.assign(plan, {start: t.start, zMapy: true, cele: [...t.cele], cel: t.cel, niepewne: t.niepewne, powrot: t.powrot || '', wariant: t.wariant || '', zapis: t.id});
+  otworzPlan(true); plan.jedzPo = !!jedz; przelicz(true, true);
 }
 function pokazTrasy() {
   const l = $('trasyLista'); l.replaceChildren(); $('trasyPusto').hidden = !!trasy.length;

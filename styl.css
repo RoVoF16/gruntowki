@@ -178,6 +178,11 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--dolem
 .nazwaP span{display:block;font-size:15px;font-weight:500;color:var(--pyl)}
 .dodajP{display:flex;flex-wrap:wrap;gap:8px}
 .dodajP:empty{display:none}
+#warianty{display:grid;gap:8px;margin-bottom:10px}
+#warianty button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:78px;padding:6px 4px;border-radius:14px;text-align:center;line-height:1.15;font-variant-numeric:tabular-nums}
+#warianty b{font:700 23px/1 var(--cyfry);white-space:nowrap}
+#warianty span{font-size:14px;font-weight:600}
+#warianty button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia)}
 #udzial{display:flex;gap:3px;height:12px;margin-top:10px}
 #udzial i{flex:1 1 0;border-radius:3px;background:#1fa04e}
 #udzial i:nth-child(2){background:#f2a900}
@@ -223,24 +228,24 @@ body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--dolem
 .zIkona svg{width:28px;height:28px}
 dialog{border:2px solid #4f4031;color:var(--kreda);background:var(--ziemia);overscroll-behavior:contain}
 dialog::backdrop{background:rgb(27 22 17/.6)}
-#ustawienia,#szukaj,#zglDialog,#trasyDialog{width:100%;max-width:560px;height:100%;max-height:100%;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right)) calc(28px + var(--dolem)) calc(16px + env(safe-area-inset-left))}
+#ustawienia,#garazOkno,#pogodaOkno,#mapyOkno,#szukaj,#zglDialog,#trasyDialog{width:100%;max-width:560px;height:100%;max-height:100%;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right)) calc(28px + var(--dolem)) calc(16px + env(safe-area-inset-left))}
 .naglowek{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 -16px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--ziemia)}
 .naglowek h2{margin:0;font:700 30px/1.05 var(--cyfry)}
 .naglowek button{background:var(--uwaga);color:var(--ziemia);font-weight:700}
 h3{margin:26px 0 10px;font-size:19px;line-height:1.2}
 .naglowek+h3{margin-top:8px}
 dialog .przel{width:100%;margin-bottom:10px;padding:0 14px;justify-content:flex-start;text-align:left;line-height:1.2}
-#ustawienia details{margin-bottom:10px;border-radius:14px;background:#251d15}
-#ustawienia summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;font-weight:600;cursor:pointer;list-style:none;touch-action:manipulation}
-#ustawienia summary::-webkit-details-marker{display:none}
-#ustawienia summary::after{content:"";width:10px;height:10px;margin:0 4px 6px 0;border:solid var(--pyl);border-width:0 3px 3px 0;transform:rotate(45deg)}
-#ustawienia details[open]>summary::after{margin-bottom:-6px;transform:rotate(225deg)}
-#ustawienia summary:focus-visible{outline:3px solid var(--uwaga);outline-offset:-3px;border-radius:14px}
-#ustawienia details>div{padding:4px 12px 14px}
-#ustawienia details p{margin:12px 0 8px;font-weight:600}
-#ustawienia details p:first-child{margin-top:0}
-#ustawienia details p.drobne{font-weight:500}
-#ustawienia details .przel:last-child{margin-bottom:0}
+:is(#ustawienia,#garazOkno) details{margin-bottom:10px;border-radius:14px;background:#251d15}
+:is(#ustawienia,#garazOkno) summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;font-weight:600;cursor:pointer;list-style:none;touch-action:manipulation}
+:is(#ustawienia,#garazOkno) summary::-webkit-details-marker{display:none}
+:is(#ustawienia,#garazOkno) summary::after{content:"";width:10px;height:10px;margin:0 4px 6px 0;border:solid var(--pyl);border-width:0 3px 3px 0;transform:rotate(45deg)}
+:is(#ustawienia,#garazOkno) details[open]>summary::after{margin-bottom:-6px;transform:rotate(225deg)}
+:is(#ustawienia,#garazOkno) summary:focus-visible{outline:3px solid var(--uwaga);outline-offset:-3px;border-radius:14px}
+:is(#ustawienia,#garazOkno) details>div{padding:4px 12px 14px}
+:is(#ustawienia,#garazOkno) details p{margin:12px 0 8px;font-weight:600}
+:is(#ustawienia,#garazOkno) details p:first-child{margin-top:0}
+:is(#ustawienia,#garazOkno) details p.drobne{font-weight:500}
+:is(#ustawienia,#garazOkno) details .przel:last-child{margin-bottom:0}
 .wybor{display:flex;gap:8px}
 #glosy{display:grid;grid-template-columns:1fr 1fr}
 .wybor button{flex:1 1 0;padding:0 8px;line-height:1.15}
@@ -254,13 +259,13 @@ dialog .przel{width:100%;margin-bottom:10px;padding:0 14px;justify-content:flex-
 #autoDane p{margin:14px 0 8px}
 #przeswit{margin:16px 0}
 #autoDane label{display:block;font-weight:600}
-#autoDane input{display:block;width:100%;height:52px;margin-top:6px;padding:0 14px;border:2px solid #a3947d;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
+#autoDane :is(input,select){display:block;width:100%;height:52px;margin-top:6px;padding:0 14px;border:2px solid #a3947d;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
 #autoDane #autoBlad{color:var(--uwaga);font-weight:600}
 #autoUsun{width:100%;margin-top:8px}
 #miejscaLista>div{display:flex;align-items:center;gap:8px;margin-bottom:8px}
 #miejscaLista b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#miejsceOkno,#trasaOkno,#witaj,#uwaga{width:calc(100% - 32px);max-width:420px;padding:20px;border-radius:20px}
-#miejsceOkno h2,#trasaOkno h2,#witaj h2,#uwaga h2{font:700 28px/1.1 var(--cyfry);margin-bottom:16px}
+#miejsceOkno,#trasaOkno,#witaj,#uwaga,#ktoreOkno{width:calc(100% - 32px);max-width:420px;padding:20px;border-radius:20px}
+#miejsceOkno h2,#trasaOkno h2,#witaj h2,#uwaga h2,#ktoreOkno h2{font:700 28px/1.1 var(--cyfry);margin-bottom:16px}
 #trasaOkno .dwa{margin-top:10px}
 #witaj{max-height:calc(100dvh - 24px);overflow-y:auto}
 #witaj ul{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:10px;line-height:1.3}
@@ -350,6 +355,102 @@ textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-
 /* podpis źródeł mapy nad belką */
 .maplibregl-ctrl-bottom-left{bottom:var(--nad,90px)!important;left:env(safe-area-inset-left)!important}
 .maplibregl-ctrl-attrib{max-width:calc(100vw - 104px);font-size:12px;line-height:1.35;color:#2b2118}
+/* garaż */
+#autoSpis label{margin-bottom:10px}
+#autoSpis select:disabled{opacity:.5}
+#autoLusterka{width:100%;margin:12px 0 10px}
+#autoPaliwo{align-items:end;margin:12px 0}
+#garazMenu svg{width:34px;height:17px;margin:0 -3px}
+#ktoreLista{display:grid;gap:10px;margin-bottom:10px}
+#ktoreLista button{min-height:64px;font-size:20px;font-weight:700}
+#ktoreLista button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia)}
+#ktoreOkno>button{width:100%}
+/* zapisane mapy */
+#mapyDS{margin-bottom:16px;padding:16px;border-radius:18px;background:#251d15}
+#mapyDS>b{font:700 26px/1.1 var(--cyfry)}
+#mapyDS p{margin:6px 0 12px}
+#mapyStan:empty{display:none}
+#mapyStan{color:var(--uwaga);font-weight:600}
+#mapyPasek{height:12px;margin-bottom:14px;border-radius:6px;background:#4f4031;overflow:hidden}
+#mapyPasek i{display:block;height:100%;background:var(--dobrze)}
+#mapyUsun{width:100%;margin-top:10px}
+/* pogoda */
+#pogodaGora{display:flex;align-items:center;gap:18px}
+#pogodaTeraz{font:700 84px/.85 var(--cyfry)}
+#pogodaOpad{display:block;font:700 28px/1.05 var(--cyfry)}
+#pogodaNiebo{display:block;margin-top:4px;color:var(--pyl);font-weight:600}
+#pogodaGodziny{display:flex;gap:2px;margin:0 -16px;padding:12px 16px;overflow-x:auto;background:#251d15;scrollbar-width:none;font-variant-numeric:tabular-nums}
+#pogodaGodziny>div,#pogodaByle>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;font-size:15px;line-height:1}
+#pogodaGodziny>div{flex:none;width:50px;height:142px}
+#pogodaGodziny i,#pogodaByle i{width:26px;border-radius:5px 5px 2px 2px;background:#6b5c48}
+#pogodaGodziny .mokro,#pogodaByle .mokro{background:#6fb3cc}
+#pogodaGodziny b{font-size:18px}
+#pogodaGodziny .opadM{color:#9fd3e6}
+#pogodaDane .kiedy{color:var(--pyl);font-size:14px}
+#pogodaByle{display:grid;grid-template-columns:repeat(5,1fr);height:104px;align-items:end;font-variant-numeric:tabular-nums}
+#pogodaBloto{margin:12px 0 18px;font-weight:600}
+#pogodaInne{grid-template-columns:1fr 1fr}
+#pogodaInne dd{font-size:18px;line-height:1.25}
+#pogodaDni{margin-bottom:14px}
+#pogodaDni>div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #4f4031;font-variant-numeric:tabular-nums}
+#pogodaDni b{text-transform:capitalize}
+/* ekran startowy */
+#panel{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--ziemia);line-height:1.25}
+body:not(.start) #panel{display:none}
+#startGora{position:relative;flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-between;min-height:270px;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left))}
+#startTlo{position:absolute;inset:0 0 -34px;overflow:hidden;background:#35424b}
+#startTlo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:42% 78%;opacity:0;transition:opacity 3s linear}
+#startTlo img.widac{opacity:1}
+#startTlo.odRazu img{transition:none}
+/* u góry ciemniej, żeby biały napis było widać na śniegu, na dole obraz przechodzi w panel */
+#startTlo::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(20 15 11/.62),rgb(20 15 11/.18) 34%,transparent 50%,transparent 66%,rgb(27 22 17/.72) 86%,var(--ziemia) 97%)}
+#startKarty{position:relative;display:grid;grid-template-columns:minmax(0,124px) minmax(94px,1fr) minmax(0,124px);gap:4px;align-items:stretch}
+#startKarty button{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:6px;min-height:122px;padding:10px 11px;border-radius:18px;background:rgb(14 11 8/.6);text-align:left;line-height:1.15}
+#startKarty b{display:block;font:700 25px/1 var(--cyfry)}
+#startKarty button span>span{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+#startKarty button b+span{margin-top:3px}
+#startGaraz>svg{width:60px;height:30px}
+#startPogoda .wiersz{justify-content:space-between}
+#startNiebo svg{display:block;width:34px;height:34px}
+#startKarty #startStopnie{font-size:34px;line-height:.9;font-variant-numeric:tabular-nums}
+#startLogo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#startLogo svg{width:56px;height:77px}
+#startLogo h1{margin:0;font:700 28px/1 var(--cyfry);white-space:nowrap;text-shadow:0 1px 6px rgb(0 0 0/.55)}
+#startPodpis{position:relative;display:flex;justify-content:space-between}
+#startPodpis button{min-height:44px;padding:0 4px;background:none;font-size:15px;font-weight:700;text-shadow:0 1px 4px #000}
+#startStoi{color:var(--uwaga)}
+#startDol{position:relative;flex:none;display:flex;flex-direction:column;gap:8px;padding:0 calc(14px + env(safe-area-inset-right)) calc(12px + var(--dolem)) calc(14px + env(safe-area-inset-left))}
+#startGlowne{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#startGlowne button{display:flex;align-items:center;gap:14px;min-height:72px;padding:0 18px;border-radius:18px;font:700 28px/1 var(--cyfry);text-align:left}
+#startGlowne svg{flex:none;width:36px;height:36px}
+#startZglos svg{color:#ff7a4a}
+#startMapa svg{color:var(--dobrze)}
+#startGlowne:not(.trasa) #startPlanuj,#startDalej{grid-column:1/-1;justify-content:space-between;min-height:78px;padding:0 20px;border-radius:20px;background:var(--uwaga);color:var(--ziemia);font-size:38px}
+#startGlowne:not(.trasa) #startPlanuj svg,#startDalej svg{width:46px;height:46px}
+#startDalej b{display:block;font-size:34px}
+#startDalejOpis{display:block;margin-top:4px;font:700 16px/1.2 Barlow,system-ui,sans-serif}
+#startGlowne.trasa{grid-template-columns:repeat(3,1fr)}
+#startGlowne.trasa button:not(#startDalej){flex-direction:column;justify-content:center;gap:5px;min-height:78px;padding:0 6px;font-size:22px;text-align:center}
+#startGlowne.trasa button:not(#startDalej) svg{order:-1;width:30px;height:30px}
+#startGlowne.trasa #startPlanuj svg{color:var(--uwaga)}
+#startGlowne.trasa #startZglos{order:1}
+#startGlowne.trasa #startPlanuj{order:2}
+#startGlowne.trasa #startMapa{order:3}
+#startDol .dwa{gap:8px}
+#startDol .dwa button{display:flex;align-items:center;gap:9px;padding:0 12px;border-radius:16px;font-size:16px;font-weight:700;line-height:1.15;text-align:left}
+#startDol .dwa svg{flex:none;width:26px;height:26px}
+#startMapy{background:var(--kreda);color:var(--ziemia)}
+#startStopka{display:flex;align-items:center;gap:8px}
+#startStopka p{flex:1;display:flex;align-items:center;gap:10px;margin:0;font-size:15px;line-height:1.15;font-weight:600}
+#startKm{flex:none;font:700 40px/.9 var(--cyfry);color:var(--uwaga);font-variant-numeric:tabular-nums}
+#startKm:empty{display:none}
+#startStopka button{flex:none;display:grid;place-items:center;width:48px;min-height:48px;padding:0;border-radius:15px}
+#startStopka svg{width:28px;height:28px}
+#startHaslo{margin:0;min-height:26px;text-align:center;font:700 23px/1.1 var(--cyfry)}
+@media (prefers-reduced-motion:reduce){#startTlo img{transition:none}}
+/* niski telefon: mniejszy obrazek zamiast przewijania */
+@media (orientation:portrait) and (max-height:640px){#startGora{min-height:200px}#startGlowne:not(.trasa) #startPlanuj,#startDalej{min-height:64px}#startGlowne button,#startGlowne.trasa button:not(#startDalej){min-height:62px}}
+@media (min-width:600px) and (orientation:portrait){#startDol{width:100%;max-width:560px;margin:0 auto}#startKarty{grid-template-columns:150px 1fr 150px}}
 @media (max-width:360px){#kafle b{font-size:22px}#kafle .szybko b{font-size:46px}#kafle span{font-size:13px}}
 @media (min-width:600px){#menu>*{max-width:560px}}
 @media (orientation:landscape) and (max-height:560px){
@@ -379,4 +480,19 @@ textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-
   #zglosSiatka .zIk{min-height:76px;font-size:15px}
   .zglosGora h2{font-size:24px}
   #karta:not(.mala) button{min-height:64px;font-size:20px}
+  #panel{flex-direction:row}
+  #startGora{flex:1 1 50%;min-height:100%}
+  #startTlo{position:fixed;inset:0 46% 0 0}
+  #startTlo::after{background:linear-gradient(90deg,transparent 70%,var(--ziemia) 99%),linear-gradient(rgb(20 15 11/.55),rgb(20 15 11/.1) 50%,rgb(20 15 11/.4))}
+  #startDol{flex:0 0 48%;justify-content:center;min-height:100%;margin:auto 0;padding-top:10px;gap:6px}
+  #startKarty button{min-height:104px}
+  #startLogo svg{width:40px;height:55px}
+  #startLogo h1{font-size:24px}
+  #startGlowne:not(.trasa) #startPlanuj,#startDalej{min-height:60px;font-size:32px}
+  #startDalej b{font-size:28px}
+  #startGlowne button,#startGlowne.trasa button:not(#startDalej){min-height:56px}
+  #startGlowne.trasa button:not(#startDalej){flex-direction:row;gap:8px;font-size:20px}
+  #startGlowne.trasa button:not(#startDalej) svg{width:24px;height:24px}
+  #startDol .dwa button{min-height:46px}
+  #startHaslo{font-size:20px;min-height:22px}
 }

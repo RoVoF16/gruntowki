@@ -1,8 +1,8 @@
 // Trzyma w telefonie pliki strony i oglądaną mapę, żeby apka działała bez zasięgu.
 // Przy każdej zmianie podnieś numer W tutaj, WERSJA w app.js oraz ?v= w index.html i plan.js. Przy nowych danych zmień folder d2 na d3, tutaj, w app.js i trasa.js.
-const W = 22, PAMIEC = 'gruntowki-' + W, DANE = 'gruntowki-d2', MAPA = 'gruntowki-mapa', NAJWIECEJ = 5000;
-const PLIKI = ['./', ...['styl.css', 'app.js', 'radary.js', 'jedz.js', 'ustawienia.js', 'plan.js', 'trasy.js', 'szukaj.js', 'auto.js', 'zdjecia.js', 'zgloszenia.js', 'testy.js', 'trasa.js'].map(p => `${p}?v=${W}`), 'radary.json', 'ikona.svg', 'ikona-180.png', 'manifest.webmanifest'];
-const DROGI = ['d2/spis.json', 'd2/wolno.json', 'd2/siec.bin', 'd2/miejsca.json', 'd2/adresy.json', 'd2/dzialki.json', 'd2/wymiary.json'];
+const W = 23, PAMIEC = 'gruntowki-' + W, DANE = 'gruntowki-d2', MAPA = 'gruntowki-mapa', NAJWIECEJ = 5000, WOJ = 'gruntowki-woj-';   // WOJ: całe województwa pobrane w mapy.js, tych nie sprzątam
+const PLIKI = ['./', ...['styl.css', 'app.js', 'radary.js', 'jedz.js', 'ustawienia.js', 'plan.js', 'trasy.js', 'szukaj.js', 'auto.js', 'zdjecia.js', 'zgloszenia.js', 'pogoda.js', 'mapy.js', 'start.js', 'testy.js', 'trasa.js'].map(p => `${p}?v=${W}`), 'radary.json', 'auta.json', 'tla/1.webp', 'tla/2.webp', 'tla/3.webp', 'tla/4.webp', 'ikona.svg', 'ikona-180.png', 'manifest.webmanifest'];
+const DROGI = ['d2/spis.json', 'd2/wolno.json', 'd2/siec2.bin', 'd2/miejsca.json', 'd2/adresy.json', 'd2/dzialki.json', 'd2/wymiary2.json', 'd2/szybkie.json'];
 // silnik mapy, jej styl i opis: potrzebne już po pierwszym otwarciu, a wtedy ten plik jeszcze niczego nie przechwytuje
 const SILNIK = ['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'], STYL = ['https://tiles.openfreemap.org/styles/liberty', 'https://tiles.openfreemap.org/planet'];
 const swieze = p => new Request(p, {cache: 'reload'});
@@ -13,7 +13,9 @@ self.addEventListener('install', e => {
   // drogi są duże, więc ich brak nie blokuje nowej wersji strony
   e.waitUntil(caches.open(DANE).then(c => Promise.all(DROGI.map(async p => { if (!await c.match(p)) await c.add(swieze(p)); }))).catch(() => {}));
 });
-self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => ![PAMIEC, DANE, MAPA].includes(x)).map(x => caches.delete(x)))).then(() => self.clients.claim())); });
+self.addEventListener('activate', e => { e.waitUntil(caches.keys().then(k => Promise.all(k.filter(x => ![PAMIEC, DANE, MAPA].includes(x) && !x.startsWith(WOJ)).map(x => caches.delete(x)))).then(() => self.clients.claim()));
+  // stara sieć dróg, bez autostrad
+  e.waitUntil(caches.open(DANE).then(c => Promise.all(['d2/siec.bin', 'd2/wymiary.json'].map(p => c.delete(p))))); });
 // przy słabym zasięgu sieć potrafi milczeć minutami, więc po kilku sekundach biorę to, co jest w telefonie
 const zCzasem = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(r, ms, new Error('czas')))]);
 
@@ -21,8 +23,9 @@ const zCzasem = (p, ms) => Promise.race([p, new Promise((_, r) => setTimeout(r, 
 // adres kafelka ma w sobie datę wydania mapy; zapamiętuję go bez niej, a datę obok, żeby stary kafelek ratował, gdy nie ma zasięgu
 const KAFEL = /^(https:\/\/tiles\.openfreemap\.org\/planet)\/([^/]+)(\/\d+\/\d+\/\d+\.pbf)$/;
 let zapisow = 0;
+async function zWoj(klucz) { for (const n of await caches.keys()) if (n.startsWith(WOJ)) { const m = await (await caches.open(n)).match(klucz); if (m) return m; } }
 async function mapaZPamieci(e) {
-  const c = await caches.open(MAPA), q = e.request.url.match(KAFEL), klucz = q ? q[1] + q[3] : e.request.url, wydanie = q ? q[2] : '', m = await c.match(klucz);
+  const c = await caches.open(MAPA), q = e.request.url.match(KAFEL), klucz = q ? q[1] + q[3] : e.request.url, wydanie = q ? q[2] : '', m = await c.match(klucz) || await zWoj(klucz);
   if (m && (m.headers.get('x-wydanie') || '') === wydanie) return m;
   const siec = fetch(e.request).then(async r => {
     if (r.ok && r.type !== 'opaque') {
@@ -38,7 +41,8 @@ async function przytnij(c) { const k = await c.keys(); if (k.length > NAJWIECEJ)
 
 self.addEventListener('fetch', e => {
   const u = new URL(e.request.url), swoje = u.origin === location.origin;
-  if (e.request.method !== 'GET') return;
+  // no-store: pobieranie całego województwa, które samo zapisuje kafelki
+  if (e.request.method !== 'GET' || e.request.cache === 'no-store') return;
   const stale = u.hostname === 'tiles.openfreemap.org' && /\.(pbf|png)$/.test(u.pathname) || u.hostname === 's3.amazonaws.com' && u.pathname.startsWith('/elevation-tiles-prod/');
   if (stale) { e.respondWith(mapaZPamieci(e)); return; }
   // styl, opis mapy i ikonki: najpierw sieć, potem kopia

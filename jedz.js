@@ -10,14 +10,14 @@ pokazGlos();
 const mow = t => { if (mowi) powiedz(t); };
 
 const OPIS = {prosto: 'prosto', lekkoP: 'lekko w prawo', lekkoL: 'lekko w lewo', prawo: 'w prawo', lewo: 'w lewo', ostroP: 'ostro w prawo', ostroL: 'ostro w lewo',
-  trzymajP: 'trzymaj się prawej', trzymajL: 'trzymaj się lewej', zawroc: 'zawróć', niepewna: 'niepewna droga', meta: 'meta', punkt: 'Twój punkt'};
+  zjazd: 'zjazd w prawo', trzymajP: 'trzymaj się prawej', trzymajL: 'trzymaj się lewej', zawroc: 'zawróć', niepewna: 'niepewna droga', meta: 'meta', punkt: 'Twój punkt'};
 const opisz = s => s.t === 'rondo' ? `rondo, ${s.zjazd}. zjazd` : OPIS[s.t];
 const PORZADKOWE = ['', 'pierwszy', 'drugi', 'trzeci', 'czwarty', 'piąty', 'szósty', 'siódmy', 'ósmy'];
-const wypowiedz = s => s.t === 'rondo' ? `na rondzie ${PORZADKOWE[s.zjazd] || s.zjazd + '.'} zjazd` : s.t === 'niepewna' ? 'niepewna droga, sprawdź znaki' : s.t === 'punkt' ? 'dojedziesz do swojego punktu' : OPIS[s.t];
+const wypowiedz = s => s.t === 'rondo' ? `na rondzie ${PORZADKOWE[s.zjazd] || s.zjazd + '.'} zjazd` : s.t === 'niepewna' ? 'niepewna droga, sprawdź znaki' : s.t === 'punkt' ? 'dojedziesz do swojego punktu' : s.t === 'zjazd' ? 'zjedź w prawo zjazdem' : OPIS[s.t];
 const NAW = {asfalt: 'asfalt', wolno: 'gruntowa', niepewna: 'niepewna'};
 // strzałki okienka, w układzie 48×48
 const STRZALKA = {prosto: 'M24 43V9M14 18 24 8l10 10', lekkoP: 'M18 43V28L33 13M20 11h14v14', prawo: 'M14 43V26a8 8 0 0 1 8-8h17M30 8l10 10-10 10', ostroP: 'M14 43V12l19 19M34 17v15H19', trzymajP: 'M16 43V30L32 14V7M23 14l9-9 9 9',
-  zawroc: 'M34 43V20a10 10 0 0 0-20 0v14M5 26l9 9 9-9', niepewna: 'M24 8 43 41H5ZM24 20v9M24 34.500v.5', meta: 'M12 43V7h24l-6 8 6 8H12', punkt: 'M24 42S10 28 10 19a14 14 0 0 1 28 0c0 9-14 23-14 23ZM24 19v.5'};
+  zjazd: 'M16 43V7M16 27 35 12M22 10h14v14', zawroc: 'M34 43V20a10 10 0 0 0-20 0v14M5 26l9 9 9-9', niepewna: 'M24 8 43 41H5ZM24 20v9M24 34.500v.5', meta: 'M12 43V7h24l-6 8 6 8H12', punkt: 'M24 42S10 28 10 19a14 14 0 0 1 28 0c0 9-14 23-14 23ZM24 19v.5'};
 const LUSTRO = {lekkoL: 'lekkoP', lewo: 'prawo', ostroL: 'ostroP', trzymajL: 'trzymajP'};
 // rondo objeżdżam w prawo, czyli przeciwnie do zegara; strzałka wychodzi tam, gdzie naprawdę jest zjazd (kąt: 0 prosto, 90 w prawo, -90 w lewo)
 function rysujRondo(kat = 0) {
@@ -86,7 +86,7 @@ function prowadz(c, v) {
     return;
   }
   if (j.pytane) { j.pytane = false; $('pytanie').hidden = true; mow('Wróciłeś na trasę.'); }
-  j.poza = 0; j.gdzie = g.m;
+  j.poza = 0; j.gdzie = g.m; zapiszPostep(j);
   if (Math.abs(j.gdzie - j.szaro) >= 20) { j.szaro = j.gdzie; rysuj(); }
   while (j.i < j.skrety.length && j.skrety[j.i].m < j.gdzie - 12) j.i++;
   // trasa prowadzi w drugą stronę niż stoi auto: zaraz po objeździe mówię od razu, w trakcie jazdy po trzech pomiarach
@@ -98,7 +98,7 @@ function prowadz(c, v) {
   const s = j.skrety[j.i]; pokazCel();
   if (!s) return;
   const d = Math.max(0, s.m - j.gdzie), n = j.skrety[j.i + 1], potem = n && n.m - s.m < 70 && n.t !== 'niepewna' && n.t !== 'meta' ? n : null;
-  if (s.t === 'meta' && d < 20) { mow('Jesteś na mecie.'); minione.push(j.p); jazdaPo = null; dojechane = true; rysuj(); pokazSkret(null); rysujSkret(null); pokazCel(); podpisz('Jesteś na mecie'); return; }
+  if (s.t === 'meta' && d < 20) { mow('Jesteś na mecie.'); minione.push(j.p); jazdaPo = null; dojechane = true; koniecPostepu(); rysuj(); pokazSkret(null); rysujSkret(null); pokazCel(); podpisz('Jesteś na mecie'); return; }
   pokazSkret(s, d, null, potem); rysujSkret(s);
   // głos: 500 m, 100 m i tuż przed; przy większej prędkości trochę wcześniej
   const raz = (k, t) => { const q = j.i + k; if (!j.powiedziane.has(q)) { j.powiedziane.add(q); mow(t); } };
@@ -107,7 +107,7 @@ function prowadz(c, v) {
   if (s.t === 'meta') { if (d < 300) raz('m', `${zaokr(d)}meta.`); return; }
   if (d <= blisko) { if (s.t === 'punkt') raz('t', 'To Twój punkt.'); else if (s.t !== 'niepewna') raz('t', do_[0].toUpperCase() + do_.slice(1) + dalej + '.'); j.powiedziane.add(j.i + 's'); j.powiedziane.add(j.i + 'p'); }
   else if (d <= setka) { raz('s', zaokr(d) + do_ + dalej + '.'); j.powiedziane.add(j.i + 'p'); }
-  else if (d <= 520 && d > 330 && ust.zapowiedz) raz('p', zaokr(d) + do_ + '.');
+  else if (d <= (v > 22 ? 1100 : 520) && d > 330 && ust.zapowiedz) raz('p', zaokr(d) + do_ + '.');
 }
 $('wracam').onclick = () => { $('pytanie').hidden = true; };
 function nowaStad(cicho) {
@@ -163,4 +163,28 @@ function rysujSkret(s) {
     f.push({type: 'Feature', properties: {}, geometry: {type: 'LineString', coordinates: l}}, {type: 'Feature', properties: {k: Math.atan2((b[0] - a[0]) * JX, (b[1] - a[1]) * JY) * 180 / Math.PI}, geometry: {type: 'Point', coordinates: b}});
   }
   mapa.getSource('skret').setData({type: 'FeatureCollection', features: f});
+}
+
+/* ---------- przerwana trasa ---------- */
+// co kilka sekund zapisuję, ile zostało i których punktów jeszcze nie minąłem; „Jedź dalej” liczy drogę przez nie z miejsca, w którym stoję
+const POSTEP = 'gruntowki-postep';
+let postep = null, czekaDalej = 0;
+const kluczPlanu = () => JSON.stringify([plan.cele, plan.powrot]);
+const trwajacy = () => postep && plan.cele.length && postep.klucz === kluczPlanu() ? postep : null;
+function zapiszPostep(j) {
+  if (j.odNowa || j.w !== plan.wynik || Date.now() - (j.zapisano || 0) < 5000) return;
+  const zostaly = pozostale(j.gdzie); if (!zostaly) return; j.zapisano = Date.now();
+  postep = {klucz: kluczPlanu(), kiedy: j.zapisano, zost: Math.round(j.dl - j.gdzie), zostaly, auto: auto().n}; zachowaj(POSTEP, postep);
+}
+function koniecPostepu() { postep = {klucz: kluczPlanu(), koniec: true}; zachowaj(POSTEP, postep); }
+function jedzDalej() {
+  const p = trwajacy(), i = p ? garaz.auta.findIndex(a => a.n === p.auto) : -1; if (i >= 0) wybierzAuto(i);
+  if (nasluch == null) ruszGps(); sledz = true; ustawTryb('jazda'); $('wroc').onclick();
+  if (p?.zostaly?.length) { czekaDalej = 1; podpisz('Szukam Cię na mapie…', 4000); if (ostatni) dalejStad(ostatni.coords); }
+}
+// pierwszy odczyt GPS bywa z innej ulicy, więc chwilę czekam na dokładniejszy
+function dalejStad(c) {
+  if (c.accuracy > 60 && czekaDalej++ < 8) return; czekaDalej = 0;
+  const p = trwajacy(); if (!p?.zostaly?.length || plan.otwarty) return;
+  jazdaPo = null; plan.dalej = true; liczStad([c.longitude, c.latitude], p.zostaly.map(q => [...q])); podpisz('Liczę drogę stąd…', 4000);
 }

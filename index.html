@@ -14,9 +14,10 @@
 <meta name="apple-mobile-web-app-title" content="Gruntówki">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=22">
+<link rel="stylesheet" href="styl.css?v=23">
 </head>
-<body>
+<body class="start">
+<script>if (location.hash.length > 1) document.body.className = '';</script>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
 <div id="krag" hidden></div>
 <p id="brakmapy" hidden>Brak zasięgu, więc nie ma podkładu mapy. GPS i drogi działają.</p>
@@ -85,6 +86,7 @@
       <div class="glowa"><h2 id="planTytul"></h2><p id="planOpis" role="status"></p><div id="udzial" aria-hidden="true" hidden><i></i><i></i><i></i></div></div>
       <div id="planGuziki"><button id="planAnuluj" type="button">Anuluj</button><button id="planZapisz" type="button" disabled>Zapisz</button><button id="planGotowe" type="button" disabled>Jedź</button></div>
       <div id="planTresc">
+        <div id="warianty" role="group" aria-label="Trasy do wyboru" hidden></div>
         <div id="rzad"><button id="szukajPlan" type="button" aria-label="Szukaj miejsca albo adresu"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="21" cy="21" r="13"/><path d="m31 31 11 11"/></svg></button><div id="punkty"></div></div>
         <div id="powrot" role="group" aria-label="Rodzaj trasy"><button type="button" value="">W jedną stronę</button><button type="button" value="petla">Pętla</button><button type="button" value="asfalt">Powrót asfaltem</button></div>
         <div id="suwak"><label for="proporcja"><span>Asfalt</span><output id="proporcjaIle">70%</output><span>Gruntówki</span></label>
@@ -94,10 +96,13 @@
     </div>
   </div>
   <div id="menu" hidden>
+    <button id="startMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 23 24 7l18 16M12 19v22h24V19"/></svg>Ekran startowy</button>
     <h2>Trasa</h2>
     <div class="dwa trasy"><button id="trasaMenu" class="glowny" type="button">Nowa trasa</button><button id="trasaZakoncz" type="button" hidden>Zakończ trasę</button><button id="trasaWyslij" type="button" hidden>Wyślij ekipie</button></div>
     <button id="trasyMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6h24v36L24 32 12 42Z"/></svg>Zapisane trasy</button>
     <button id="szukajMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><circle cx="21" cy="21" r="13"/><path d="m31 31 11 11"/></svg>Szukaj miejsca albo adresu</button>
+    <button id="garazMenu" class="zIkona" type="button"><svg viewBox="0 0 96 48" aria-hidden="true"><path d="M13 5h38" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M5 36V22l3-11q1-3 4-3h40q3 0 5 2l10 10 19 3q5 1 5 5v8Z" fill="currentColor"/><path d="M13 12h13v10H10.500ZM30 12h12v10H30ZM46 12h7l9 10H46Z" fill="#1b1611"/><circle cx="24" cy="36" r="10" fill="#1b1611"/><circle cx="24" cy="36" r="6" fill="currentColor"/><circle cx="73" cy="36" r="10" fill="#1b1611"/><circle cx="73" cy="36" r="6" fill="currentColor"/></svg>Mój garaż</button>
+    <button id="mapyMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M24 6v24M14 21l10 10 10-10M7 34v8h34v-8"/></svg>Zapisane mapy</button>
     <h2>Moje miejsca</h2>
     <div id="miejsca" class="dwa"></div>
     <button id="zglMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M12 44V6h26l-7 9 7 9H12"/></svg>Moje zgłoszenia</button>
@@ -158,24 +163,58 @@
 <div id="podglad" role="status" hidden><b id="podgladNazwa"></b><button id="podgladJedz" type="button">Jedź tu</button><button id="podgladZamknij" type="button">Zamknij</button></div>
 <div id="wskaz" role="status" hidden><p id="wskazTekst"></p><button id="wskazAnuluj" type="button">Anuluj</button></div>
 
+<section id="panel" aria-label="Ekran startowy">
+  <div id="startGora">
+    <div id="startTlo" aria-hidden="true"><img alt=""><img alt=""></div>
+    <div id="startKarty">
+      <button id="startGaraz" type="button"><svg viewBox="0 0 96 48" aria-hidden="true"><path d="M13 5h38" stroke="currentColor" stroke-width="3" stroke-linecap="round"/><path d="M5 36V22l3-11q1-3 4-3h40q3 0 5 2l10 10 19 3q5 1 5 5v8Z" fill="currentColor"/><path d="M13 12h13v10H10.500ZM30 12h12v10H30ZM46 12h7l9 10H46Z" fill="#1b1611"/><circle cx="24" cy="36" r="10" fill="#1b1611"/><circle cx="24" cy="36" r="6" fill="currentColor"/><circle cx="73" cy="36" r="10" fill="#1b1611"/><circle cx="73" cy="36" r="6" fill="currentColor"/></svg><span><b>Garaż</b><span id="startAuto"></span></span></button>
+      <div id="startLogo"><svg viewBox="100 40 312 430" aria-hidden="true"><path d="M176 452C150 340 372 318 330 206 312 158 262 150 268 84" fill="none" stroke="#ff4a2b" stroke-width="58" stroke-linecap="round"/><path d="M176 452C150 340 372 318 330 206 312 158 262 150 268 84" fill="none" stroke="#fbf7ef" stroke-width="8" stroke-dasharray="34 30"/></svg><h1>Gruntówki</h1></div>
+      <button id="startPogoda" type="button"><span class="wiersz"><i id="startNiebo"></i><b id="startStopnie"></b></span><span><b>Pogoda</b><span id="startOpad"></span><span id="startSlonce"></span></span></button>
+    </div>
+    <div id="startPodpis"><button id="startObraz" type="button"></button><button id="startStoi" type="button"></button></div>
+  </div>
+  <div id="startDol">
+    <div id="startGlowne">
+      <button id="startDalej" type="button" hidden><span><b id="startDalejTytul"></b><span id="startDalejOpis"></span></span><svg viewBox="0 0 48 48" aria-hidden="true"><path d="M24 5 40 42 24 34 8 42Z" fill="currentColor"/></svg></button>
+      <button id="startPlanuj" type="button"><span>Planuj trasę</span><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><circle cx="11" cy="38" r="5"/><path d="M16 38h15a7 7 0 0 0 0-14H18a7 7 0 0 1 0-14h12"/><path d="m27 4 8 6-8 6"/></svg></button>
+      <button id="startZglos" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M12 44V6h26l-7 9 7 9H12"/></svg>Zgłoś</button>
+      <button id="startMapa" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 12 18 7l12 5 12-5v29l-12 5-12-5-12 5ZM18 7v29M30 12v29"/></svg>Mapa</button>
+    </div>
+    <div class="dwa"><button id="startTrasy" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6h24v36L24 32 12 42Z"/></svg>Zapisane trasy</button><button id="startMapy" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M24 6v24M14 21l10 10 10-10M7 34v8h34v-8"/></svg>Zapisane mapy</button></div>
+    <div id="startStopka"><p><b id="startKm"></b><span id="startKmOpis"></span></p><button id="startTryb" type="button"></button><button id="startUstaw" type="button" aria-label="Ustawienia"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="24" cy="24" r="17" stroke-width="7" stroke-dasharray="6.676 6.676"/><circle cx="24" cy="24" r="11" stroke-width="7"/></svg></button></div>
+    <p id="startHaslo" role="status"></p>
+  </div>
+</section>
+
+<dialog id="ktoreOkno" aria-labelledby="ktoreTytul"><h2 id="ktoreTytul">Którym autem jedziesz?</h2><div id="ktoreLista"></div><button type="button" data-zamknij>Wróć</button></dialog>
+
+<dialog id="pogodaOkno" aria-labelledby="pogodaTytul">
+  <div class="naglowek"><h2 id="pogodaTytul">Pogoda w okolicy</h2><button type="button" data-zamknij>Gotowe</button></div>
+  <p id="pogodaBrak">Nie mam jeszcze pogody. Potrzebny jest zasięg.</p>
+  <div id="pogodaDane" hidden>
+    <div id="pogodaGora"><b id="pogodaTeraz"></b><div><b id="pogodaOpad"></b><span id="pogodaNiebo"></span></div></div>
+    <h3>Opady w najbliższej dobie, szansa i milimetry</h3>
+    <div id="pogodaGodziny" tabindex="0" aria-label="Pogoda godzina po godzinie"></div>
+    <h3>Ile napadało: <span id="pogodaSuma"></span></h3>
+    <div id="pogodaByle"></div>
+    <p id="pogodaBloto"></p>
+    <dl id="pogodaInne"><div><dt>Wiatr</dt><dd id="pogodaWiatr"></dd></div><div><dt>Dzień</dt><dd id="pogodaDzien"></dd></div></dl>
+    <div id="pogodaDni"></div>
+    <p id="pogodaKiedy" class="drobne"></p>
+  </div>
+</dialog>
+
+<dialog id="mapyOkno" aria-labelledby="mapyTytul">
+  <div class="naglowek"><h2 id="mapyTytul">Zapisane mapy</h2><button type="button" data-zamknij>Gotowe</button></div>
+  <div id="mapyDS"><b>Dolny Śląsk</b><p id="mapyOpis"></p><div id="mapyPasek" hidden><i></i></div><p id="mapyStan" role="status"></p>
+  <button id="mapyPobierz" class="glowny" type="button"></button><button id="mapyUsun" type="button">Usuń z telefonu</button></div>
+  <p class="drobne">Mapa wokół Twojej trasy i tak zapisuje się sama. Całe województwo przyda się, gdy jedziesz bez planu. Zdjęcia satelitarne działają tylko z zasięgiem. Opolskie, lubuskie i wielkopolskie dojdą później, razem z ich drogami.</p>
+</dialog>
+
 <dialog id="ustawienia" aria-labelledby="ustawieniaTytul">
   <div class="naglowek"><h2 id="ustawieniaTytul">Ustawienia</h2><button type="button" data-zamknij>Gotowe</button></div>
   <button id="glosNaw" class="przel" type="button" role="switch" aria-checked="true"><i></i>Głos nawigacji</button>
   <button id="pikaj" class="przel" type="button" role="switch" aria-checked="true"><i></i>Piknięcia</button>
-  <h3 id="autoTytul">Samochód</h3>
-  <div id="auta" class="wybor" role="group" aria-labelledby="autoTytul"></div>
-  <div id="autoDane">
-    <label>Nazwa<input id="autoNazwa" type="text" maxlength="24" autocomplete="off"></label>
-    <p>Opony</p>
-    <div class="wybor" role="group" aria-label="Opony"><button type="button" data-opony="MT">MT</button><button type="button" data-opony="AT">AT</button><button type="button" data-opony="szosa">Szosa</button></div>
-    <p id="oponyOpis" class="drobne"></p>
-    <div class="dwa"><label>Szerokość, cm<input id="autoSzer" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label><label>Wysokość, cm<input id="autoWys" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label></div>
-    <p id="autoBlad" role="alert" hidden></p>
-    <p class="drobne">Szerokość z lusterkami, wysokość z bagażnikiem. Trasa ominie wiadukty i zwężenia, na których auto się nie zmieści. Znam tylko te, które mają podany wymiar w OpenStreetMap.</p>
-    <div id="przeswit"><label>Prześwit, cm<input id="autoPrzes" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label>
-    <p class="drobne">Zmierz od ziemi do najniższego punktu pod autem, w terenówce zwykle do obudowy mostu. Trasa ominie zgłoszone koleiny, kamienie, progi i śnieg, które sięgają wyżej, jeśli jest inna droga. Jeśli innej nie ma, ostrzegę głosem.</p></div>
-    <button id="autoUsun" type="button">Usuń to auto</button>
-  </div>
   <h3>Moje miejsca</h3>
   <div id="miejscaLista"></div>
   <h3>Zaawansowane</h3>
@@ -201,6 +240,9 @@
     <button class="przel" type="button" role="switch" data-ust="zoomPredkosc"><i></i>Oddalaj mapę przy szybkiej jeździe</button>
   </div></details>
   <details><summary>Wygląd mapy</summary><div>
+    <p>Mapa</p>
+    <div class="wybor" role="group" aria-label="Jasna czy ciemna mapa"><button type="button" data-ust="tryb" value="auto">Auto</button><button type="button" data-ust="tryb" value="jasny">Jasna</button><button type="button" data-ust="tryb" value="ciemny">Ciemna</button></div>
+    <p class="drobne">Auto ściemnia mapę po zachodzie słońca.</p>
     <p>Kolor trasy</p>
     <div class="wybor kolory" role="group" aria-label="Kolor trasy"><button type="button" data-ust="kolor" value="niebieska"><i style="background:#1257e6"></i>Niebieska</button><button type="button" data-ust="kolor" value="fioletowa"><i style="background:#7a2bd6"></i>Fioletowa</button><button type="button" data-ust="kolor" value="czarna"><i style="background:#1b1611"></i>Czarna</button><button type="button" data-ust="kolor" value="drogi"><i style="background:linear-gradient(90deg,#1fa04e 0 34%,#f2a900 34% 67%,#6b6862 67%)"></i>Jak drogi</button></div>
     <p>Przyciski na mapie</p>
@@ -210,6 +252,33 @@
     <p class="drobne">Gdy wysyłasz trasę ekipie, okolica domu i garażu jest ukryta. Link zaczyna się wtedy dopiero poza nią.</p>
     <div class="wybor" role="group" aria-label="Promień ukrytej okolicy"><button type="button" data-ust="ukryj" value="0">Nie ukrywaj</button><button type="button" data-ust="ukryj" value="500">500 m</button><button type="button" data-ust="ukryj" value="1000">1 km</button></div>
   </div></details>
+</dialog>
+
+<dialog id="garazOkno" aria-labelledby="garazTytul">
+  <div class="naglowek"><h2 id="garazTytul">Mój garaż</h2><button type="button" data-zamknij>Gotowe</button></div>
+  <div id="auta" class="wybor" role="group" aria-labelledby="garazTytul"></div>
+  <div id="autoDane">
+    <details id="autoSpis"><summary><span id="autoSpisTytul">Wybierz auto ze spisu</span></summary><div>
+      <label>Marka<select id="spisMarka"></select></label><label>Model<select id="spisModel" disabled></select></label><label>Rocznik<select id="spisLata" disabled></select></label>
+      <p id="spisOpis" class="drobne">Wpiszę szerokość i wysokość. Możesz je potem poprawić.</p>
+    </div></details>
+    <label>Nazwa<input id="autoNazwa" type="text" maxlength="24" autocomplete="off"></label>
+    <p>Opony</p>
+    <div class="wybor" role="group" aria-label="Opony"><button type="button" data-opony="MT">MT</button><button type="button" data-opony="AT">AT</button><button type="button" data-opony="szosa">Szosa</button></div>
+    <p id="oponyOpis" class="drobne"></p>
+    <div class="dwa"><label>Szerokość, cm<input id="autoSzer" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label><label>Wysokość, cm<input id="autoWys" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label></div>
+    <p id="autoBlad" role="alert" hidden></p>
+    <button id="autoLusterka" type="button" hidden>Dolicz lusterka, 20 cm</button>
+    <p class="drobne">Szerokość z lusterkami, wysokość z bagażnikiem. Trasa ominie wiadukty i zwężenia, na których auto się nie zmieści. Znam tylko te, które mają podany wymiar w OpenStreetMap.</p>
+    <div id="przeswit"><label>Prześwit, cm<input id="autoPrzes" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label>
+    <p class="drobne">Zmierz od ziemi do najniższego punktu pod autem, w terenówce zwykle do obudowy mostu. Trasa ominie zgłoszone koleiny, kamienie, progi i śnieg, które sięgają wyżej, jeśli jest inna droga. Jeśli innej nie ma, ostrzegę głosem.</p></div>
+    <p>Paliwo</p>
+    <div class="wybor" role="group" aria-label="Paliwo"><button type="button" data-paliwo="benzyna">Benzyna</button><button type="button" data-paliwo="diesel">Diesel</button><button type="button" data-paliwo="lpg">LPG</button></div>
+    <div class="dwa" id="autoPaliwo"><label>Średnie spalanie, l/100 km<input id="autoSpal" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label><label>Twoja cena, zł/l<input id="autoCena" type="text" inputmode="decimal" maxlength="5" autocomplete="off"></label></div>
+    <p id="cenaOpis" class="drobne"></p>
+    <button id="autoUsun" type="button">Usuń to auto</button>
+  </div>
+  <p class="drobne">Wymiary ze spisu: Transport Canada i NHTSA oraz niemiecka Wikipedia. To dane fabryczne, więc po lifcie albo na większych kołach zmierz auto sam.</p>
 </dialog>
 
 <dialog id="szukaj" aria-label="Szukaj miejsca albo adresu">
@@ -282,16 +351,19 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=22"></script>
-<script src="radary.js?v=22"></script>
-<script src="jedz.js?v=22"></script>
-<script src="ustawienia.js?v=22"></script>
-<script src="plan.js?v=22"></script>
-<script src="trasy.js?v=22"></script>
-<script src="szukaj.js?v=22"></script>
-<script src="auto.js?v=22"></script>
-<script src="zdjecia.js?v=22"></script>
-<script src="zgloszenia.js?v=22"></script>
-<script src="testy.js?v=22"></script>
+<script src="app.js?v=23"></script>
+<script src="radary.js?v=23"></script>
+<script src="jedz.js?v=23"></script>
+<script src="ustawienia.js?v=23"></script>
+<script src="plan.js?v=23"></script>
+<script src="trasy.js?v=23"></script>
+<script src="szukaj.js?v=23"></script>
+<script src="auto.js?v=23"></script>
+<script src="zdjecia.js?v=23"></script>
+<script src="zgloszenia.js?v=23"></script>
+<script src="pogoda.js?v=23"></script>
+<script src="mapy.js?v=23"></script>
+<script src="start.js?v=23"></script>
+<script src="testy.js?v=23"></script>
 </body>
 </html>
