@@ -40,22 +40,28 @@ def main():
         if t.get('type') != 'multipolygon': continue
         q = wez(t)
         if q: i = len(rel); rel.append((t, q)); [czl.setdefault(m.ref, i) for m in o.members if m.type == 'w' and m.role != 'inner']
-    def srodek(w):
-        p = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
+    # najpierw obrysy, potem tylko ich punkty: w całości punkty województwa nie mieszczą się w małej pamięci
+    N, WY, DR = osmium.osm.NODE, osmium.osm.WAY, []
+    for o in osmium.FileProcessor(src, WY).with_filter(F.KeyFilter('name')):
+        t = dict(o.tags); q = wez(t)
+        if q: DR.append((t, q, [n.ref for n in o.nodes]))
+    CZ = [(czl[o.id], [n.ref for n in o.nodes]) for o in osmium.FileProcessor(src, WY).with_filter(F.IdFilter(czl.keys()))] if czl else []
+    P = {o.id: (o.lon, o.lat) for o in osmium.FileProcessor(src, N).with_filter(F.IdFilter({r for *_, l in DR for r in l} | {r for _, l in CZ for r in l}))}
+    def ramka(l):
+        p = [P[r] for r in l if r in P]
         return p and (min(a for a, _ in p), min(b for _, b in p), max(a for a, _ in p), max(b for _, b in p))
     dod = lambda t, q, x, y: O.append((q[0], t['name'].strip(), q[1], round(x * 1e5), round(y * 1e5), t))
-    for o in osmium.FileProcessor(src, osmium.osm.NODE | osmium.osm.WAY).with_locations('sparse_file_array,/tmp/nazwy.idx').with_filter(F.KeyFilter('name')):
-        t = dict(o.tags); q = wez(t)
-        if not q: continue
-        if o.is_node(): dod(t, q, o.lon, o.lat); continue
-        b = srodek(o)
+    for t, q, l in DR:
+        b = ramka(l)
         if b: dod(t, q, (b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
     pr = {}
-    if czl:
-        for o in osmium.FileProcessor(src, osmium.osm.NODE | osmium.osm.WAY).with_locations('sparse_file_array,/tmp/nazwy2.idx').with_filter(F.EntityFilter(osmium.osm.WAY)).with_filter(F.IdFilter(czl.keys())):
-            b = srodek(o); i = czl[o.id]
-            if b: c = pr.get(i, b); pr[i] = (min(b[0], c[0]), min(b[1], c[1]), max(b[2], c[2]), max(b[3], c[3]))
+    for i, l in CZ:
+        b = ramka(l)
+        if b: c = pr.get(i, b); pr[i] = (min(b[0], c[0]), min(b[1], c[1]), max(b[2], c[2]), max(b[3], c[3]))
     for i, b in pr.items(): dod(*rel[i], (b[0] + b[2]) / 2, (b[1] + b[3]) / 2)
+    for o in osmium.FileProcessor(src, N).with_filter(F.KeyFilter('name')):
+        t = dict(o.tags); q = wez(t)
+        if q: dod(t, q, o.lon, o.lat)
     # najbliższa miejscowość i osiedle, tak samo jak w buduj-miejsca.py
     G = collections.defaultdict(list); ZAS = {'m1': 6500, 'm2': 2600, 'm3': 1500, 'm4': 800, 'm5': 800}
     for r, n, _, x, y in M['d']:
