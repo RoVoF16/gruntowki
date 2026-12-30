@@ -1,0 +1,692 @@
+:root{--ziemia:#1b1611;--ziemia2:#33291f;--kreda:#fbf7ef;--pyl:#dccfb9;--szklo:rgb(27 22 17/.55);--droga:#ff5a1f;--dobrze:#7bd88f;--uwaga:#ffc247;--dolem:env(safe-area-inset-bottom,0px);--belka:76px;--odstep:8px;--panel:rgb(27 22 17/.88);--cyfry:"Barlow Condensed","Roboto Condensed",system-ui,sans-serif}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;background:#d9c69c;color:var(--kreda);font:500 17px/1.4 Barlow,system-ui,Roboto,sans-serif;overflow:hidden;overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%}
+input,textarea{-webkit-user-select:text;user-select:text}
+#mapa{position:fixed;inset:0}
+#brakmapy{position:fixed;top:calc(222px + env(safe-area-inset-top));left:12px;right:84px;margin:0;padding:9px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
+button{font:inherit;font-weight:600;min-height:52px;padding:0 18px;border:0;border-radius:14px;background:var(--ziemia2);color:var(--kreda);touch-action:manipulation}
+button:focus-visible{outline:3px solid var(--uwaga);outline-offset:2px}
+button:disabled{opacity:.5}
+.glowny{display:block;width:100%;min-height:64px;background:var(--uwaga);color:var(--ziemia);font-size:21px;font-weight:700}
+/* GPS */
+#gps{position:fixed;top:calc(14px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:flex;align-items:flex-start;gap:10px;pointer-events:none}
+#stan{pointer-events:auto;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;flex:none;width:44px;min-height:0;height:44px;padding:0;border-radius:12px;background:var(--szklo);color:var(--pyl);font-size:13px;line-height:1;font-variant-numeric:tabular-nums;white-space:nowrap}
+#stan svg{width:22px;height:22px}
+#stan svg,#cisza svg,#lupa svg,#warstwy svg,#narzedzia svg{filter:drop-shadow(0 0 2px rgb(0 0 0/.75))}
+#stan b{text-shadow:0 0 3px #000}
+#stan .skos{display:none}
+#stan b{color:var(--kreda)}
+#stan.dobrze{color:var(--dobrze)}
+#stan.uwaga{color:var(--uwaga)}
+#stan.zle{background:#8f1d0b;color:#fff}
+#stan.zle .skos{display:inline}
+#stanopis{margin:0;max-width:240px;padding:10px 14px;border-radius:12px;background:var(--ziemia);font-weight:600}
+#cisza{position:fixed;top:calc(66px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:grid;place-items:center;width:44px;min-height:0;height:44px;padding:0;border-radius:12px;background:var(--szklo)}
+#cisza svg{width:24px;height:24px}
+#lupa{position:fixed;top:calc(118px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:grid;place-items:center;width:44px;min-height:0;height:44px;padding:0;border-radius:12px;background:var(--szklo)}
+#lupa svg{width:26px;height:26px}
+#cisza .iks,#cisza[aria-pressed=true] .fale{display:none}
+#cisza[aria-pressed=true]{color:var(--uwaga)}
+#cisza[aria-pressed=true] .iks{display:inline}
+#warstwy{position:fixed;top:calc(170px + env(safe-area-inset-top));left:calc(12px + env(safe-area-inset-left));display:grid;place-items:center;width:44px;min-height:0;height:44px;padding:0;border-radius:12px;background:var(--szklo)}
+#warstwy svg{width:28px;height:28px}
+#warstwy[aria-expanded=true]{color:var(--uwaga)}
+.planuje #warstwy{top:calc(118px + env(safe-area-inset-top))}
+#warstwyOkno{position:fixed;z-index:3;top:calc(66px + env(safe-area-inset-top));left:calc(64px + env(safe-area-inset-left));width:min(270px,calc(100vw - 80px));max-height:calc(100% - 82px);overflow-y:auto;padding:12px;border-radius:16px;background:var(--ziemia);box-shadow:0 6px 24px rgb(27 22 17/.4)}
+#warstwyOkno .wybor{gap:6px;margin:0}
+#warstwyOkno .wybor button{padding:0 4px;font-size:16px}
+#zglosPrzycisk{position:fixed;left:calc(12px + env(safe-area-inset-left));bottom:calc(var(--nad,90px) + 46px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;width:76px;height:76px;padding:0;border-radius:18px;background:rgb(255 194 71/.72);color:var(--ziemia);font-weight:700;font-size:17px;line-height:1.1;transition:opacity .15s,visibility .15s,transform .25s ease-out}
+/* rozwinięte źródła mapy: „Zgłoś” podskakuje, żeby ich nie zasłaniać */
+body:has(.maplibregl-compact-show) #zglosPrzycisk{transform:translateY(-52px)}
+#zglosPrzycisk svg{width:32px;height:32px}
+#zglosIle{position:absolute;top:-8px;right:-8px;display:grid;place-items:center;min-width:28px;height:28px;padding:0 6px;border:3px solid var(--ziemia);border-radius:14px;background:var(--kreda);font-size:16px;line-height:1}
+.menu #zglosPrzycisk{opacity:0;visibility:hidden}
+.planuje #zglosPrzycisk,.zglasza #zglosPrzycisk,.zglasza #karta,.menu #karta.mala{display:none}
+#zglos{position:fixed;z-index:3;left:calc(var(--odstep) + env(safe-area-inset-left));right:calc(var(--odstep) + env(safe-area-inset-right));bottom:calc(var(--odstep) + var(--dolem));max-width:640px;max-height:calc(100% - 20px - var(--dolem));overflow-y:auto;margin:auto;padding:14px;border-radius:20px;background:var(--ziemia)}
+#zglosCzas{display:block;height:6px;margin:-6px 0 10px;border-radius:3px;background:var(--uwaga);transform-origin:0 50%;animation:uplywa 10s linear forwards}
+@keyframes uplywa{to{transform:scaleX(0)}}
+.zglosGora{display:flex;align-items:center;gap:8px;margin-bottom:12px}
+.zglosGora h2{flex:1;margin:0;font:700 28px/1.05 var(--cyfry)}
+#zglosSiatka{display:grid;gap:8px;margin-bottom:10px}
+#zglosSiatka.trzy{grid-template-columns:repeat(3,1fr)}
+#zglosSiatka.dwie{grid-template-columns:repeat(2,1fr)}
+#zglosSiatka button{min-height:72px;padding:6px 8px;font-size:18px;line-height:1.15}
+#zglosSiatka .zIk{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;min-height:92px;font-size:16px}
+.zIk svg{width:36px;height:36px;color:var(--uwaga)}
+#zglosSiatka .zleW{background:#8f1d0b;color:#fff}
+#zglos>.dwa:not(:has(button:not([hidden])~button:not([hidden]))) button{grid-column:1/-1}
+#karta{position:fixed;z-index:2;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--nad,90px) + 12px);max-width:560px;margin:auto;padding:16px;border-radius:18px;background:var(--ziemia)}
+#karta>b{display:block;margin-bottom:12px;font-size:21px;line-height:1.2;color:var(--uwaga)}
+#karta button{min-height:72px;font-size:20px;font-weight:700}
+/* na postoju: niski pasek zamiast dużego okna */
+#karta.mala{display:flex;align-items:center;gap:8px;max-width:480px;padding:8px 8px 8px 16px;border-radius:16px}
+#karta.mala[hidden]{display:none}
+#karta.mala>b{flex:1;margin:0;font-size:16px;line-height:1.2;color:var(--kreda);overflow-wrap:anywhere}
+#karta.mala .dwa{display:flex;flex:none;gap:6px}
+#karta.mala button{min-height:44px;padding:0 14px;border-radius:12px;font-size:16px}
+#karta.mala #kartaA{background:var(--uwaga)}
+#karta.mala #kartaA[hidden]+#kartaB{min-height:52px;padding:0 20px;font-size:18px}
+#narzedzia{transition:transform .2s ease-out}
+body:has(#karta.mala:not([hidden])) :is(#narzedzia,#zglosPrzycisk){transform:translateY(-72px)}
+#kartaA{background:var(--kreda);color:var(--ziemia)}
+.zgl{width:52px;height:65px;min-height:0;padding:0;border-radius:0;background:none}
+.zgl svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px rgb(27 22 17/.45))}
+#mapa[data-zgl=nic] .zgl:not(.teraz){display:none}
+#mapa[data-zgl=male] .zgl:not(.teraz){width:28px;height:35px}
+#mapa[data-zgl=duze] .zgl:not(.teraz){width:38px;height:48px}
+#mapa[data-zgl=kropki] .zgl:not(.teraz){display:grid;place-items:center;width:28px;height:28px;margin-top:14px}
+#mapa[data-zgl=kropki] .zgl:not(.teraz) svg{display:none}
+#mapa[data-zgl=kropki] .zgl:not(.teraz)::before{content:"";width:14px;height:14px;border:2px solid #1b1611;border-radius:50%;background:var(--tlo)}
+.zgl.nowy svg{animation:spada .35s ease-out}
+#przeszkoda{display:flex;align-items:center;gap:12px;min-height:76px;padding:8px 18px 8px 14px;border-radius:14px;background:var(--uwaga);color:var(--ziemia);font-variant-numeric:tabular-nums}
+#przeszkodaRys{flex:none;width:44px;height:44px}
+#przeszkoda b{display:block;font:700 32px/.95 var(--cyfry)}
+#przeszkoda span{display:block;margin-top:3px;font-size:16px;line-height:1.2;font-weight:700}
+#przeszkoda.zle{background:#8f1d0b;color:#fff}
+#gorap{position:fixed;top:calc(14px + env(safe-area-inset-top));right:calc(12px + env(safe-area-inset-right));display:flex;flex-direction:column;align-items:flex-end;gap:10px;max-width:calc(100vw - 84px);pointer-events:none}
+#gorap>*{pointer-events:auto}
+body:not(.menu) #gorap{z-index:1}
+#skret{display:flex;align-items:center;gap:14px;min-height:76px;padding:8px 18px 8px 14px;border-radius:14px;background:var(--ziemia);font-variant-numeric:tabular-nums}
+#skretRys{flex:none;width:48px;height:48px}
+#skretRys svg{display:block;width:100%;height:100%}
+#skret b{display:block;font:700 38px/.95 var(--cyfry);white-space:nowrap}
+#skret span{display:block;margin-top:3px;font-size:16px;line-height:1.2;font-weight:600;color:var(--pyl)}
+#skret.blisko{min-height:120px}
+#skret.blisko #skretRys{width:78px;height:78px;color:var(--uwaga)}
+#skret.blisko b{font-size:56px}
+#skret.blisko span{font-size:18px}
+#skret.uwaga #skretRys{color:var(--uwaga)}
+#pasek{background:var(--ziemia);font-variant-numeric:tabular-nums}
+#alarm{display:flex;align-items:center;gap:12px;min-height:76px;padding:8px 18px 8px 14px;border-radius:14px;background:var(--ziemia);color:var(--uwaga);font-variant-numeric:tabular-nums}
+#alarm svg{flex:none;width:42px;height:42px}
+#alarm b{display:block;font:700 28px/1 var(--cyfry);color:var(--kreda)}
+#alarm span{display:block;margin-top:4px;font-size:16px;line-height:1.2;font-weight:600;color:var(--pyl)}
+#alarm.zle{background:#8f1d0b;color:#fff}
+#alarm.zle span{color:#fff}
+#pytanie{position:fixed;z-index:2;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--nad,90px) + 12px);display:flex;align-items:center;gap:8px;max-width:480px;margin:auto;padding:8px 8px 8px 14px;border-radius:18px;background:var(--ziemia)}
+#pytanie[hidden]{display:none}
+#pytanie div{flex:1;min-width:0}
+#pytanie b{display:block;font-size:17px;line-height:1.15;color:var(--uwaga)}
+#pytanie span{display:block;margin-top:3px;font-size:15px;line-height:1.2;font-weight:600;color:var(--pyl);font-variant-numeric:tabular-nums}
+#pytanie button{flex:none;min-height:60px;padding:0 13px;font-size:19px;font-weight:700;border-radius:13px}
+/* pasek leży nisko, więc przyciski mapy ustępują mu miejsca */
+body:has(#pytanie:not([hidden])) :is(#narzedzia,#zglosPrzycisk){transform:translateY(-92px)}
+#wracam{background:var(--kreda);color:var(--ziemia)}
+#zmienTrase{background:none;border:3px solid var(--uwaga);color:var(--uwaga)}
+/* przyciski na mapie */
+#narzedzia{position:fixed;right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--nad,90px) + 14px);display:flex;flex-direction:column;gap:12px}
+#narzedzia button{width:60px;height:60px;padding:13px;border-radius:50%;background:var(--szklo)}
+.wysoko #narzedzia button{display:none}
+.wysoko #narzedzia #podpis{right:0;bottom:0}
+#narzedzia svg{display:block;width:100%;height:100%}
+#kierunek[aria-pressed=true]{box-shadow:0 0 0 3px var(--droga)}
+#wroc[aria-pressed=true]{color:var(--uwaga)}
+#podpis{position:absolute;right:72px;bottom:84px;padding:9px 14px;border-radius:12px;background:var(--ziemia);font-weight:600;line-height:1.25;width:max-content;max-width:calc(100vw - 116px)}
+.ja{width:60px;height:60px}
+.ja.naOko{opacity:.55}
+#dom{display:grid;place-items:center;width:44px;min-height:0;height:44px;padding:0;border-radius:12px;background:var(--szklo)}
+#dom svg{width:26px;height:26px;filter:drop-shadow(0 0 2px rgb(0 0 0/.75))}
+.menu #dom,.zglasza #dom{display:none}
+#ocenaRys:empty{display:none}
+#gpsBrak,#ocena{display:flex;align-items:center;gap:12px;min-height:72px;padding:8px 18px 8px 12px;border-radius:14px;background:var(--ziemia)}
+#gpsBrak[hidden],#ocena[hidden]{display:none}
+#gpsBrak{background:#8f1d0b}
+#gpsBrak svg{flex:none;width:40px;height:40px}
+#ocenaRys{flex:none;width:54px;height:54px}
+#ocenaRys svg{display:block;width:100%;height:100%}
+:is(#gpsBrak,#ocena) b{display:block;font:700 27px/1.05 var(--cyfry)}
+:is(#gpsBrak,#ocena) span{display:block;margin-top:3px;font-size:16px;line-height:1.2;font-weight:600}
+#ocena.dobra{background:#1f6b38}
+#ocena.zla{background:#8f1d0b}
+#przechyl{position:fixed;left:calc(12px + env(safe-area-inset-left));top:calc(226px + env(safe-area-inset-top));display:flex;flex-direction:column;align-items:center;gap:4px;width:104px;min-height:0;padding:8px 6px;border-radius:14px;background:var(--szklo);font-size:13px;line-height:1.15;text-align:center}
+#przechyl[hidden],.menu #przechyl,.zglasza #przechyl{display:none}
+#przechyl span{display:flex;gap:6px}
+#przechyl svg{width:42px;height:36px}
+#przechyl.zle{background:#8f1d0b}
+#planPaliwo{display:flex;align-items:center;gap:7px;margin-top:6px;color:var(--uwaga);font-weight:700}
+#planPaliwo[hidden]{display:none}
+#planPaliwo.brak{color:var(--pyl);font-weight:500}
+#planPaliwo svg{flex:none;width:22px;height:22px}
+#trasaPaliwo:empty{display:none}
+#planTresc #szukajPlan{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;min-height:54px;height:54px;margin-bottom:10px;padding:0 14px 0 16px;border-radius:14px;background:#fff;color:#1b1611;font-size:18px;font-weight:600;text-align:left}
+#planTresc #szukajPlan span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#5d5145}
+#planTresc #szukajPlan svg{flex:none;width:28px;height:28px}
+.jazdaDane{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:0 0 14px}
+.jazdaDane div{padding:9px 12px;border-radius:12px;background:#251d15}
+.jazdaDane b{display:block;font:700 25px/1.05 var(--cyfry)}
+.jazdaDane span{font-size:14px;color:var(--pyl)}
+#trasyLista .jazdaDane{margin:0 12px 10px}
+#jazdaSlad svg{display:block;width:100%;height:auto;margin-bottom:12px;border-radius:14px;background:#251d15}
+#jazdaOkno .glowny{width:100%;margin-bottom:10px}
+/* dolna belka i menu */
+#dol{position:fixed;left:calc(var(--odstep) + env(safe-area-inset-left));right:calc(var(--odstep) + env(safe-area-inset-right));bottom:calc(var(--odstep) + var(--dolem));max-width:480px;margin:0 auto;display:flex;flex-direction:column;border-radius:20px;background:var(--panel);box-shadow:0 2px 14px rgb(27 22 17/.3);padding:0 14px}
+.menu #dol,.planuje #dol{background:var(--ziemia)}
+/* pod systemowymi przyciskami telefonu zostaje cienki przyciemniony pas, żeby było je widać na jasnej mapie */
+body::after{content:"";position:fixed;left:0;right:0;bottom:0;height:var(--dolem);background:var(--szklo);pointer-events:none}
+#belka{flex:none;min-height:var(--belka);touch-action:none}
+.menu #belka,.planuje #belka{min-height:0}
+#wierzch{min-height:calc(var(--belka) - 22px)}
+.menu #wierzch{min-height:0;overflow:hidden}
+.planuje #wierzch{display:none}
+#wlacz{min-height:46px;font-size:19px}
+#uchwyt{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;width:100%;min-height:22px;height:22px;padding:0;background:none}
+/* łapie palec także trochę nad belką i pod kreską */
+#uchwyt::after{content:"";position:absolute;inset:-14px 0 -12px}
+#uchwyt i{width:44px;height:4px;border-radius:3px;background:#a3947d}
+#kafle{display:grid;grid-template-columns:repeat(3,auto);justify-content:space-between;gap:10px;align-items:end;font-variant-numeric:tabular-nums}
+#kafle>div{display:flex;flex-direction:column;gap:2px;min-width:max-content;white-space:nowrap}
+#kafle b{font:700 25px/.95 var(--cyfry)}
+#kafle .szybko{flex-direction:row;align-items:baseline;gap:5px}
+#kafle .szybko b{font-size:52px;line-height:.82}
+#kafle span{display:flex;align-items:center;gap:5px;font-size:14px;line-height:1.2;font-weight:600;color:var(--pyl)}
+#kafle i{font-style:normal}
+#kmh.zaszybko{color:#ff6a52}
+#kafle>div>div{display:flex;align-items:baseline;gap:4px}
+#kafle>div>div>*{flex:none}
+#limit{align-self:flex-start;display:grid;place-items:center;flex:none;width:34px;height:34px;margin:2px 0 0 2px;border:4px solid #c8201a;border-radius:50%;background:#fff;color:#111;font:700 18px/1 var(--cyfry);letter-spacing:-.02em}
+#limit.trzy{font-size:15px;letter-spacing:-.05em}
+#klin{width:20px;height:13px}
+/* układanie trasy */
+#plan{display:flex;flex-direction:column;max-height:58vh;max-height:58dvh}
+.glowa{flex:none}
+.glowa h2{margin:0;font:700 27px/1.05 var(--cyfry)}
+.glowa p{margin:3px 0 0;font-size:16px;line-height:1.3;color:var(--pyl)}
+#planGuziki{flex:none;display:grid;grid-template-columns:1fr 1fr 1.3fr;gap:8px;margin:10px 0}
+#planGuziki button{min-height:46px;padding:0 6px}
+#planGotowe{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+#planTresc{flex:0 1 auto;min-height:0;overflow-y:auto;overscroll-behavior:contain;touch-action:pan-y;scrollbar-width:none;padding-bottom:14px}
+.zwiniety #planTresc{display:none}
+.zwiniety #planGuziki{margin-bottom:12px}
+/* wysoki panel: punkty jeden pod drugim */
+.lista #rzad{display:block;position:relative;margin-right:0}
+.lista #punkty{flex-direction:column;align-items:stretch;overflow:visible;padding:0;touch-action:pan-y}
+.lista #punkty>button{text-align:left}
+.wiersz{display:flex;align-items:center;gap:6px}
+#punkty .wiersz b{width:26px;text-align:center;font:700 24px/1 var(--cyfry)}
+#punkty .wiersz button{width:44px;padding:0;font-size:22px;line-height:1}
+#punkty .wiersz .nazwaP{flex:1;width:auto;padding:4px 12px;overflow:hidden;font-size:17px;line-height:1.2;text-align:left;text-overflow:ellipsis}
+.nazwaP span{display:block;font-size:15px;font-weight:500;color:var(--pyl)}
+.dodajP{display:flex;flex-wrap:wrap;gap:8px}
+.dodajP:empty{display:none}
+#planTresc #okolicaPlan{min-height:46px;margin-bottom:10px;padding:0 14px;font-size:17px;text-align:left}
+#okolicaPlan svg{flex:none;width:24px;height:24px;color:var(--uwaga)}
+#okolicaPlan span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#okolicaRodzaje{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#okolicaRodzaje button{display:grid;grid-template-columns:32px 1fr;align-items:center;gap:0 10px;min-height:62px;padding:6px 10px;font-size:16px;line-height:1.15;text-align:left}
+#okolicaRodzaje button:last-child:nth-child(odd){grid-column:1/-1}
+#okolicaRodzaje svg{grid-row:1/3;width:32px;height:32px}
+#okolicaRodzaje span{align-self:end;min-width:0;font-weight:600}
+#okolica h3{margin:16px 0 8px}
+#okolicaRodzaje i{align-self:start;font-size:15px;font-style:normal;font-variant-numeric:tabular-nums;color:var(--pyl)}
+#okolicaRodzaje button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+#okolicaRodzaje button[aria-pressed=true] i{color:inherit}
+#okolica .wybor{margin-bottom:10px}
+#okolica .wybor button{min-height:48px;padding:0 4px;font-size:16px}
+#okolicaPokaz{position:sticky;box-shadow:0 0 0 8px var(--ziemia);bottom:calc(12px + env(safe-area-inset-bottom));width:100%}
+#okolicaPokaz:disabled{opacity:1;background:var(--ziemia2);color:var(--pyl)}
+#okolicaPasek{position:fixed;z-index:1;top:calc(14px + env(safe-area-inset-top));left:calc(64px + env(safe-area-inset-left));right:calc(64px + env(safe-area-inset-right));display:flex;align-items:center;gap:6px;max-width:420px;padding:6px 6px 6px 12px;border-radius:12px;background:var(--ziemia);line-height:1.15;font-size:16px}
+#okolicaPasek b{flex:1}
+#okolicaPasek button{min-height:40px;padding:0 10px;font-size:15px}
+.okolicuje #stanopis{display:none}
+#podgladNazwa span{display:block;margin-top:3px;font-size:15px;font-weight:500;color:var(--pyl)}
+#warianty{display:grid;gap:8px;margin-bottom:10px}
+#warianty button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:78px;padding:6px 4px;border-radius:14px;text-align:center;line-height:1.15;font-variant-numeric:tabular-nums}
+#warianty b{font:700 23px/1 var(--cyfry);white-space:nowrap}
+#warianty span{font-size:14px;font-weight:600}
+#warianty button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia)}
+#udzial{display:flex;gap:3px;height:12px;margin-top:10px}
+#udzial i{flex:1 1 0;border-radius:3px;background:#1fa04e}
+#udzial i:nth-child(2){background:#f2a900}
+#udzial i:nth-child(3){background:#8f8b83}
+#rzad{display:flex;gap:8px;margin:0 -14px 0 0}
+#szukajPlan{flex:none;display:grid;place-items:center;width:52px;min-height:44px;padding:0;color:var(--uwaga)}
+#szukajPlan svg{width:24px;height:24px}
+#punkty{flex:1;display:flex;align-items:center;gap:8px;overflow-x:auto;padding:0 16px 0 0;touch-action:pan-x pan-y;scrollbar-width:none}
+#punkty button{flex:none;min-height:44px;padding:0 14px;font-size:16px;white-space:nowrap}
+#punkty b{flex:none;color:var(--uwaga);white-space:nowrap}
+#plan label{display:flex;justify-content:space-between;margin-top:12px;font-weight:600}
+#plan output{color:var(--uwaga);font-weight:700}
+#proporcja{display:block;width:100%;height:36px;margin:0 0 8px;accent-color:var(--uwaga)}
+@media (max-height:720px){.planuje:not(.wysoko) #narzedzia{display:grid;grid-template-columns:repeat(2,60px)}.planuje:not(.wysoko) #podpis{right:144px}}
+#powrot{display:grid;grid-template-columns:auto auto auto;gap:6px;margin-top:12px}
+#powrot button{min-height:46px;padding:0 6px;font-size:16px;line-height:1.1}
+#powrot button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+.przel{display:flex;align-items:center;justify-content:center;gap:10px;padding:0 10px}
+.przel i{flex:none;width:40px;height:24px;border-radius:12px;background:radial-gradient(circle at 12px 12px,#1b1611 8px,#a3947d 8.5px)}
+.przel[aria-checked=true] i{background:radial-gradient(circle at 28px 12px,#1b1611 8px,var(--uwaga) 8.5px)}
+#planCofnij{padding:0 10px}
+.trasy{margin-bottom:10px}
+.trasy button:not(.glowny){min-height:48px}
+.trasy .glowny{grid-column:1/-1}
+.punkt{width:48px;height:60px;cursor:grab;touch-action:none}
+.punkt svg{display:block;width:100%;height:100%;overflow:visible;filter:drop-shadow(0 2px 2px rgb(27 22 17/.45))}
+.punkt text{font:700 25px/1 var(--cyfry)}
+.punkt.wybrany svg{transform:scale(1.25);transform-origin:50% 100%}
+.punkt.luzny{cursor:grabbing;z-index:2}
+.punkt.luzny svg{transform-origin:50% 100%;animation:trzesie .15s ease-in-out infinite alternate;filter:drop-shadow(0 12px 5px rgb(27 22 17/.45))}
+@keyframes trzesie{from{transform:translateY(-9px) scale(1.15) rotate(-5deg)}to{transform:translateY(-13px) scale(1.15) rotate(5deg)}}
+.punkt.nowy svg{animation:spada .35s ease-out}
+@keyframes spada{from{transform:translateY(-40px);opacity:0}}
+#krag{position:fixed;z-index:1;width:96px;height:96px;margin:-48px 0 0 -48px;border:5px solid var(--droga);border-radius:50%;pointer-events:none;animation:krag .55s linear}
+@keyframes krag{0%,20%{transform:scale(1.5);opacity:0}100%{transform:scale(.55);opacity:1}}
+@media (prefers-reduced-motion:reduce){.punkt.nowy svg,.zgl.nowy svg,#krag{animation:none}.punkt.luzny svg{animation:none;transform:translateY(-10px) scale(1.2)}}
+/* moje miejsca i ustawienia */
+#miejsca{margin-bottom:10px}
+.miejsce{display:flex;flex-direction:column;align-items:flex-start;justify-content:center;min-height:64px;text-align:left}
+.miejsce b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:19px;line-height:1.2}
+.miejsce span{font-size:15px;line-height:1.2;color:var(--pyl)}
+.zIkona{display:flex;align-items:center;gap:12px;width:100%;margin-bottom:24px}
+.zIkona svg{width:28px;height:28px}
+dialog{border:2px solid #4f4031;color:var(--kreda);background:var(--ziemia);overscroll-behavior:contain}
+dialog::backdrop{background:rgb(27 22 17/.6)}
+#ustawienia,#garazOkno,#pogodaOkno,#mapyOkno,#szukaj,#zglDialog,#trasyDialog,#okolica{width:100%;max-width:560px;height:100%;max-height:100%;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right)) calc(28px + var(--dolem)) calc(16px + env(safe-area-inset-left))}
+.naglowek{position:sticky;top:0;z-index:1;display:flex;align-items:center;justify-content:space-between;margin:0 -16px;padding:calc(12px + env(safe-area-inset-top)) 16px 12px;background:var(--ziemia)}
+.naglowek h2{margin:0;font:700 30px/1.05 var(--cyfry)}
+.naglowek button{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+h3{margin:26px 0 10px;font-size:19px;line-height:1.2}
+.naglowek+h3{margin-top:8px}
+dialog .przel{width:100%;margin-bottom:10px;padding:0 14px;justify-content:flex-start;text-align:left;line-height:1.2}
+:is(#ustawienia,#garazOkno) details{margin-bottom:10px;border-radius:14px;background:#251d15}
+:is(#ustawienia,#garazOkno) summary{display:flex;align-items:center;justify-content:space-between;min-height:56px;padding:0 16px;font-weight:600;cursor:pointer;list-style:none;touch-action:manipulation}
+:is(#ustawienia,#garazOkno) summary::-webkit-details-marker{display:none}
+:is(#ustawienia,#garazOkno) summary::after{content:"";width:10px;height:10px;margin:0 4px 6px 0;border:solid var(--pyl);border-width:0 3px 3px 0;transform:rotate(45deg)}
+:is(#ustawienia,#garazOkno) details[open]>summary::after{margin-bottom:-6px;transform:rotate(225deg)}
+:is(#ustawienia,#garazOkno) summary:focus-visible{outline:3px solid var(--uwaga);outline-offset:-3px;border-radius:14px}
+:is(#ustawienia,#garazOkno) details>div{padding:4px 12px 14px}
+:is(#ustawienia,#garazOkno) details p{margin:12px 0 8px;font-weight:600}
+:is(#ustawienia,#garazOkno) details p:first-child{margin-top:0}
+:is(#ustawienia,#garazOkno) details p.drobne{font-weight:500}
+:is(#ustawienia,#garazOkno) details .przel:last-child{margin-bottom:0}
+.wybor{display:flex;gap:8px}
+#glosy{display:grid;grid-template-columns:1fr 1fr}
+.wybor button{flex:1 1 0;padding:0 8px;line-height:1.15}
+.wybor button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+.kolory{display:grid;grid-template-columns:1fr 1fr}
+.kolory button{display:flex;align-items:center;gap:10px;padding:0 12px;text-align:left}
+.kolory i{flex:none;width:30px;height:14px;border:2px solid #fff;border-radius:8px}
+#auta{flex-wrap:wrap}
+#auta button{flex:1 1 40%;overflow:hidden;text-overflow:ellipsis}
+#autoDane{margin-top:14px}
+#autoDane p{margin:14px 0 8px}
+#przeswit{margin:16px 0}
+#autoDane label{display:block;font-weight:600}
+#autoDane :is(input,select){display:block;width:100%;height:52px;margin-top:6px;padding:0 14px;border:2px solid #a3947d;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
+#autoDane #autoBlad{color:var(--uwaga);font-weight:600}
+#autoUsun{width:100%;margin-top:8px}
+#miejscaLista>div{display:flex;align-items:center;gap:8px;margin-bottom:8px}
+#miejscaLista b{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#miejsceOkno,#trasaOkno,#witaj,#uwaga,#ktoreOkno,#smsOkno,#jazdaOkno{width:calc(100% - 32px);max-width:420px;padding:20px;border-radius:20px}
+#miejsceOkno h2,#trasaOkno h2,#witaj h2,#uwaga h2,#ktoreOkno h2,#smsOkno h2,#jazdaOkno h2{font:700 28px/1.1 var(--cyfry);margin-bottom:16px}
+#trasaOkno .dwa{margin-top:10px}
+#witaj{max-height:calc(100dvh - 24px);overflow-y:auto}
+#witaj ul{margin:0 0 14px;padding:0;list-style:none;display:grid;gap:10px;line-height:1.3}
+#witaj li b{color:var(--uwaga)}
+#witajIphone{padding:10px 14px;border-radius:12px;background:var(--ziemia2);line-height:1.3}
+#uwagaTekst{height:110px;margin:0 0 10px;padding:12px 14px;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
+#uwagaWyslij{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+#witajMenu{justify-content:center;margin-top:20px}
+#wersja{margin:0;text-align:center}
+#trasaZapisz{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+#miejsceOkno button,#trasaJakoNowa{width:100%;margin-top:10px}
+#miejsceNazwaPole,#trasaOkno label{display:block;font-weight:600}
+#miejsceNazwa,#trasaNazwa{display:block;width:100%;height:52px;margin-top:6px;padding:0 14px;border:2px solid #a3947d;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
+#miejsceBlad{margin:8px 0 0;color:var(--uwaga);font-weight:600}
+#szukajFormularz{flex:1;margin-right:10px}
+#szukajPole{display:block;width:100%;height:56px;padding:0 14px;border:0;border-radius:14px;background:var(--kreda);color:var(--ziemia);font:600 18px/1 Barlow,system-ui,sans-serif}
+#szukajPole:focus-visible{outline:3px solid var(--uwaga);outline-offset:2px}
+#szukaj .naglowek button{background:var(--ziemia2);color:var(--kreda)}
+#szukajSkroty{display:flex;gap:8px;overflow-x:auto;margin:4px -16px 16px;padding:3px 16px;scrollbar-width:none}
+#szukajSkroty button{flex:none;white-space:nowrap;min-height:46px;padding:0 14px;font-size:16px}
+#szukajSkroty button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia)}
+#szukajWyniki,:is(#zglLista,#trasyLista){display:grid;gap:8px;margin-bottom:18px}
+#szukajWyniki>div,.wartoLista>div,:is(#zglLista,#trasyLista)>div{border-radius:14px;background:var(--ziemia2)}
+.warto{padding:14px 12px 12px;border:2px solid #7a2bb0;border-radius:16px;background:#241a2c}
+.warto h3{margin:0 0 10px;font-size:18px}
+.warto .wybor button{min-height:44px;font-size:16px}
+.wartoLista{display:grid;gap:8px;margin-top:10px}
+.wartoLista .wynik{min-height:52px;padding:8px 14px}
+.wiecej{min-height:44px}
+.wynik{display:grid;grid-template-columns:1fr auto;gap:2px 12px;width:100%;min-height:64px;padding:10px 14px;text-align:left;line-height:1.25;background:none}
+.wynik b{font-size:18px;overflow-wrap:anywhere}
+.wynik i{font-style:normal;color:var(--uwaga);font-variant-numeric:tabular-nums;white-space:nowrap}
+.wynik span{grid-column:1/-1;font-size:16px;font-weight:500;color:var(--pyl)}
+:is(#zglLista,#trasyLista){margin-top:16px}
+#zglPusto{margin-top:16px}
+:is(#zglLista,#trasyLista) input{display:block;width:calc(100% - 24px);height:48px;margin:0 12px 10px;padding:0 12px;border:0;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
+#zglDialog .dwa button:first-child{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+#zglDialog .dwa button[hidden]+*,#zglDialog .dwa:has([hidden]) button{grid-column:1/-1}
+.zdjecia{display:flex;gap:8px;padding:0 12px 10px;overflow-x:auto}
+.zdjecia:empty{display:none}
+.zdjecia button{flex:none;width:104px;height:78px;min-height:0;padding:0;overflow:hidden}
+.zdjecia img{display:block;width:100%;height:100%;object-fit:cover}
+#zdjecieOkno{width:min(100vw,900px);max-width:100vw;max-height:100dvh;margin:auto;padding:12px;border-radius:18px}
+#zdjecieDuze{display:block;max-width:100%;max-height:calc(100dvh - 190px);margin:0 auto 12px;border-radius:10px}
+#zdjecieOkno .glowny,#zdjecieOkno .dwa button[hidden]+button{grid-column:1/-1}
+.akcje{display:flex;flex-wrap:wrap;gap:8px;padding:2px 12px 12px}
+.akcje button{flex:1 1 40%;background:#4a3c2e}
+.akcje .glowny{flex:1 1 100%;min-height:56px;font-size:19px;background:var(--uwaga)}
+#podglad{position:fixed;z-index:2;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--nad,90px) + 12px);display:flex;align-items:center;gap:8px;max-width:560px;margin:auto;padding:12px;border-radius:16px;background:var(--ziemia);line-height:1.2}
+#podglad b{flex:1;overflow-wrap:anywhere}
+#podgladJedz{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+.podglada #narzedzia,.planuje #lupa{display:none}
+#wskaz{position:fixed;z-index:2;left:calc(12px + env(safe-area-inset-left));right:calc(12px + env(safe-area-inset-right));bottom:calc(var(--nad,90px) + 12px);display:flex;align-items:center;gap:12px;max-width:560px;margin:auto;padding:12px 12px 12px 16px;border-radius:16px;background:var(--ziemia);font-weight:600;line-height:1.25}
+#wskaz p{flex:1;margin:0}
+body:has(#wskaz:not([hidden])) #narzedzia{display:none}
+.duze #narzedzia button{width:74px;height:74px;padding:17px}
+.duze #podpis{right:88px}
+#menu{flex:none;overflow-y:auto;overscroll-behavior:contain;padding:4px 0 18px;scrollbar-width:none}
+#menu .glowny{min-height:52px;font-size:19px}
+#menu .zIkona{min-height:48px;margin-bottom:10px}
+#menu h2{margin-top:16px;font-size:19px}
+#menu h2:first-child{margin-top:0}
+#menu .miejsce{min-height:56px}
+h2{margin:0 0 10px;font-size:21px;line-height:1.2}
+p{margin:0 0 14px}
+.legenda{list-style:none;margin:0 0 12px;padding:0;display:grid;gap:9px}
+.legenda .przel{flex:none;width:auto;min-height:44px;margin:-8px 0 -8px auto;padding:0 4px;background:none}
+.legenda li{min-height:30px;display:flex;align-items:center;gap:12px;line-height:1.25}
+.legenda svg{flex:none;width:44px;height:14px;border-radius:3px;background:#d9c69c}
+.drobne{color:var(--pyl);font-size:16px}
+#proba{margin-top:24px}
+#przerwana{padding:10px 14px;border-radius:12px;background:var(--ziemia2)}
+.dwa{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+dl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin:0 0 12px}
+dt{color:var(--pyl);font-size:15px;line-height:1.2}
+dd{margin:2px 0 0;font-size:21px;font-weight:700;font-variant-numeric:tabular-nums}
+dl div{display:flex;flex-direction:column;justify-content:space-between}
+#postep{height:10px;border-radius:5px;background:var(--ziemia2);overflow:hidden;margin-bottom:14px}
+#postep i{display:block;height:100%;width:0;background:var(--uwaga)}
+#stop,#nowa{width:100%}
+#nowa{margin-top:10px}
+fieldset{border:0;padding:0;margin:4px 0 14px;display:flex;flex-wrap:wrap;gap:8px}
+legend{padding:0 0 8px;font-weight:600}
+fieldset button{flex:1}
+fieldset button[aria-pressed=true]{background:var(--kreda);color:var(--ziemia)}
+textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-radius:10px;border:0;padding:10px}
+/* podpis źródeł mapy nad belką */
+.maplibregl-ctrl-bottom-left{bottom:var(--nad,90px)!important;left:env(safe-area-inset-left)!important}
+.maplibregl-ctrl-attrib{max-width:calc(100vw - 104px);font-size:12px;line-height:1.35;color:#2b2118}
+/* garaż */
+#autoSpis label{margin-bottom:10px}
+#autoSpis select:disabled{opacity:.5}
+#autoLusterka{width:100%;margin:12px 0 10px}
+#autoPaliwo{align-items:end;margin:12px 0}
+#garazMenu svg{width:34px;height:17px;margin:0 -3px}
+#ktoreLista{display:grid;gap:10px;margin-bottom:10px}
+#ktoreLista button{min-height:64px;font-size:20px;font-weight:700}
+#ktoreLista button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia)}
+#ktoreOkno>button{width:100%}
+/* zapisane mapy */
+#mapyMapka{display:block;width:min(100%,300px);height:auto;margin:0 auto 14px}
+#mapyMapka path{fill:#3a2e22;stroke:var(--ziemia);stroke-width:2;stroke-linejoin:round;cursor:pointer}
+#mapyMapka .czesc{fill:#7b5a1e}
+#mapyMapka .jest{fill:#2c7a45}
+#mapyMapka .wybrane{stroke:var(--uwaga);stroke-width:3}
+#mapyMapka text{font:700 13px/1 var(--cyfry);fill:var(--kreda);text-anchor:middle;pointer-events:none}
+#mapyWybor{display:grid;grid-template-columns:1fr 1fr;margin-bottom:14px}
+#mapyWybor .jest::after{content:" \2713"}
+#trasyZakladki{margin-bottom:6px}
+#trasyWyczysc{width:100%;margin-bottom:16px;border:2px solid #b5452f;background:none}
+#mapyDS{margin-bottom:16px;padding:16px;border-radius:18px;background:#251d15}
+#mapyDS>b{font:700 26px/1.1 var(--cyfry)}
+#mapyDS p{margin:6px 0 12px}
+#mapyStan:empty{display:none}
+#mapyStan{color:var(--uwaga);font-weight:600}
+#mapyPasek{height:12px;margin-bottom:14px;border-radius:6px;background:#4f4031;overflow:hidden}
+#mapyPasek i{display:block;height:100%;background:var(--dobrze)}
+#mapyUsun{width:100%;margin-top:10px}
+/* pogoda */
+#pogodaGora{display:flex;align-items:center;gap:18px}
+#pogodaTeraz{font:700 84px/.85 var(--cyfry)}
+#pogodaOpad{display:block;font:700 28px/1.05 var(--cyfry)}
+#pogodaNiebo{display:block;margin-top:4px;color:var(--pyl);font-weight:600}
+#pogodaGodziny{display:flex;gap:2px;margin:0 -16px;padding:12px 16px;overflow-x:auto;background:#251d15;scrollbar-width:none;font-variant-numeric:tabular-nums}
+#pogodaGodziny>div,#pogodaByle>div{display:flex;flex-direction:column;align-items:center;justify-content:flex-end;gap:5px;font-size:15px;line-height:1}
+#pogodaGodziny>div{flex:none;width:50px;height:142px}
+#pogodaGodziny i,#pogodaByle i{width:26px;border-radius:5px 5px 2px 2px;background:#6b5c48}
+#pogodaGodziny .mokro,#pogodaByle .mokro{background:#6fb3cc}
+#pogodaGodziny b{font-size:18px}
+#pogodaGodziny .opadM{color:#9fd3e6}
+#pogodaDane .kiedy{color:var(--pyl);font-size:14px}
+#pogodaByle{display:grid;grid-template-columns:repeat(5,1fr);height:104px;align-items:end;font-variant-numeric:tabular-nums}
+#pogodaBloto{margin:12px 0 18px;font-weight:600}
+#pogodaInne{grid-template-columns:1fr 1fr}
+#pogodaInne dd{font-size:18px;line-height:1.25}
+#pogodaDni{margin-bottom:14px}
+#pogodaDni>div{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-top:1px solid #4f4031;font-variant-numeric:tabular-nums}
+#pogodaDni b{text-transform:capitalize}
+/* ekran startowy */
+#panel{position:fixed;inset:0;z-index:5;display:flex;flex-direction:column;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;background:var(--ziemia);line-height:1.25}
+body:not(.start) #panel{display:none}
+#startGora{position:relative;flex:1 0 auto;display:flex;flex-direction:column;justify-content:space-between;min-height:270px;padding:calc(12px + env(safe-area-inset-top)) calc(12px + env(safe-area-inset-right)) 0 calc(12px + env(safe-area-inset-left))}
+#startTlo{position:absolute;inset:0 0 -34px;overflow:hidden;background:#35424b}
+#startTlo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:42% 78%;opacity:0;transition:opacity 3s linear}
+#startTlo img.widac{opacity:1}
+#startTlo.odRazu img{transition:none}
+/* u góry ciemniej, żeby biały napis było widać na śniegu, na dole obraz przechodzi w panel */
+#startTlo::after{content:"";position:absolute;inset:0;background:linear-gradient(rgb(20 15 11/.62),rgb(20 15 11/.18) 34%,transparent 50%,transparent 66%,rgb(27 22 17/.72) 86%,var(--ziemia) 97%)}
+#startKarty{position:relative;display:grid;grid-template-columns:minmax(0,124px) minmax(94px,1fr) minmax(0,124px);gap:4px;align-items:stretch}
+#startKarty button{display:flex;flex-direction:column;align-items:stretch;justify-content:space-between;gap:6px;min-height:122px;padding:10px 11px;border-radius:18px;background:rgb(14 11 8/.6);text-align:left;line-height:1.15}
+#startKarty b{display:block;font:700 25px/1 var(--cyfry)}
+#startKarty button span>span{display:block;font-size:14px;font-weight:600;overflow-wrap:anywhere}
+#startKarty button b+span{margin-top:3px}
+#startGaraz>svg{width:60px;height:30px}
+#startPogoda .wiersz{justify-content:space-between}
+#startNiebo svg{display:block;width:34px;height:34px}
+#startKarty #startStopnie{font-size:34px;line-height:.9;font-variant-numeric:tabular-nums}
+#startLogo{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+#startLogo svg{width:56px;height:77px}
+#startLogo h1{margin:0;font:700 28px/1 var(--cyfry);white-space:nowrap;text-shadow:0 1px 6px rgb(0 0 0/.55)}
+#startPodpis{position:relative;display:flex;justify-content:space-between}
+#startPodpis button{min-height:44px;padding:0 4px;background:none;font-size:15px;font-weight:700;text-shadow:0 1px 4px #000}
+#startPodpis button{font-size:12px;font-weight:600;opacity:.85}
+#startStoi{color:var(--uwaga)}
+.slonce{width:20px;height:20px;margin-right:5px;vertical-align:-4px;color:var(--uwaga)}
+#startSlonce{display:flex!important;flex-wrap:wrap;gap:1px 9px;margin-top:3px}
+#startSlonce span{white-space:nowrap;font-size:14px}
+#startSlonce .slonce{width:17px;height:17px;margin-right:3px;vertical-align:-3px}
+#pogodaDzien{display:flex;flex-wrap:wrap;gap:4px 14px}
+#pogodaDzien .slonce{width:24px;height:24px;vertical-align:-5px}
+#startDol{position:relative;flex:none;display:flex;flex-direction:column;gap:8px;padding:0 calc(14px + env(safe-area-inset-right)) calc(12px + var(--dolem)) calc(14px + env(safe-area-inset-left))}
+#startGlowne{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#startGlowne button{display:flex;align-items:center;gap:14px;min-height:72px;padding:0 18px;border-radius:18px;font:700 28px/1 var(--cyfry);text-align:left}
+#startGlowne svg{flex:none;width:36px;height:36px}
+#startZglos svg{color:#ff7a4a}
+#startMapa svg{color:var(--dobrze)}
+#startGlowne:not(.trasa) #startPlanuj,#startDalej{grid-column:1/-1;justify-content:space-between;min-height:78px;padding:0 20px;border-radius:20px;background:var(--uwaga);color:var(--ziemia);font-size:38px}
+#startGlowne:not(.trasa) #startPlanuj svg,#startDalej svg{width:46px;height:46px}
+#startDalej b{display:block;font-size:34px}
+#startDalejOpis{display:block;margin-top:4px;font:700 16px/1.2 Barlow,system-ui,sans-serif}
+#startGlowne.trasa{grid-template-columns:repeat(3,1fr)}
+#startGlowne.trasa button:not(#startDalej){flex-direction:column;justify-content:center;gap:5px;min-height:78px;padding:0 6px;font-size:22px;text-align:center}
+#startGlowne.trasa button:not(#startDalej) svg{order:-1;width:30px;height:30px}
+#startGlowne.trasa #startPlanuj svg{color:var(--uwaga)}
+#startGlowne.trasa #startZglos{order:1}
+#startGlowne.trasa #startPlanuj{order:2}
+#startGlowne.trasa #startMapa{order:3}
+#startDol .dwa{gap:8px}
+#startDol .dwa button{display:flex;align-items:center;gap:9px;padding:0 12px;border-radius:16px;font-size:16px;font-weight:700;line-height:1.15;text-align:left}
+#startDol .dwa svg{flex:none;width:26px;height:26px}
+#startMapy{background:var(--kreda);color:var(--ziemia)}
+#startStopka{display:flex;align-items:center;gap:8px}
+#startStopka p{flex:1;display:flex;align-items:center;gap:10px;margin:0;font-size:15px;line-height:1.15;font-weight:600}
+#startKm{flex:none;font:700 40px/.9 var(--cyfry);color:var(--uwaga);font-variant-numeric:tabular-nums}
+#startKm:empty{display:none}
+#startStopka button{flex:none;display:grid;place-items:center;width:48px;min-height:48px;padding:0;border-radius:15px}
+#startStopka svg{width:28px;height:28px}
+#startHaslo{margin:0;min-height:26px;text-align:center;font:700 23px/1.1 var(--cyfry)}
+@media (prefers-reduced-motion:reduce){#startTlo img{transition:none}}
+/* niski telefon: mniejszy obrazek zamiast przewijania */
+@media (orientation:portrait) and (max-height:640px){#startGora{min-height:200px}#startGlowne:not(.trasa) #startPlanuj,#startDalej{min-height:64px}#startGlowne button,#startGlowne.trasa button:not(#startDalej){min-height:62px}}
+@media (min-width:600px) and (orientation:portrait){#startDol{width:100%;max-width:560px;margin:0 auto}#startKarty{grid-template-columns:150px 1fr 150px}}
+@media (max-width:360px){#kafle b{font-size:22px}#kafle .szybko b{font-size:46px}#kafle span{font-size:13px}}
+@media (min-width:600px){#menu>*{max-width:560px}}
+@media (orientation:landscape) and (max-height:560px){
+  :root{--belka:70px;--bok:calc(72px + env(safe-area-inset-left));--szer:min(380px,50vw)}
+  /* pasek z prędkością w prawym dolnym rogu, przyciski mapy na górze, a lewa część ekranu wolna na drogę przed autem */
+  #dol,#karta,#karta.mala,#pytanie,#podglad,#wskaz{left:auto;right:calc(var(--odstep) + env(safe-area-inset-right));width:var(--szer);max-width:none;margin:0}
+  #wierzch{min-height:calc(var(--belka) - 22px)}
+  #plan{max-height:calc(100vh - 60px);max-height:calc(100dvh - 60px)}
+  #zglosPrzycisk{bottom:calc(var(--odstep) + var(--dolem));width:52px;height:60px;border-radius:14px;font-size:14px}
+  #zglosPrzycisk svg{width:26px;height:26px}
+  body:has(.maplibregl-compact-show) #zglosPrzycisk,body:has(#karta.mala:not([hidden])) :is(#narzedzia,#zglosPrzycisk),body:has(#pytanie:not([hidden])) :is(#narzedzia,#zglosPrzycisk){transform:none}
+  #narzedzia,.duze #narzedzia{top:calc(12px + env(safe-area-inset-top));right:calc(var(--odstep) + env(safe-area-inset-right));bottom:auto;flex-direction:row;gap:10px}
+  .planuje:not(.wysoko) #narzedzia{display:flex}
+  .planuje #narzedzia,.menu #narzedzia{right:calc(var(--szer) + 24px + env(safe-area-inset-right))}
+  #narzedzia button{width:52px;height:52px;padding:11px}
+  .duze #narzedzia button{width:64px;height:64px;padding:14px}
+  #podpis,.duze #podpis,.wysoko #narzedzia #podpis{right:0;top:calc(100% + 10px);bottom:auto}
+  .maplibregl-ctrl-bottom-left{bottom:var(--dolem)!important;left:var(--bok)!important}
+  .maplibregl-ctrl-attrib{max-width:calc(100vw - var(--bok) - var(--szer) - 150px);font-size:11px;line-height:1.25}
+  #gorap{top:calc(74px + env(safe-area-inset-top));right:calc(var(--odstep) + env(safe-area-inset-right));flex-direction:row-reverse;align-items:flex-start}
+  .duze #gorap{top:calc(86px + env(safe-area-inset-top))}
+  /* w poziomie przycisk ekranu startowego stoi w rzędzie z pozostałymi */
+  #dom{position:fixed;top:calc(12px + env(safe-area-inset-top));right:calc(var(--odstep) + 248px + env(safe-area-inset-right));width:52px;height:52px;border-radius:50%}
+  .duze #dom{right:calc(var(--odstep) + 296px + env(safe-area-inset-right));width:64px;height:64px}
+  .planuje #dom{display:none}
+  #skret,#alarm,#przeszkoda,#ocena,#gpsBrak{min-height:64px}
+  #przechyl{left:calc(72px + env(safe-area-inset-left));top:calc(12px + env(safe-area-inset-top))}
+  #skret.blisko{min-height:88px}
+  #skret.blisko #skretRys{width:60px;height:60px}
+  #skret.blisko b{font-size:44px}
+  #brakmapy{top:14px;left:var(--bok);right:auto;max-width:300px}
+  #warstwyOkno{top:calc(12px + env(safe-area-inset-top));max-height:calc(100% - 24px)}
+  #zglos{left:var(--bok);max-width:620px;margin:0;max-height:calc(100% - 16px)}
+  #zglosSiatka.trzy{grid-template-columns:repeat(5,1fr)}
+  #zglosSiatka.dwie{grid-template-columns:repeat(4,1fr)}
+  #zglosSiatka .zIk{min-height:76px;font-size:15px}
+  .zglosGora h2{font-size:24px}
+  #karta:not(.mala) button{min-height:64px;font-size:20px}
+  #panel{flex-direction:row}
+  #startGora{flex:1 1 50%;min-height:100%}
+  #startTlo{position:fixed;inset:0 46% 0 0}
+  #startTlo::after{background:linear-gradient(90deg,transparent 70%,var(--ziemia) 99%),linear-gradient(rgb(20 15 11/.55),rgb(20 15 11/.1) 50%,rgb(20 15 11/.4))}
+  #startDol{flex:0 0 48%;justify-content:center;min-height:100%;margin:auto 0;padding-top:10px;gap:6px}
+  #startKarty button{min-height:104px}
+  #startLogo svg{width:40px;height:55px}
+  #startLogo h1{font-size:24px}
+  #startGlowne:not(.trasa) #startPlanuj,#startDalej{min-height:60px;font-size:32px}
+  #startDalej b{font-size:28px}
+  #startGlowne button,#startGlowne.trasa button:not(#startDalej){min-height:56px}
+  #startGlowne.trasa button:not(#startDalej){flex-direction:row;gap:8px;font-size:20px}
+  #startGlowne.trasa button:not(#startDalej) svg{width:24px;height:24px}
+  #startDol .dwa button{min-height:46px}
+  #startHaslo{font-size:20px;min-height:22px}
+}
+/* grupy, konto i beta testy */
+.tak{background:var(--uwaga)!important;color:var(--ziemia)!important;font-weight:700}
+.zlyT{margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#8f1d0b;color:#fff;font-weight:600;line-height:1.3}
+.ileG{flex:none;display:grid;place-items:center;min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:var(--uwaga);color:var(--ziemia);font:700 17px/1 Barlow,system-ui,sans-serif;font-style:normal}
+.skres{display:none;fill:none;stroke:#ff6a52;stroke-width:5.5;stroke-linecap:round}
+:is(.bezKonta .zamykany,.skreslony) .skres{display:inline}
+.bezKonta .zamykany{opacity:1}
+.bezKonta .zamykany>*{opacity:.75}
+#startGrupy{display:flex;align-items:center;gap:8px;border-radius:18px;background:var(--ziemia2)}
+#grupyOtworz{flex:1;display:flex;align-items:center;gap:14px;min-height:72px;padding:8px 18px;border-radius:18px;background:none;text-align:left}
+#grupyOtworz>svg{flex:none;width:36px;height:36px;color:#8ec5ff}
+#grupyOtworz>span{flex:1;min-width:0}
+#grupyOtworz b{display:block;font:700 28px/1 var(--cyfry)}
+#grupyOtworz span>span{display:block;margin-top:4px;font-size:15px;line-height:1.2;color:var(--pyl)}
+#startZaloguj{flex:none;margin-right:12px;min-height:50px;padding:0 16px}
+#grupyMenuIle{margin-left:auto}
+#grupyWiersz{margin-bottom:10px;display:flex;align-items:center;gap:8px;border-radius:14px;background:var(--ziemia2)}
+#grupyWiersz .zIkona{flex:1;margin:0;background:none}
+#zalogujMenu{flex:none;min-height:40px;margin-right:6px;padding:0 14px;border-radius:11px;font-size:16px}
+.czerw,#trasaZakoncz{background:#76302a!important;color:#ffe9e4!important}
+#autoGrupy{margin-top:12px}
+#grupyOkno,#betaOkno{width:100%;max-width:560px;height:100%;max-height:100%;margin:0 auto;padding:0 calc(16px + env(safe-area-inset-right)) calc(28px + var(--dolem)) calc(16px + env(safe-area-inset-left))}
+#grupyOkno .naglowek{gap:10px;justify-content:flex-start}
+#grupyOkno .naglowek h2{flex:1;overflow-wrap:anywhere;font-size:32px}
+#grupyWstecz{display:grid;place-items:center;flex:none;width:48px;padding:0;background:var(--ziemia2);color:var(--kreda)}
+#grupyWstecz svg{width:28px;height:28px}
+#grupyGotowe{flex:none}
+#grupyTresc{display:flex;flex-direction:column;gap:12px}
+#grupyTresc>*{flex:none}
+#grupyTresc p{margin:0;line-height:1.35}
+#grupyTresc h3{margin:12px 0 0}
+#grupyTresc.trwa{opacity:.55;pointer-events:none}
+#grupyTresc .szeroki{width:100%}
+#grupyTresc .cichy{background:none;border:2px solid #5b4a39;color:var(--pyl)}
+#grupyTresc .przel{margin:0}
+.kafelG{display:flex;flex-direction:column;justify-content:space-between;gap:18px;width:100%;min-height:158px;padding:18px;border-radius:22px;text-align:left}
+.kafelG.moja{background:var(--uwaga);color:var(--ziemia)}
+.kafelG.spol{background:#22405c}
+.kafelG>span{display:flex;justify-content:space-between;gap:12px}
+.kG1 b{display:block;font:700 34px/1 var(--cyfry)}
+.kG1 i{display:block;margin-top:6px;font-style:normal;font-size:17px;line-height:1.25}
+.spol .kG1 i{color:#d5e6f7}
+.kG1 em{align-self:flex-start;flex:none;padding:7px 12px;border-radius:15px;background:var(--ziemia);color:var(--uwaga);font-size:15px;line-height:1;font-style:normal;font-weight:700}
+.kG2{align-items:flex-end}
+.kG2>span:first-child{font-size:17px;font-weight:700}
+.kG2 b{margin-right:4px;font:700 54px/.8 var(--cyfry)}
+.rys{flex:none;display:block;width:30px;height:30px}
+.rys svg{display:block;width:100%;height:100%}
+.wierszG,.osobaGb{display:flex;align-items:center;gap:12px;width:100%;min-height:64px;padding:10px 14px;text-align:left;line-height:1.2}
+.wierszG>span:first-child,.osobaGb>.ktoG{flex:1;min-width:0}
+.wierszG b,.osobaGb b{display:block;font-size:18px;overflow-wrap:anywhere}
+.wierszG i,.osobaGb i,.prosbaG i{display:block;margin-top:2px;font-style:normal;font-size:15px;font-weight:500;color:var(--pyl)}
+.wierszG em{font-style:normal;min-width:28px;padding:5px 9px;border-radius:14px;background:var(--uwaga);color:var(--ziemia);text-align:center;font-weight:700}
+.wierszG .rys,.osobaGb .rys{width:22px;height:22px;color:var(--pyl)}
+.osobaG{border-radius:14px;background:var(--ziemia2)}
+.osobaGb{background:none}
+.osobaGb:disabled{opacity:1}
+.kropkaG{flex:none;width:12px;height:12px;border:2px solid #a3947d;border-radius:50%}
+.kropkaG.jest{border-color:var(--dobrze);background:var(--dobrze)}
+.osobaG .akcje{padding:0 12px 12px}
+.licznikG{font-size:18px;font-weight:600}
+.licznikG b{font:700 44px/.9 var(--cyfry);color:var(--dobrze)}
+.prosbyG{display:grid;gap:8px;padding:14px;border:2px solid var(--uwaga);border-radius:16px}
+.prosbaG{display:flex;align-items:center;gap:8px}
+.prosbaG>span{flex:1;min-width:0;font-weight:600;overflow-wrap:anywhere}
+.prosbaG em{font-style:normal;color:var(--dobrze);font-weight:600}
+.prosbaG button{flex:none;padding:0 14px}
+.poleG{display:block;font-weight:600}
+.poleG input{display:block;width:100%;height:54px;margin-top:6px;padding:0 14px;border:2px solid #a3947d;border-radius:12px;background:var(--kreda);color:var(--ziemia);font:inherit}
+#grupyTresc .opisG{margin:6px 0 -4px;font-weight:600}
+.szukajG{display:flex;align-items:flex-end;gap:8px}
+.szukajG label{flex:1}
+.qrG{align-self:center;width:min(100%,320px)}
+.qrG svg{display:block;width:100%;border-radius:14px}
+.ktoW{padding:0 12px 10px}
+.ktoW p{margin:0 0 6px;font-weight:600}
+.ktoW .wybor{flex-wrap:wrap}
+.ktoW .wybor button{flex:1 1 auto;min-height:46px;padding:0 10px;background:#4a3c2e;font-size:16px}
+.ktoW .wybor button[aria-pressed=true]{background:var(--uwaga)}
+#zglLista .pytamZ{padding:14px;border:2px solid var(--uwaga);background:none}
+.pytamZ p{margin:0 0 12px;line-height:1.35}
+.zgl.blada{opacity:.5}
+/* bez logowania: patrol działa, reszta przekreślona */
+#zglosSiatka .skreslony{opacity:.6}
+.zamekPas{margin:14px 0 0;padding:14px;border-radius:16px;background:#251d15}
+.zamekPas p{margin:0 0 12px;line-height:1.35}
+.zamekPas button{width:100%}
+#zglDialog .dwa+.zamekPas[hidden]{display:none}
+#betaOkno{padding-top:calc(18px + env(safe-area-inset-top));padding-bottom:0;line-height:1.4}
+#betaOkno h2{margin:0 0 10px;font:700 38px/1 var(--cyfry);color:var(--uwaga)}
+#betaOkno h3{margin:22px 0 8px;font:700 25px/1.1 var(--cyfry)}
+#betaOkno p{margin:0 0 10px}
+#betaOkno h2:focus{outline:none}
+#betaOkno a{color:#8ec5ff}
+#betaOkno #betaZapr{padding:12px 14px;border-radius:12px;background:#1f6b38;font-weight:600}
+#betaLista{display:grid;gap:10px;margin:0;padding:0;list-style:none;counter-reset:n}
+#betaLista li{position:relative;padding-left:44px;counter-increment:n}
+#betaLista li::before{content:counter(n);position:absolute;left:0;top:1px;display:grid;place-items:center;width:30px;height:30px;border-radius:50%;background:var(--ziemia2);color:var(--uwaga);font:700 20px/1 var(--cyfry)}
+#betaBladOtworz{width:100%}
+#betaOkno .betaZnak{margin:18px 0;font-weight:700}
+#betaStopka{position:sticky;bottom:0;margin:0 -16px;padding:12px 16px calc(14px + var(--dolem));background:var(--ziemia);box-shadow:0 -10px 18px var(--ziemia)}
+#betaWejscie{display:grid;gap:8px}
+#betaStopka .glowny{min-height:58px}
+#betaBez{padding:9px 14px;line-height:1.2}
+#betaBez span{display:block;margin-top:2px;font-size:14px;font-weight:500;color:var(--pyl)}
+@media (max-height:500px){#betaStopka{position:static;box-shadow:none}#betaWejscie{grid-template-columns:1fr 1fr}}
+#uwaga{max-height:calc(100dvh - 24px);overflow-y:auto}
+#uwaga h2{margin-bottom:6px}
+#uwaga p{margin:0 0 10px;line-height:1.3}
+#uwagaZrzut{width:100%;margin-bottom:10px}
+#uwagaPodglad summary{min-height:44px;font-weight:600;color:#8ec5ff}
+#uwagaPodglad pre{max-height:180px;overflow:auto;margin:0 0 10px;padding:10px;border-radius:10px;background:#251d15;font:13px/1.35 ui-monospace,monospace;white-space:pre-wrap;overflow-wrap:anywhere;-webkit-user-select:text;user-select:text}
+#smsPowody{display:grid;gap:8px;margin-bottom:16px}
+#smsPowody .pomoc{background:#b3200f;color:#fff;font-weight:700}
+#smsOkno>button{width:100%;background:none;border:2px solid #4f4031}
