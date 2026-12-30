@@ -49,7 +49,14 @@ function nowaTrasa(w) {
   if (tu && !cicho) { mow('Mam nową trasę.'); podpisz(`Nowa trasa, ${pl(jazdaPo.dl / 1000, 1)} km`, 4000); }
   pokazCel(); return true;
 }
-const NOWA_PO = 150;         // metry od zjechania z trasy, po których sama liczy się nowa
+const NOWA_PO = 150;         // metry od zjechania z trasy, po których sama liczy się nowa; w mieście od razu, czyli po ok. 50 m
+const wMiescie = j => !!j.w.miasto?.some(([a, b]) => j.gdzie >= a - 50 && j.gdzie <= b + 50);
+// ulice trasy, z której kierowca zjechał: najbliższe 3 km bez okolicy mety; przy kilku zjazdach pod rząd zbieram je razem
+let stareUlice = null;
+function zjechane(j) {
+  const s = stareUlice?.siec === j.w.siec && metry - stareUlice.odM < 3000 ? stareUlice.odc : [], do_ = Math.min(j.gdzie + 3000, j.dl - 400);
+  return stareUlice = {siec: j.w.siec, odM: metry, odc: [...new Set([...s, ...(j.w.odc || []).filter(([, m]) => m > j.gdzie + 1 && m <= do_).map(([e]) => e)])]};
+}
 function naTrasie(px, py, od, dok) {
   const {p, m} = jazdaPo; let naj = {d: Infinity, m: 0, k: 0};
   for (let i = 1; i < p.length; i++) {
@@ -77,12 +84,17 @@ function prowadz(c, v) {
     }
     j.wTrasie = true; j.gdzie = g.m; mow('Prowadzę po trasie.'); if (j.w === plan.wynik) zapiszPrzejazd();
   }
+  if (j.odNowa && j.pytane) { pokazSkret({t: 'prosto'}, 0, 'liczę nową trasę'); $('skretM').textContent = 'Jedź dalej'; return; }
   if (g.d > tol + 10) {
-    // pytam, co dalej; bez odpowiedzi po 150 m od zjechania liczę nową trasę (ale daję co najmniej 4 sekundy), a po powrocie na trasę pytanie samo znika
-    if (!j.pytane && v > 1.5 && ++j.poza === 1) j.odM = metry - g.d;   // zjechałem wcześniej, mniej więcej o tyle, ile mam już do trasy
+    // w mieście nie pytam, bo skrzyżowania są gęsto: dwa odczyty poza trasą i liczę nową
+    // poza miastem pytam, co dalej; bez odpowiedzi po 150 m od zjechania liczę nową trasę (ale daję co najmniej 4 sekundy), a po powrocie na trasę pytanie samo znika
+    if (!j.pytane && v > 1.5 && ++j.poza === 1) j.odM = metry - g.d, j.miasto = wMiescie(j);   // zjechałem wcześniej, mniej więcej o tyle, ile mam już do trasy
+    if (!j.pytane && j.miasto && j.poza >= 2) { j.pytane = true; j.tu = [px, py]; rysujSkret(null); pik(1050, 'pikTrasa'); nowaStad(); return; }
     if (!j.pytane && j.poza >= 4) { j.pytane = true; j.pytaneOd = Date.now(); $('pytanie').hidden = false; rysujSkret(null); pik(1050, 'pikTrasa'); mow('Zjechałeś z trasy.'); }
+    // nie znalazł stąd drogi: w mieście co 200 m próbuję jeszcze raz
+    if (j.pytane && j.miasto && metry - j.probaM > 200) { j.tu = [px, py]; nowaStad(true); return; }
     if (j.pytane) {
-      j.tu = [px, py]; pokazSkret({t: 'zawroc'}, naTrasie(px, py, 0, Infinity).d, 'do trasy, w linii prostej');
+      j.tu = [px, py]; pokazSkret({t: 'punkt'}, naTrasie(px, py, 0, Infinity).d, 'do trasy, w linii prostej');
       if (!$('pytanie').hidden) { const zost = NOWA_PO - (metry - j.odM); $('pytanieIle').textContent = zost > 5 ? `Nowa za ${metryDo(zost)}` : 'Zaraz nowa'; if (zost <= 0 && Date.now() - j.pytaneOd >= 4000) nowaStad(); }
     }
     return;
@@ -95,6 +107,8 @@ function prowadz(c, v) {
   const kaw = kurs == null || j.dl - j.gdzie < 40 ? [] : kawalek(j, j.gdzie, j.gdzie + 15), k0 = kaw[0], k1 = kaw[kaw.length - 1];
   const tylem = kaw.length > 1 && kat(Math.atan2((k1[0] - k0[0]) * JX, (k1[1] - k0[1]) * JY) * 180 / Math.PI, kurs) > 135;
   j.tyl = tylem ? (j.tyl || (j.szukam && j.gdzie < 30 ? 2 : 0)) + (j.gdzie < 30 && j.szukam || v > 1.5 ? 1 : 0) : 0;
+  // w mieście kierowca, który jedzie w drugą stronę, pewnie wie, co robi: liczę nową trasę; „Zawróć” zostaje, gdy od tego zaczyna się świeżo policzona
+  if (j.tyl >= 3 && v > 1.5 && !(j.szukam && j.gdzie < 30) && wMiescie(j) && !(metry - j.probaM < 200)) { j.pytane = j.miasto = true; j.tu = [px, py]; rysujSkret(null); nowaStad(); return; }
   if (j.tyl >= 3) { if (!j.zawrocone) { j.zawrocone = true; mow('Zawróć.'); } pokazSkret({t: 'zawroc'}, 0, 'trasa prowadzi w drugą stronę'); $('skretM').textContent = 'Zawróć'; rysujSkret(null); pokazCel(); return; }
   if (!tylem) j.zawrocone = false;
   const s = j.skrety[j.i]; pokazCel();
@@ -114,7 +128,7 @@ function prowadz(c, v) {
 $('wracam').onclick = () => { $('pytanie').hidden = true; };
 function nowaStad(cicho) {
   $('pytanie').hidden = true; if (!jazdaPo || jazdaPo.odNowa) return;
-  jazdaPo.odNowa = true; jazdaPo.cicho = !!cicho; if (!cicho) mow('Liczę nową trasę.'); trasaStad(jazdaPo.tu, jazdaPo.gdzie);
+  jazdaPo.odNowa = true; jazdaPo.probaM = metry; jazdaPo.cicho = !!cicho; if (!cicho) mow('Liczę nową trasę.'); trasaStad(jazdaPo.tu, jazdaPo.gdzie, jazdaPo.pytane || !jazdaPo.wTrasie ? zjechane(jazdaPo) : null);
 }
 $('zmienTrase').onclick = () => nowaStad();
 function pokazSkret(s, d, opis, potem) {

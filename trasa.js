@@ -9,10 +9,16 @@ const PREDKOSC = [35, 55, 75, 85, 20, 18, 118];            // km/h do szacowania
 const WAGA = [1.2, 1, 1.05, 3, 1, 1.5, 3];                 // w trasie z gruntówkami asfaltem raczej głównymi, żeby nie kluczyć po osiedlach
 // sam asfalt: mnożniki długości z czasu przejazdu; gruntem tylko wtedy, gdy inaczej nie da się dojechać
 const CZAS = PREDKOSC.map((v, i) => PREDKOSC[6] / v * (i === 4 || i === 5 ? 3 : 1));
-const ASFALT = {szybka: CZAS, bezA: CZAS.map((w, i) => i === 6 ? Infinity : w), male: [1.25, 1, 1.7, 3, 8, 12, Infinity]}, TYLKO_ASFALT = 5;
+const bezA = l => l.map((w, i) => i === 6 ? Infinity : w);
+// w mieście główne ulice nie są dwa razy szybsze od bocznych: światła i 50 km/h; to szacunek, korków apka nie zna
+const PREDKOSC_M = [27, 34, 40, 55, 20, 18, 118], CZAS_M = PREDKOSC_M.map((v, i) => PREDKOSC_M[6] / v * (i === 4 || i === 5 ? 3 : 1));
+const ASFALT = {szybka: CZAS, bezA: bezA(CZAS), male: [1.25, 1, 1.7, 3, 8, 12, Infinity]}, TYLKO_ASFALT = 5;
+const ASFALT_M = {szybka: CZAS_M, bezA: bezA(CZAS_M), male: [1, 1.05, 1.7, 3, 8, 12, Infinity]};
+const MIASTO_OD = 60;                                      // skrzyżowań asfaltów w kwadracie ok. 1,5 × 1,5 km; tyle mają miasta i duże miejscowości
+const ZAWROT = 2500;                                       // metry objazdu taką samą drogą, które wolę od zawracania
 const asf = c => c < 4 || c === 6;
 const DALEKO = 1500;                                       // metry od najbliższej drogi, przy których punkt jest poza mapą
-let S = null, WYMIARY = [], BLOK = new Map(), TRUDNE = new Map(), DOBRE = null;                              // odcinek → metry, w których drogi nie da się przejechać
+let S = null, WYMIARY = [], BLOK = new Map(), TRUDNE = new Map(), DOBRE = null, STARE = null, SIEC = 0;                              // odcinek → metry, w których drogi nie da się przejechać
 
 // czesci: [{kod, buf, granica: {inne województwo: [węzły]}, wymiary}]
 function wczytaj(czesci) {
@@ -42,10 +48,18 @@ function wczytaj(czesci) {
   const wo = new Int32Array(n + 1); for (let k = 0; k < e; k++) { wo[ea[k] + 1]++; wo[eb[k] + 1]++; }
   for (let k = 0; k < n; k++) wo[k + 1] += wo[k];
   const wp = wo.slice(), ws = new Int32Array(2 * e); for (let k = 0; k < e; k++) { ws[wp[ea[k]]++] = k; ws[wp[eb[k]]++] = k; }
-  const I = l => Int32Array.from(l);
-  S = {n, e, wo, ws, nx: I(nx), ny: I(ny), ea: I(ea), eb: I(eb), ef: Uint8Array.from(ef), eo: I(eo), el: new Float64Array(e), gx: I(gx), gy: I(gy), od, as,
+  const I = l => Int32Array.from(l), miasto = gdzieMiasto(nx, ny, ea, eb, ef); SIEC++;
+  S = {n, e, wo, ws, miasto, nx: I(nx), ny: I(ny), ea: I(ea), eb: I(eb), ef: Uint8Array.from(ef), eo: I(eo), el: new Float64Array(e), gx: I(gx), gy: I(gy), od, as,
     koszt: new Float64Array(n), znak: new Int32Array(n), zE: new Int32Array(n), runda: 0};
   KX = 0;
+}
+// odcinek → 1, gdy leży w mieście: poznaję je po gęstości skrzyżowań
+function gdzieMiasto(nx, ny, ea, eb, ef) {
+  const st = new Uint8Array(nx.length), g = new Map(), kl = n => Math.floor(nx[n] / 700) * 1e5 + Math.floor(ny[n] / 450), wyn = new Map();
+  for (let k = 0; k < ea.length; k++) if ((ef[k] & 7) < 4) { if (st[ea[k]] < 3) st[ea[k]]++; if (st[eb[k]] < 3) st[eb[k]]++; }
+  for (let n = 0; n < st.length; n++) if (st[n] > 2) g.set(kl(n), (g.get(kl(n)) || 0) + 1);
+  const w = n => { const c = kl(n); let r = wyn.get(c); if (r == null) { let s = 0; for (const i of [-1e5, 0, 1e5]) for (const j of [-1, 0, 1]) s += g.get(c + i + j) || 0; wyn.set(c, r = s >= MIASTO_OD ? 1 : 0); } return r; };
+  return Uint8Array.from(ea, (a, k) => w(a) && w(eb[k]));
 }
 // długości odcinków liczę dla szerokości geograficznej trasy, z dokładnością do pół stopnia
 function ustawSzerokosc(szer) {
@@ -56,18 +70,18 @@ function ustawSzerokosc(szer) {
 }
 
 // najbliższe miejsce na drodze, którą wolno wziąć do trasy
-// kurs podaję tylko w trakcie jazdy: wtedy auto może stać na autostradzie i liczy się, w którą stronę jedzie
-function przyklej([lon, lat], niepewne, kurs = null) {
+// kurs podaję tylko w trakcie jazdy: liczy się, w którą stronę jedzie auto (kier: 1 zgodnie z rysowaniem odcinka, -1 przeciwnie, 0 nie wiadomo); szybko: może być na autostradzie
+function przyklej([lon, lat], niepewne, kurs = null, szybko = kurs != null) {
   const px = lon * 1e5, py = lat * 1e5, jx = Math.sin(kurs * Math.PI / 180), jy = Math.cos(kurs * Math.PI / 180); let naj = null, ile = Infinity;
   for (let k = 0; k < S.e; k++) {
     const f = S.ef[k];
-    if (kurs == null && ((f & 7) === 6 || f & 128) || (!niepewne && !(f & 32)) || (DOBRE && !DOBRE[k])) continue;
+    if (!szybko && ((f & 7) === 6 || f & 128) || (!niepewne && !(f & 32)) || (DOBRE && !DOBRE[k])) continue;
     let m = 0;
     for (let p = S.eo[k] + 1; p < S.eo[k + 1]; p++) {
       const ax = (S.gx[p - 1] - px) * KX, ay = (S.gy[p - 1] - py) * KY, dx = (S.gx[p] - S.gx[p - 1]) * KX, dy = (S.gy[p] - S.gy[p - 1]) * KY, d2 = dx * dx + dy * dy, dl = Math.sqrt(d2);
       const t = d2 ? Math.max(0, Math.min(1, -(ax * dx + ay * dy) / d2)) : 0, d = Math.hypot(ax + t * dx, ay + t * dy);
-      let kara = 0; if (kurs != null && dl) { const zg = (dx * jx + dy * jy) / dl; kara = f & 16 ? zg < 0 ? 80 : zg < .7 ? 15 : 0 : Math.abs(zg) < .7 ? 15 : 0; }
-      if (d + kara < ile) { ile = d + kara; naj = {e: k, m: m + t * dl, d, x: S.gx[p - 1] + t * dx / KX, y: S.gy[p - 1] + t * dy / KY}; }
+      let kara = 0, zg = 0; if (kurs != null && dl) { zg = (dx * jx + dy * jy) / dl; kara = f & 16 ? zg < 0 ? 80 : zg < .7 ? 15 : 0 : Math.abs(zg) < .7 ? 15 : 0; }
+      if (d + kara < ile) { ile = d + kara; naj = {e: k, m: m + t * dl, d, kier: Math.abs(zg) < .5 ? 0 : Math.sign(zg), x: S.gx[p - 1] + t * dx / KX, y: S.gy[p - 1] + t * dy / KY}; }
       m += dl;
     }
   }
@@ -83,22 +97,26 @@ function wyjmij() {
   return v;
 }
 
-// najtańsza droga między dwoma miejscami; mn = mnożniki długości dla rodzajów dróg (wszystkie >= 1)
-function odcinek(s, t, mn, uzyte, unikaj) {
-  const {ea, eb, ef, el, nx, ny, od, as, koszt, znak, zE} = S, r = ++S.runda;
-  const cena = (e, m) => m * mn[ef[e] & 7] * (uzyte.has(e) ? 3 : 1) * (unikaj?.has(e) ? 1.7 : 1) + (TRUDNE.has(e) && TRUDNE.get(e).some(x => m > S.el[e] - .5 || x < m) ? 2500 : 0), jedno = e => ef[e] & 16;
+// najtańsza droga między dwoma miejscami; mn = mnożniki długości dla rodzajów dróg (wszystkie >= 1), mnM = to samo w mieście
+// gdy s.kier mówi, w którą stronę jedzie auto, zawracanie kosztuje tyle, co długi objazd: zostaje na ślepe ulice i blokady
+function odcinek(s, t, mn, uzyte, unikaj, mnM = mn) {
+  const {ea, eb, ef, el, nx, ny, od, as, koszt, znak, zE, miasto} = S, r = ++S.runda, ile = e => (miasto[e] ? mnM : mn)[ef[e] & 7];
+  const cena = (e, m) => m * ile(e) * (uzyte.has(e) ? 3 : 1) * (unikaj?.has(e) || STARE?.has(e) ? 1.7 : 1) + (TRUDNE.has(e) && TRUDNE.get(e).some(x => m > S.el[e] - .5 || x < m) ? 2500 : 0), jedno = e => ef[e] & 16;
   const zost = n => Math.hypot((nx[n] - t.x) * KX, (ny[n] - t.y) * KY) * .999;
   hk = []; hv = []; let naj = Infinity, koniec = -1, kDo = 0;
   const stoi = (e, a, b) => BLOK.get(e)?.some(m => m > Math.min(a, b) && m < Math.max(a, b));
   const ruch = (n, k, e) => { if (znak[n] === r && koszt[n] <= k) return; znak[n] = r; koszt[n] = k; zE[n] = e; wloz(k + zost(n), n); };
-  if (s.e === t.e && (t.m >= s.m || !jedno(s.e)) && !stoi(s.e, s.m, t.m)) { naj = cena(s.e, Math.abs(t.m - s.m)); koniec = -2; }
-  if (!stoi(s.e, s.m, el[s.e])) ruch(eb[s.e], cena(s.e, el[s.e] - s.m), -1); if (!jedno(s.e) && !stoi(s.e, 0, s.m)) ruch(ea[s.e], cena(s.e, s.m), -2);
+  const zaw = k => s.kier && s.kier !== k ? ZAWROT * ile(s.e) : 0;
+  if (s.e === t.e && (t.m >= s.m || !jedno(s.e)) && !stoi(s.e, s.m, t.m)) { naj = cena(s.e, Math.abs(t.m - s.m)) + (Math.abs(t.m - s.m) > 5 ? zaw(Math.sign(t.m - s.m)) : 0); koniec = -2; }
+  if (!stoi(s.e, s.m, el[s.e])) ruch(eb[s.e], cena(s.e, el[s.e] - s.m) + zaw(1), -1); if (!jedno(s.e) && !stoi(s.e, 0, s.m)) ruch(ea[s.e], cena(s.e, s.m) + zaw(-1), -2);
   while (hk.length) {
     const g = hk[0]; if (g >= naj) break;
     const n = wyjmij(), k = koszt[n]; if (g > k + zost(n) + 1e-6) continue;
-    if (n === ea[t.e] && !stoi(t.e, 0, t.m)) { const c = k + cena(t.e, t.m); if (c < naj) { naj = c; koniec = n; kDo = 1; } }
-    if (n === eb[t.e] && !jedno(t.e) && !stoi(t.e, t.m, el[t.e])) { const c = k + cena(t.e, el[t.e] - t.m); if (c < naj) { naj = c; koniec = n; kDo = -1; } }
-    for (let i = od[n]; i < od[n + 1]; i++) { const e = as[i], m = mn[ef[e] & 7]; if (m === Infinity || BLOK.has(e) || DOBRE && !DOBRE[e]) continue; ruch(ea[e] === n ? eb[e] : ea[e], k + cena(e, el[e]), e); }
+    // cel za plecami na tej samej ulicy: dojazd do skrzyżowania i nawrót to też zawracanie
+    const nawrot = s.kier && t.e === s.e && zE[n] < 0 ? ZAWROT * ile(s.e) : 0;
+    if (n === ea[t.e] && !stoi(t.e, 0, t.m)) { const c = k + nawrot + cena(t.e, t.m); if (c < naj) { naj = c; koniec = n; kDo = 1; } }
+    if (n === eb[t.e] && !jedno(t.e) && !stoi(t.e, t.m, el[t.e])) { const c = k + nawrot + cena(t.e, el[t.e] - t.m); if (c < naj) { naj = c; koniec = n; kDo = -1; } }
+    for (let i = od[n]; i < od[n + 1]; i++) { const e = as[i]; if (ile(e) === Infinity || s.kier && e === s.e || BLOK.has(e) || DOBRE && !DOBRE[e]) continue; ruch(ea[e] === n ? eb[e] : ea[e], k + cena(e, el[e]), e); }
   }
   if (naj === Infinity) return null;
   if (koniec === -2) return [{e: s.e, a: s.m, b: t.m}];
@@ -124,18 +142,18 @@ function wytnij({e, a, b}) {
 // powrot: '' w jedną stronę, 'petla' wraca na start tak samo jak jedzie (inną drogą, jeśli się da), 'asfalt' wraca asfaltem
 const wagi = x => WAGA.map((w, i) => w * Math.max(1, 2 ** (asf(i) ? x : -x)));
 // mn: mnożniki długości dla rodzajów dróg, unikaj: odcinki innego wariantu, od których ten ma się różnić
-function przejazd(miejsca, mn, niepewne, powrot, koniec, unikaj = null) {
-  const bez5 = m => niepewne ? m : m.map((w, i) => i === 5 ? Infinity : w), mnNazad = bez5(CZAS); mn = bez5(mn); if (powrot) miejsca = [...miejsca, koniec];
+function przejazd(miejsca, mn, niepewne, powrot, koniec, unikaj = null, mnM = mn) {
+  const bez5 = m => niepewne ? m : m.map((w, i) => i === 5 ? Infinity : w), mnNazad = bez5(CZAS), mnNazadM = bez5(CZAS_M); mn = bez5(mn); mnM = bez5(mnM); if (powrot) miejsca = [...miejsca, koniec];
   const uzyte = new Set(), kroki = [], nogi = []; let tam = 0;
   for (let i = 1; i < miejsca.length; i++) {
     const nazad = powrot === 'asfalt' && i === miejsca.length - 1; if (nazad) tam = kroki.length;
-    const o = odcinek(miejsca[i - 1], miejsca[i], nazad ? mnNazad : mn, nazad ? new Set() : uzyte, nazad ? null : unikaj); if (!o) return {brak: i};
+    const o = odcinek(miejsca[i - 1], miejsca[i], nazad ? mnNazad : mn, nazad ? new Set() : uzyte, nazad ? null : unikaj, nazad ? mnNazadM : mnM); if (!o) return {brak: i};
     for (const k of o) if (Math.abs(k.a - k.b) > .5) { kroki.push(k); uzyte.add(k.e); }
     nogi.push(kroki.length);
   }
   const m = [0, 0, 0], t = [0, 0]; let czas = 0, szybkie = 0; tam ||= kroki.length;
   // proporcję liczę bez powrotu asfaltem
-  for (const [i, k] of kroki.entries()) { const c = S.ef[k.e] & 7, d = Math.abs(k.a - k.b); m[asf(c) ? 0 : c - 3] += d; if (c === 6) szybkie += d; if (i < tam) t[+!asf(c)] += d; czas += d / ((S.ef[k.e] & 128 ? 55 : PREDKOSC[c]) + (S.ef[k.e] & 8 ? 8 : 0)) * 3.6; }
+  for (const [i, k] of kroki.entries()) { const c = S.ef[k.e] & 7, d = Math.abs(k.a - k.b); m[asf(c) ? 0 : c - 3] += d; if (c === 6) szybkie += d; if (i < tam) t[+!asf(c)] += d; czas += d / ((S.ef[k.e] & 128 ? 55 : (S.miasto[k.e] ? PREDKOSC_M : PREDKOSC)[c]) + (S.ef[k.e] & 8 ? 8 : 0)) * 3.6; }
   const razem = m[0] + m[1] + m[2];
   return {kroki, nogi, m, razem, czas, szybkie, nazad: razem - t[0] - t[1], udzial: razem ? t[1] / (t[0] + t[1]) * 100 : 0};
 }
@@ -195,7 +213,9 @@ function zakrety(kroki, nogi) {
   }
   nogi.slice(0, -1).forEach(k => { if (k) o.push({m: konce[k - 1], t: 'punkt', n: 'punkt'}); });
   o.sort((a, b) => a.m - b.m); o.push({m: suma, t: 'meta', n: 'meta'});
-  return {zakrety: o, punktyM: nogi.map(k => k ? konce[k - 1] : 0)};
+  // odc: asfalty trasy (numer, metr końca), miasto: od którego do którego metra; potrzebne, gdy kierowca zjedzie z trasy
+  const odc = [], miasto = []; kroki.forEach((k, i) => { const od = i ? konce[i - 1] : 0, u = miasto[miasto.length - 1]; if (asf(S.ef[k.e] & 7)) odc.push([k.e, Math.round(konce[i])]); if (S.miasto[k.e]) { if (u && u[1] === od) u[1] = konce[i]; else miasto.push([od, konce[i]]); } });
+  return {odc, siec: SIEC, miasto, zakrety: o, punktyM: nogi.map(k => k ? konce[k - 1] : 0)};
 }
 
 // odcinki, na których leży zgłoszony punkt; ta sama droga bywa w danych narysowana dwa razy, więc biorę też równoległe tuż obok
@@ -233,6 +253,7 @@ function policz(q) {
 }
 function policzZBlokadami(q) {
   const {szer = 0, wys = 0, szosa = false} = q.auto || {}, dodaj = (m, e, x) => m.set(e, [...(m.get(e) || []), x]);
+  STARE = q.stare && q.stare.siec === SIEC ? new Set(q.stare.odc) : null;   // asfalty trasy, z której kierowca zjechał
   BLOK = new Map(); TRUDNE = new Map(); DOBRE = szosa ? dlaSzosy(!!q.niepewne) : null;
   for (const p of q.blokady || []) for (const b of trafione(p)) dodaj(BLOK, b.e, b.m);
   for (const p of q.trudne || []) for (const b of trafione(p)) dodaj(TRUDNE, b.e, b.m);
@@ -244,9 +265,9 @@ function policzZBlokadami(q) {
   return w;
 }
 // oddaje wybrany wariant, a w polu „warianty” wszystkie do porównania
-function policzRaz({punkty, cel, niepewne, powrot = '', koniec = null, wariant = '', jeden = false, kurs = null}, same = false) {
+function policzRaz({punkty, cel, niepewne, powrot = '', koniec = null, wariant = '', jeden = false, kurs = null, szybko}, same = false) {
   const miejsca = [];
-  for (let i = 0; i < punkty.length; i++) { const p = przyklej(punkty[i], niepewne, i ? null : kurs); if (!p || p.d > DALEKO) return {blad: 'daleko', punkt: i}; miejsca.push(p); }
+  for (let i = 0; i < punkty.length; i++) { const p = przyklej(punkty[i], niepewne, i ? null : kurs, i ? undefined : szybko); if (!p || p.d > DALEKO) return {blad: 'daleko', punkt: i}; miejsca.push(p); }
   const doDomu = powrot ? koniec ? przyklej(koniec, niepewne) : miejsca[0] : null;
   const pelny = (w, id, najw, najm) => ({id, ...zbuduj(w), najw, najm, odsun: miejsca.map(p => p.d), miejsca: miejsca.map(p => [p.x / 1e5, p.y / 1e5])});
   // jaka część trasy b idzie tymi samymi drogami co a
@@ -255,7 +276,7 @@ function policzRaz({punkty, cel, niepewne, powrot = '', koniec = null, wariant =
   if (cel <= TYLKO_ASFALT) {
     const l = []; let brak = null; const chce = ASFALT[wariant] ? wariant : 'szybka';
     for (const id of same || jeden ? [chce, 'szybka', 'bezA'] : ['szybka', 'bezA', 'male']) {
-      const w = przejazd(miejsca, ASFALT[id], niepewne, powrot, doDomu); if (!w.kroki) { brak = w.brak; continue; }
+      const w = przejazd(miejsca, ASFALT[id], niepewne, powrot, doDomu, null, ASFALT_M[id]); if (!w.kroki) { brak = w.brak; continue; }
       if (same) return {kroki: w.kroki}; if (l.some(q => wspolne(q.w, w) > .93)) continue;
       l.push({id, w}); if (jeden) break;
     }
