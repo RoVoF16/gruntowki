@@ -9,6 +9,8 @@ stary = _m.rodzaj; KX, KY = .7017, 1.1132
 INNE = ('alt_name', 'old_name', 'short_name', 'official_name', 'loc_name')
 AM = {'school': 'szkola', 'music_school': 'szkola', 'language_school': 'szkola', 'driving_school': 'szkola', 'kindergarten': 'przedszkole', 'university': 'uczelnia', 'college': 'uczelnia', 'townhall': 'urzad', 'courthouse': 'urzad',
   'police': 'policja', 'fire_station': 'straz', 'post_office': 'poczta', 'bank': 'bank', 'doctors': 'zdrowie', 'clinic': 'zdrowie', 'dentist': 'zdrowie', 'veterinary': 'weterynarz', 'grave_yard': 'cmentarz', 'bus_station': 'dworzec'}
+# urządzenia, a nie miejsca, do których ktoś jedzie
+ZBEDNE = re.compile(r'prostownikow|transformator|rozdzielni|przepompowni|oczyszczal|mieszalni|śmietnik|odpady', re.I)
 def upr(s): return re.sub(r'[^a-z0-9/]+', ' ', ''.join(c for c in unicodedata.normalize('NFD', s.lower().replace('ł', 'l')) if not unicodedata.combining(c))).strip()
 def nowy(t):
     a, l, b, e = (t.get(k) for k in ('amenity', 'landuse', 'building', 'leisure'))
@@ -20,11 +22,13 @@ def nowy(t):
     if t.get('healthcare') and a not in ('pharmacy', 'hospital'): return 'zdrowie'
     if 'shop' in t: return 'salon' if t['shop'] == 'car' else 'sklepy' if t['shop'] not in ('vacant', 'no') else None
     if t.get('office') == 'government': return 'urzad'
+    if ZBEDNE.search(t.get('name', '')): return
+    if b == 'school': return 'szkola'
     if 'office' in t or 'craft' in t or 'industrial' in t or l in ('industrial', 'commercial', 'retail') or t.get('man_made') == 'works' or b in ('industrial', 'commercial', 'office', 'warehouse', 'factory', 'retail'): return 'firma'
     if l == 'cemetery': return 'cmentarz'
     if e == 'park': return 'park'
     if e in ('stadium', 'sports_centre'): return 'sport'
-    if b in ('university', 'college', 'school', 'public', 'government', 'civic'): return 'budynek'
+    if b in ('university', 'college', 'public', 'government', 'civic'): return 'budynek'
 def wez(t):
     """(rodzaj, inne nazwy); to, co jest już w miejsca.json, biorę tylko wtedy, gdy ma drugą nazwę"""
     n = t.get('name', '').strip()
@@ -33,8 +37,25 @@ def wez(t):
     if r: return (r, al) if al else None
     if t.get('highway') not in (None, 'bus_stop', 'platform') or t.get('disused') == 'yes': return
     r = nowy(t); return (r, al) if r else None
+def granica(kod, src):
+    """czy punkt leży w województwie: wyciąg sięga trochę za granicę, także do Niemiec i Czech"""
+    F = osmium.filter; w = {m.ref for o in osmium.FileProcessor(src, osmium.osm.RELATION).with_filter(F.TagFilter(('admin_level', '4'))) if o.tags.get('name', '').endswith(' ' + _m._m.NAZWY[kod]) for m in o.members if m.type == 'w' and m.role != 'inner'}
+    if not w: raise SystemExit('brak granicy ' + kod)
+    plik = os.path.join(os.environ.get('NAZWY_TMP', '/tmp'), 'granica.idx')
+    if os.path.exists(plik): os.remove(plik)
+    kub = collections.defaultdict(list)
+    for o in osmium.FileProcessor(src, osmium.osm.NODE | osmium.osm.WAY).with_locations('sparse_file_array,' + plik).with_filter(F.EntityFilter(osmium.osm.WAY)):
+        if o.id not in w: continue
+        w.discard(o.id)
+        p = [(n.lon, n.lat) for n in o.nodes if n.location.valid()]
+        for a, b in zip(p, p[1:]):
+            for i in range(int(min(a[1], b[1]) * 100), int(max(a[1], b[1]) * 100) + 1): kub[i].append((a, b))
+    os.remove(plik)
+    if w: print(kod, 'granica bez', len(w), 'odcinków', flush=True)
+    # ile razy linia na wschód od punktu przecina granicę
+    return lambda x, y: sum((a[1] > y) != (b[1] > y) and x < (b[0] - a[0]) * (y - a[1]) / (b[1] - a[1]) + a[0] for a, b in kub[int(y * 100)]) % 2 == 1
 def main():
-    kod, src, wy = sys.argv[1:4]; F = osmium.filter; M = json.load(open(wy + '/miejsca.json')); O = []; rel = []; czl = {}
+    kod, src, wy = sys.argv[1:4]; F = osmium.filter; gran = granica(kod, src); M = json.load(open(wy + '/miejsca.json')); O = []; rel = []; czl = {}
     for o in osmium.FileProcessor(src, osmium.osm.RELATION).with_filter(F.KeyFilter('name')):
         t = dict(o.tags)
         if t.get('type') != 'multipolygon': continue
@@ -48,7 +69,7 @@ def main():
     def ramka(w):
         p = [(n.lon, n.lat) for n in w.nodes if n.location.valid()]
         return p and (min(a for a, _ in p), min(b for _, b in p), max(a for a, _ in p), max(b for _, b in p))
-    dod = lambda t, q, x, y: O.append((q[0], t['name'].strip(), q[1], round(x * 1e5), round(y * 1e5), t))
+    dod = lambda t, q, x, y: gran(x, y) and O.append((q[0], t['name'].strip(), q[1], round(x * 1e5), round(y * 1e5), t))
     for o in czytaj().with_filter(F.KeyFilter('name')):
         t = dict(o.tags); q = wez(t)
         if not q: continue
