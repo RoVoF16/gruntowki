@@ -4,6 +4,7 @@ buduj-woj.py wezly WE ROB kod=nazwa…       skrzyżowania ze wszystkich wyciąg
 buduj-woj.py drogi WE ROB WY kod=nazwa     jedno województwo: linie na mapę i krawędzie sieci
 buduj-woj.py siec ROB WY kod…              wspólna sieć: spójność i węzły na granicach
 WE: nazwa-drogi.xz, nazwa-obszary.xz (wyciag.py) i kod_*.xz (drogi gminne i powiatowe bez utwardzonej nawierzchni z BDOT10k); ROB: katalog roboczy.
+Dokładanie do gotowych: buduję same nowe województwa z NOWE=kod=nazwa,kod=nazwa…, a na końcu buduj-woj.py doklej WY SPIS kod… (nowe). Dane starych się nie zmieniają, więc telefony nie pobierają ich od nowa.
 Zasady: zakaz = znak zakazu w OSM albo droga w lesie, wolno = gruntówka gminna lub powiatowa według BDOT10k, reszta gruntówek = niepewna."""
 import sys, os, json, lzma, math, glob, collections, re, array, zlib
 import numpy as np
@@ -86,7 +87,7 @@ class Linie:
                     if math.hypot(ax + t * dx, ay + t * dy) <= r and abs(dx * kx + dy * ky) / math.sqrt(d2) > .8: return True
         return False
 
-NAZWY = {'ds': 'dolnośląskie', 'op': 'opolskie', 'lb': 'lubuskie', 'wk': 'wielkopolskie'}
+NAZWY = {'ds': 'dolnośląskie', 'op': 'opolskie', 'lb': 'lubuskie', 'wk': 'wielkopolskie', 'sl': 'śląskie', 'ld': 'łódzkie', 'mp': 'małopolskie'}
 log = lambda *a: print(*a, file=sys.stderr, flush=True)
 M26 = 1 << 26
 def klucz(x, y, w): return (x << 26 | y) + (zlib.crc32(w.encode()) % 511 + 1 << 52 if w else 0)
@@ -160,6 +161,10 @@ def drogi(WE, ROB, WY, k, naz, blisko=float(os.environ.get('BLISKO', 18)), udz=f
         if c == 'granica': gran.dodaj(p, 1)
         else: las.dodaj(p, {'las': 1, 'wojsko': 2, 'dzialki': 4}[c]); dz += [p] if c == 'dzialki' else []
     log(k, dict(ile))
+    # przy dokładaniu do starych: drogi przecinające granicę biorę aż do skrzyżowania po drugiej stronie, bo stare województwo mogło swój kawałek uciąć wcześniej
+    nowe = [q.split('=') for q in os.environ.get('NOWE', '').split(',') if q]; obok = Raster(*ra, 40)
+    for q, n in nowe:
+        if q != k: [obok.dodaj(p, 1) for c, p in obszary(f'{WE}/{n}-obszary.xz', q, True)]
     if not ile['granica']: gran.a[:] = 1
     ileB = [0]
     def bdot():
@@ -183,9 +188,10 @@ def drogi(WE, ROB, WY, k, naz, blisko=float(os.environ.get('BLISKO', 18)), udz=f
         ciecia = [0] + [i for i in w if 0 < i < len(p) - 1] + [len(p) - 1]; lim = limit(t); rondo = 64 if t.get('junction') in ('roundabout', 'circular') else 0; poprz = None      # do sklejania narysowanych kawałków tej samej drogi
         for a, b in zip(ciecia, ciecia[1:]):
             q = p[a:b + 1]
-            if not gran(*srodek(q)):
+            moja = gran(*srodek(q))
+            if not moja:
                 if poprz: pokaz(*poprz); poprz = None
-                continue
+                if not nowe or obok(*srodek(q)) or not any(gran(*u) for u in p): continue
             d = sum(dl(u, v) for u, v in zip(q, q[1:]))
             if r[0] == 'a': kod = r[1] | (128 if r[2] else 0); rys = f'p{lim}' + ('>' if ow else '')
             else:
@@ -197,8 +203,9 @@ def drogi(WE, ROB, WY, k, naz, blisko=float(os.environ.get('BLISKO', 18)), udz=f
                     if e: kx, ky = (v[0] - u[0]) * KX / e, (v[1] - u[1]) * KY / e; g += sum(1 for s in probki([u, v]) if B.blisko(*s, kx, ky, blisko))
                 stan = 'zakaz' if z or sum(1 for u in L if u & 2) / len(L) > .5 else 'wolno' if g / len(P) >= udz else 'zakaz' if wL >= lesna and t['highway'] == 'track' else 'niepewna'
                 rys = f'{stan}-{r[1]}'; kod = None if stan == 'zakaz' else (4 if stan == 'wolno' else 5) | (8 if r[1] == 'z' else 0)
-            suma[rys.split('-')[0] if rys[0] != 'p' else f'asfalt{kod & 7}'] += d / 1000
-            if poprz and poprz[0] == rys: poprz = (rys, poprz[1] + q[1:])
+            if moja: suma[rys.split('-')[0] if rys[0] != 'p' else f'asfalt{kod & 7}'] += d / 1000
+            if not moja: pass
+            elif poprz and poprz[0] == rys: poprz = (rys, poprz[1] + q[1:])
             else:
                 if poprz: pokaz(*poprz)
                 poprz = (rys, q)
@@ -251,8 +258,36 @@ def siec(ROB, WY, W):
         open(o + '/granica.json', 'w').write(js(gr)); log(k, 'siec MB', round(len(bb) / 1e6, 2), 'wezly', len(uz[k]), 'odcinki', len(idx[k]), 'granica', {q: len(l) for q, l in gr.items()})
     json.dump({k: sorted(os.path.basename(f)[:-5] for f in glob.glob(f'{WY}/{k}/*_*.json') if not os.path.basename(f).startswith('a_')) for k in W if os.path.isdir(f'{WY}/{k}')}, open(f'{WY}/spis.json', 'w'), separators=(',', ':'))
 
+def wezlyB(f):
+    """współrzędne węzłów z siec.bin"""
+    b = open(f, 'rb').read(); i = 0; o = []; x = y = 0
+    def v():
+        nonlocal i
+        r = 0; s = 0
+        while True:
+            c = b[i]; i += 1; r |= (c & 127) << s; s += 7
+            if c < 128: return r
+    z = lambda q: -(q + 1) // 2 if q % 2 else q // 2
+    n = v(); v()
+    for _ in range(n): x += z(v()); y += z(v()); o.append((x, y))
+    return o
+def doklej(WY, SPIS, nowe):
+    """wspólne węzły nowych województw ze starymi, zapisane tylko u nowych: {stare: {tu: [węzły nowego], tam: [węzły starego]}}"""
+    wsz = sorted(os.path.basename(os.path.dirname(f)) for f in glob.glob(WY + '/*/siec.bin')); W = {k: wezlyB(f'{WY}/{k}/siec.bin') for k in wsz}; gdzie = {}
+    for k in wsz:
+        c = collections.Counter(W[k]); gdzie[k] = {p: i for i, p in enumerate(W[k]) if c[p] == 1}      # dwa węzły w jednym punkcie to wiadukt: nie zgaduję
+    for k in nowe:
+        f = f'{WY}/{k}/granica.json'; g = {a: b for a, b in json.load(open(f)).items() if a in nowe}
+        for q in wsz:
+            if q in nowe: continue
+            w = [(i, gdzie[q][p]) for p, i in gdzie[k].items() if p in gdzie[q]]
+            if w: g[q] = {'tu': [a for a, _ in w], 'tam': [b for _, b in w]}
+        open(f, 'w').write(js(g)); log(k, {a: len(b if isinstance(b, list) else b['tu']) for a, b in g.items()})
+    json.dump({k: sorted(os.path.basename(f)[:-5] for f in glob.glob(f'{WY}/{k}/*_*.json') if not os.path.basename(f).startswith('a_')) for k in wsz}, open(SPIS, 'w'), separators=(',', ':'))
+
 if __name__ == '__main__':
-    c, *a = sys.argv[1:]; os.makedirs(a[1] if c != 'siec' else a[0], exist_ok=True)
+    c, *a = sys.argv[1:]; os.makedirs(a[1] if c not in ('siec', 'doklej') else a[0], exist_ok=True)
     if c == 'wezly': wezly(a[0], a[1], [q.split('=') for q in a[2:]])
     elif c == 'drogi': drogi(*a[:3], *a[3].split('='))
     elif c == 'siec': siec(a[0], a[1], a[2:])
+    elif c == 'doklej': doklej(a[0], a[1], a[2:])

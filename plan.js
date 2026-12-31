@@ -72,7 +72,7 @@ function przelicz(dopasuj = false, zWariantem = false) {
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=28.1');
+    liczydlo = new Worker('trasa.js?v=28.2');
     liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (plan.dalej && data.blad) { plan.dalej = false; podpisz('Stąd nie znam drogi. Pokazuję całą trasę', 5000); przelicz(); return; } plan.dalej = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) { pobierzWzdluz(data.czesci); if (!plan.otwarty) pobierzMape(data.czesci.flatMap(c => c.p)); } if (plan.jedzPo && data.czesci) $('planGotowe').onclick(); else if (plan.dopasuj && data.czesci && mapa) pokazCala(); plan.jedzPo = false; };
     liczydlo.onerror = () => { plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }

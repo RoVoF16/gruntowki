@@ -419,12 +419,12 @@ textarea{width:100%;height:150px;margin-top:10px;font:15px/1.4 monospace;border-
 #ktoreLista button[aria-pressed=true]{background:var(--uwaga);color:var(--ziemia)}
 #ktoreOkno>button{width:100%}
 /* zapisane mapy */
-#mapyMapka{display:block;width:min(100%,300px);height:auto;margin:0 auto 14px}
+#mapyMapka{display:block;width:min(100%,400px);height:auto;margin:0 auto 14px}
 #mapyMapka path{fill:#3a2e22;stroke:var(--ziemia);stroke-width:2;stroke-linejoin:round;cursor:pointer}
 #mapyMapka .czesc{fill:#7b5a1e}
 #mapyMapka .jest{fill:#2c7a45}
 #mapyMapka .wybrane{stroke:var(--uwaga);stroke-width:3}
-#mapyMapka text{font:700 13px/1 var(--cyfry);fill:var(--kreda);text-anchor:middle;pointer-events:none}
+#mapyMapka text{font:700 12.5px/1 var(--cyfry);fill:var(--kreda);text-anchor:middle;pointer-events:none}
 #mapyWybor{display:grid;grid-template-columns:1fr 1fr;margin-bottom:14px}
 #mapyWybor .jest::after{content:" \2713"}
 #trasyZakladki{margin-bottom:6px}

@@ -1,6 +1,6 @@
 # Gruntówki
 
-Nawigacja terenówką po legalnych drogach gruntowych Dolnego Śląska, Opolskiego, Lubuskiego i Wielkopolski: https://rovof16.github.io/gruntowki/
+Nawigacja terenówką po legalnych drogach gruntowych Dolnego Śląska, Opolskiego, Lubuskiego, Wielkopolski, Śląskiego, Łódzkiego i Małopolski: https://rovof16.github.io/gruntowki/
 
 Teraz: **ekran dzienny, układanie trasy i prowadzenie**. Mapa z cieniowaniem terenu, drogi pokolorowane według tego, czy wolno nimi jechać, prędkość, wysokość i nachylenie. Przytrzymanie palca na mapie stawia punkt trasy, a suwak ustala, ile ma być gruntówek. Ułożoną trasę można zapisać pod nazwą i pojechać nią kiedy indziej. Zapisane trasy, zgłoszenia i ustawienia nie opuszczają telefonu, dopóki sam ich nie wyślesz. Dokładne położenie zostaje w telefonie. Do serwisu pogodowego Open-Meteo idzie tylko miejsce zaokrąglone do kilku kilometrów.
 
@@ -23,8 +23,8 @@ Teraz: **ekran dzienny, układanie trasy i prowadzenie**. Mapa z cieniowaniem te
 - `zdjecia.js`: zdjęcia do zgłoszeń, tylko w telefonie (IndexedDB)
 - `zgloszenia.js`: zgłaszanie przeszkód, ostrzeżenia w czasie jazdy, warstwy mapy (zdjęcia lotnicze: Geoportal, GUGiK)
 - `plan.js`: układanie trasy na ekranie, `trasa.js`: liczenie trasy w telefonie; wczytuje sieci tylko tych województw, przez które może iść trasa
-- `d3/`: dane z 28.12.2026, osobno dla województw `ds`, `op`, `lb`, `wk`; `spis.json`: ich kafelki. `wolno.json`: gminne i powiatowe drogi gruntowe; `X_Y.json`: kafelki 0,2° × 0,125° z drogami `niepewna` i `zakaz` (`g` ziemia, `z` żwir) oraz ograniczeniami prędkości na asfaltach (`p`); `siec.bin`: sieć do liczenia tras, `granica.json`: węzły, w których sieci sąsiadów się łączą; `dzialki.json`: ogródki działkowe, na nich nie pokazuję dróg gruntowych. Dane pochodne OpenStreetMap na licencji ODbL. W Lubuskiem nie ma dróg `wolno`, bo tamtejszy spis BDOT10k był niedostępny
-- `narzedzia/`: skrypty, które budują `d3/` z wyciągów OpenStreetMap i BDOT10k (`buduj-woj.py`, `buduj-miejsca.py`, `nazwy.py`, `lasy.py`) oraz `radary.json` (`radary.py`)
+- `d3/`: dane z 28.12.2026, osobno dla województw `ds`, `op`, `lb`, `wk`, oraz z 29–31.12.2026 dla `sl`, `ld`, `mp`; `spis7.json`: ich kafelki (`spis.json` to spis czterech pierwszych, dla wersji do 28.1). Pliki w `d3/` telefony trzymają na stałe, więc istniejących nie wolno zmieniać, można tylko dokładać nowe. `wolno.json`: gminne i powiatowe drogi gruntowe; `X_Y.json`: kafelki 0,2° × 0,125° z drogami `niepewna` i `zakaz` (`g` ziemia, `z` żwir) oraz ograniczeniami prędkości na asfaltach (`p`); `siec.bin`: sieć do liczenia tras, `granica.json`: węzły, w których sieci sąsiadów się łączą (województwo dołożone później ma numery obu stron: `tu` i `tam`); `dzialki.json`: ogródki działkowe, na nich nie pokazuję dróg gruntowych. Dane pochodne OpenStreetMap na licencji ODbL. W Lubuskiem, Śląskiem i Łódzkiem nie ma dróg `wolno`, bo tamtejsze spisy BDOT10k były niedostępne
+- `narzedzia/`: skrypty, które budują `d3/` z wyciągów OpenStreetMap i BDOT10k (`wyciag.py` i `bdot.py` przygotowują pliki, dalej `buduj-woj.py`, `buduj-miejsca.py`, `nazwy.py`, `lasy.py`), oraz `radary.json` (`radary.py`). Nowe województwo dokładają `buduj-woj.py doklej` i `scal.py`
 - `d2/`: dane do wersji 23, do usunięcia w następnej wersji
 - Drogi: BDOT10k (GUGiK) i OpenStreetMap (ODbL). Podkład: OpenFreeMap, © OpenMapTiles. Rzeźba: Tilezen Terrain Tiles (EU-DEM, SRTM)
 

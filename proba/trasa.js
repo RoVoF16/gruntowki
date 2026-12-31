@@ -28,7 +28,9 @@ function wczytaj(czesci) {
     const v = () => { let r = 0, m = 1, x; do { x = b[i++]; r += (x & 127) * m; m *= 128; } while (x > 127); return r; };
     const z = () => { const x = v(); return x % 2 ? -(x + 1) / 2 : x / 2; };
     const n = v(), e = v(), nr = new Int32Array(n).fill(-1), od = ea.length;
-    for (const [inny, l] of Object.entries(granica)) if (nry[inny]) l.forEach((w, k) => { nr[w] = nry[inny][gran[inny][kod][k]]; });
+    // województwo dołożone później ma u siebie numery obu stron ({tu, tam}), bo plików starego nie zmieniałem
+    for (const [inny, l] of Object.entries(granica)) if (nry[inny]) (l.tu || l).forEach((w, k) => { nr[w] = nry[inny][l.tam ? l.tam[k] : gran[inny][kod][k]]; });
+    for (const inny in nry) { const l = granica[inny] ? null : gran[inny][kod]; if (l?.tam) l.tam.forEach((w, k) => { nr[w] = nry[inny][l.tu[k]]; }); }
     for (let k = 0, x = 0, y = 0; k < n; k++) { x += z(); y += z(); if (nr[k] < 0) { nr[k] = nx.length; nx.push(x); ny.push(y); } }
     for (let k = 0, a = 0; k < e; k++) {
       a += v(); const A = nr[a], B = nr[a + z()]; ea.push(A); eb.push(B); ef.push(b[i++]); eo.push(gx.length);
@@ -331,14 +333,15 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     const teraz = [...mam.keys()].sort().join(); if (teraz !== wsieci) { wczytaj([...mam.values()].sort((a, b) => a.kod < b.kod ? -1 : 1)); wsieci = teraz; }
     return brak;
   }
+  const SASIEDZI = {ds: ['lb', 'wk', 'op'], lb: ['ds', 'wk'], wk: ['lb', 'ds', 'op', 'ld'], op: ['ds', 'wk', 'ld', 'sl'], ld: ['wk', 'op', 'sl'], sl: ['op', 'ld', 'mp'], mp: ['sl']};
   let kolejka = Promise.resolve();
   onmessage = ({data}) => { kolejka = kolejka.then(async () => {
     let w, brakWoj;
     try {
-      spis ||= await plik('spis.json'); const punkty = data.koniec ? [...data.punkty, data.koniec] : data.punkty;
+      spis ||= await plik('spis7.json'); const punkty = data.koniec ? [...data.punkty, data.koniec] : data.punkty;
       brakWoj = await zaladuj(potrzebne(punkty)); w = policz(data);
-      // najkrótsza droga bywa po drugiej stronie granicy: gdy przejazdu nie ma, próbuję jeszcze raz ze wszystkimi województwami
-      if (w.blad === 'brak' && mam.size < Object.keys(spis).length) { const ile = mam.size; await zaladuj(Object.keys(spis)); if (mam.size > ile) w = policz(data); }
+      // najkrótsza droga bywa po drugiej stronie granicy: gdy przejazdu nie ma, dobieram sąsiadów, ale nie całą Polskę, bo telefon mógłby się zaciąć
+      if (w.blad === 'brak' && mam.size < Object.keys(spis).length) { const ile = mam.size, chce = potrzebne(punkty); await zaladuj([...new Set(chce.flatMap(k => SASIEDZI[k] || []))].filter(k => spis[k])); if (mam.size > ile) w = policz(data); }
     } catch { postMessage({nr: data.nr, blad: 'siec'}); return; }
     postMessage({nr: data.nr, ...(brakWoj.length ? {brakWoj} : {}), ...w});
   }); };

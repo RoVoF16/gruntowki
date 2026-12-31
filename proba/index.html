@@ -14,11 +14,11 @@
 <meta name="apple-mobile-web-app-title" content="Gruntówki próba">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=29.2">
+<link rel="stylesheet" href="styl.css?v=29.3">
 </head>
 <body class="start">
 <script>if (location.hash.length > 1 && !location.hash.startsWith('#zapros=')) document.body.className = '';</script>
-<script src="dziennik.js?v=29.2"></script>
+<script src="dziennik.js?v=29.3"></script>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
 <div id="krag" hidden></div>
 <p id="brakmapy" hidden>Brak zasięgu, więc nie ma podkładu mapy. GPS i drogi działają.</p>
@@ -127,7 +127,7 @@
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#fff6e2" stroke-width="9"/><path d="M1 7H43" stroke="#6b6862" stroke-width="6"/></svg><span><b>Szara:</b> asfalt</span></li>
       <li><svg viewBox="0 0 44 14" aria-hidden="true"><path d="M1 7H43" stroke="#33271a" stroke-width="9"/><path d="M1 7H43" stroke="#1fa04e" stroke-width="6" stroke-dasharray="20 5"/></svg><span>długie kreski: żwir, krótkie: ziemia</span></li>
     </ul>
-    <p class="drobne">Przełącznik chowa drogi tylko na mapie. Znak przy drodze jest zawsze ważniejszy niż mapa. Kolory i ograniczenia prędkości są dla czterech województw: dolnośląskiego, opolskiego, lubuskiego i wielkopolskiego.</p>
+    <p class="drobne">Przełącznik chowa drogi tylko na mapie. Znak przy drodze jest zawsze ważniejszy niż mapa. Kolory i ograniczenia prędkości są dla siedmiu województw: dolnośląskiego, opolskiego, lubuskiego, wielkopolskiego, śląskiego, łódzkiego i małopolskiego.</p>
     <div id="proba">
       <h2>Próba telefonu</h2>
       <div id="przed">
@@ -229,12 +229,12 @@
 
 <dialog id="mapyOkno" aria-labelledby="mapyTytul">
   <div class="naglowek"><h2 id="mapyTytul">Zapisane mapy</h2><button type="button" data-zamknij>Gotowe</button></div>
-  <svg id="mapyMapka" viewBox="0 0 208 270" aria-hidden="true"></svg>
+  <svg id="mapyMapka" viewBox="0 0 310 324" aria-hidden="true"></svg>
   <div id="mapyWybor" class="wybor" role="group" aria-label="Województwo"></div>
   <div id="mapyDS"><b id="mapyNazwa"></b><p id="mapyOpis"></p><div id="mapyPasek" hidden><i></i></div><p id="mapyStan" role="status"></p>
   <button id="mapyPobierz" class="glowny" type="button"></button><button id="mapyUsun" type="button">Usuń z telefonu</button></div>
   <p class="drobne">Mapa wokół Twojej trasy i tak zapisuje się sama. Całe województwo przyda się, gdy jedziesz bez planu. Zdjęcia satelitarne działają tylko z zasięgiem.</p>
-  <p class="drobne">W Lubuskiem nie ma zielonych dróg, bo urzędowy spis dróg gminnych jest tam teraz niedostępny. Gruntówki są żółte, więc sprawdzaj znaki.</p>
+  <p class="drobne">W Lubuskiem, Śląskiem i Łódzkiem nie ma zielonych dróg, bo urzędowe spisy dróg gminnych są tam teraz niedostępne. Gruntówki są żółte, więc sprawdzaj znaki.</p>
 </dialog>
 
 <dialog id="ustawienia" aria-labelledby="ustawieniaTytul">
@@ -440,26 +440,26 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=29.2"></script>
-<script src="radary.js?v=29.2"></script>
-<script src="jedz.js?v=29.2"></script>
-<script src="ustawienia.js?v=29.2"></script>
-<script src="plan.js?v=29.2"></script>
-<script src="trasy.js?v=29.2"></script>
-<script src="szukaj.js?v=29.2"></script>
-<script src="okolica.js?v=29.2"></script>
-<script src="auto.js?v=29.2"></script>
-<script src="zdjecia.js?v=29.2"></script>
-<script src="qr.js?v=29.2"></script>
-<script src="chmura.js?v=29.2"></script>
-<script src="zgloszenia.js?v=29.2"></script>
-<script src="zapis.js?v=29.2"></script>
-<script src="teren.js?v=29.2"></script>
-<script src="pogoda.js?v=29.2"></script>
-<script src="mapy.js?v=29.2"></script>
-<script src="start.js?v=29.2"></script>
-<script src="beta.js?v=29.2"></script>
-<script src="grupy.js?v=29.2"></script>
-<script src="testy.js?v=29.2"></script>
+<script src="app.js?v=29.3"></script>
+<script src="radary.js?v=29.3"></script>
+<script src="jedz.js?v=29.3"></script>
+<script src="ustawienia.js?v=29.3"></script>
+<script src="plan.js?v=29.3"></script>
+<script src="trasy.js?v=29.3"></script>
+<script src="szukaj.js?v=29.3"></script>
+<script src="okolica.js?v=29.3"></script>
+<script src="auto.js?v=29.3"></script>
+<script src="zdjecia.js?v=29.3"></script>
+<script src="qr.js?v=29.3"></script>
+<script src="chmura.js?v=29.3"></script>
+<script src="zgloszenia.js?v=29.3"></script>
+<script src="zapis.js?v=29.3"></script>
+<script src="teren.js?v=29.3"></script>
+<script src="pogoda.js?v=29.3"></script>
+<script src="mapy.js?v=29.3"></script>
+<script src="start.js?v=29.3"></script>
+<script src="beta.js?v=29.3"></script>
+<script src="grupy.js?v=29.3"></script>
+<script src="testy.js?v=29.3"></script>
 </body>
 </html>

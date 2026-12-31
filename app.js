@@ -4,7 +4,7 @@
 const CEL_MIN = 20;          // tyle ma trwać próba
 const DOPUSZCZALNA = 10;     // dłuższa przerwa GPS (w sekundach) oznacza, że się zatrzymał
 const KLUCZ = 'gruntowki-proba';
-const WERSJA = 28.1;
+const WERSJA = 28.2;
 const $ = id => document.getElementById(id);
 const pl = (x, m = 0) => x.toLocaleString('pl-PL', {minimumFractionDigits: m, maximumFractionDigits: m});
 const zegar = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -79,14 +79,14 @@ async function styl() {
 // drogi-klasy.json: linie według statusu i nawierzchni; przyrosty współrzędnych pomnożone przez 100000
 const rozpakuj = l => { let x = 0, y = 0; const o = []; for (let i = 0; i < l.length; i += 2) { x += l[i]; y += l[i + 1]; o.push([x / 1e5, y / 1e5]); } return o; };
 // dane dróg: d3/województwo/…: zielone drogi w całości, reszta w kafelkach 0,2° × 0,125°, pobieranych tam, gdzie patrzysz albo jedziesz
-// spis.json: {województwo: [nazwy kafelków]}; kafelek na granicy jest w każdym z województw osobno, a tu składam go w całość
-const DANE = 'd3/', KX = .2, KY = .125, NA_MAPIE = 16, WOJE = {ds: 'Dolny Śląsk', op: 'Opolskie', lb: 'Lubuskie', wk: 'Wielkopolska'};
+// spis7.json: {województwo: [nazwy kafelków]}; kafelek na granicy jest w każdym z województw osobno, a tu składam go w całość
+const DANE = 'd3/', KX = .2, KY = .125, NA_MAPIE = 16, WOJE = {ds: 'Dolny Śląsk', op: 'Opolskie', lb: 'Lubuskie', wk: 'Wielkopolska', sl: 'Śląskie', ld: 'Łódzkie', mp: 'Małopolska'};
 let spis = null;
 const kafelki = new Map();      // nazwa → obietnica z zawartością
 const nazwaK = (x, y) => Math.floor(x / KX + 1e-9) + '_' + Math.floor(y / KY + 1e-9);
 const wezPlik = n => fetch(DANE + n).then(o => { if (!o.ok) throw 0; return o.json(); });
 // kafelek → województwa, które go mają
-const wezSpis = () => spis ||= wezPlik('spis.json').then(d => { const s = new Map(); for (const [w, l] of Object.entries(d)) for (const n of l) s.set(n, [...(s.get(n) || []), w]); return s; }).catch(e => { spis = null; throw e; });
+const wezSpis = () => spis ||= wezPlik('spis7.json').then(d => { const s = new Map(); for (const [w, l] of Object.entries(d)) for (const n of l) s.set(n, [...(s.get(n) || []), w]); return s; }).catch(e => { spis = null; throw e; });
 const plikiK = (s, n) => (s.get(n) || []).map(w => w + '/' + n + '.json');
 function zlacz(l) {
   if (l.length === 1) return l[0];
