@@ -1,5 +1,6 @@
 'use strict';
 // Wyszukiwarka miejsc i adresów ze wszystkich województw w folderze d3 (OpenStreetMap). Działa bez zasięgu i niczego nie wysyła.
+// nazwy.json: k = rodzaje, g = położenia, d = [rodzaj, nazwa, nr położenia, przyrost długości, przyrost szerokości, inne nazwy]
 // miejsca.json: k = rodzaje, d = [rodzaj, nazwa, gdzie, długość, szerokość]; adresy.json: [miejscowość, x, y, ulice, kafelek]; a_X_Y.json: numery domów
 const RODZAJE = {
   paliwo: ['Stacja paliw', ['stacja benzynowa', 'stacja paliw', 'stacje benzynowe', 'stacje paliw', 'stacja', 'paliwo', 'benzyna', 'tankowanie', 'cpn', 'lpg', 'diesel']],
@@ -11,27 +12,57 @@ const RODZAJE = {
   widok: ['Punkt widokowy', ['punkt widokowy', 'punkty widokowe', 'widok']], atrakcja: ['Atrakcja', ['atrakcje', 'atrakcja', 'zwiedzanie', 'zamki', 'ruiny']],
   apteka: ['Apteka', ['apteka', 'apteki']], szpital: ['Szpital', ['szpital', 'sor', 'pogotowie']], bankomat: ['Bankomat', ['bankomat', 'bankomaty', 'gotowka']],
   toaleta: ['Toaleta', ['toaleta', 'toalety', 'wc']], woda: ['Woda', ['woda pitna', 'woda', 'zrodlo']], czesci: ['Części i opony', ['czesci', 'opony', 'motoryzacyjny', 'wulkanizacja']], budowlany: ['Sklep budowlany', ['budowlany', 'narzedzia']],
-  szczyt: ['Szczyt', ['szczyt', 'szczyty']], m1: ['Miasto'], m2: ['Miasto'], m3: ['Wieś'], m4: ['Część miejscowości'], m5: ['Okolica']};
+  szczyt: ['Szczyt', ['szczyt', 'szczyty']], m1: ['Miasto'], m2: ['Miasto'], m3: ['Wieś'], m4: ['Część miejscowości'], m5: ['Okolica'],
+  firma: ['Firma'], sklepy: ['Sklep'], salon: ['Salon samochodowy'], szkola: ['Szkoła'], przedszkole: ['Przedszkole'], uczelnia: ['Uczelnia'], urzad: ['Urząd'], policja: ['Policja'], straz: ['Straż pożarna'], poczta: ['Poczta'], bank: ['Bank'],
+  zdrowie: ['Przychodnia lub gabinet'], weterynarz: ['Weterynarz'], kosciol: ['Kościół'], swiatynia: ['Świątynia'], cmentarz: ['Cmentarz'], park: ['Park'], sport: ['Obiekt sportowy'], dworzec: ['Dworzec lub stacja'], przystanek: ['Przystanek'], budynek: ['Budynek']};
 const SKROTY = ['paliwo', 'sklep', 'jedzenie', 'nocleg', 'kemping', 'ognisko', 'warsztat', 'myjnia', 'parking', 'atrakcja', 'widok', 'woda'];
-const WAGA_R = {m1: 0, m2: 1, m3: 2, m4: 3, m5: 5};
+const WAGA_R = {m1: 0, m2: 1, m3: 2, m4: 3, m5: 5, dworzec: 2.5, firma: 3.3, sklepy: 3.5, budynek: 4.5, park: 5, sport: 5, przystanek: 5};
 const uprosc = s => s.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/ł/g, 'l').replace(/[^a-z0-9/]+/g, ' ').trim();
 const POMIN = new Set(['ul', 'ulica', 'al', 'pl', 'os', 'nr', 'numer', 'w', 'we', 'na', 'przy']);
 const metrow = (a, b) => Math.hypot((a[0] - b[0]) * JX, (a[1] - b[1]) * JY);
-let baza_ = null, pytanieNr = 0;
-// jedno województwo po drugim, z oddechem dla ekranu; którego nie ma w telefonie i nie da się pobrać, to pomijam i próbuję znowu przy następnym szukaniu
-const wczytajBaze = () => baza_ ||= (async () => {
-  const b = {miejsca: [], adresy: [], brak: []}, l = await Promise.allSettled(Object.keys(WOJE).map(w => Promise.all([w, wezPlik(w + '/miejsca.json'), wezPlik(w + '/adresy.json')])));
-  for (const [nr, o] of l.entries()) {
-    if (o.status !== 'fulfilled') { b.brak.push(Object.keys(WOJE)[nr]); continue; }
-    const [w, m, a] = o.value;
-    for (const [k, n, gdzie, x, y] of m.d) b.miejsca.push({r: m.k[k], n, gdzie, p: [x / 1e5, y / 1e5], s: uprosc(n).split(' '), g: uprosc(gdzie).split(' ')});
-    a.forEach(([n, x, y, ulice, plik], i) => b.adresy.push({i, n, plik: `${w}/a_${plik}.json`, p: [x / 1e5, y / 1e5], x, y, s: uprosc(n).split(' '), ulice, u: ulice.map(q => uprosc(q).split(' '))}));
-    await new Promise(r => setTimeout(r));
+let baza_ = null, pierwsza_ = null, pytanieNr = 0;
+// województwa od najbliższego: szukać można, gdy tylko wczyta się pierwsze, a reszta dochodzi w tle, z oddechem dla ekranu
+// którego nie ma w telefonie i nie da się pobrać, to pomijam i próbuję znowu przy następnym szukaniu
+async function odNajblizszego() {
+  const [x, y] = skadLicze(), s = await wezSpis().catch(() => new Map()), d = {};
+  for (const [n, l] of s) { const [i, j] = n.split('_').map(Number), m = Math.hypot((i + .5) * KX - x, ((j + .5) * KY - y) * 1.6); for (const w of l) d[w] = Math.min(d[w] ?? Infinity, m); }
+  return Object.keys(WOJE).sort((a, b) => (d[a] ?? 99) - (d[b] ?? 99));
+}
+// nazwy.json: firmy, sklepy, szkoły, urzędy, przystanki; jest ich dużo, więc trzymam same napisy, bez rozbijania na słowa
+async function wczytajNazwy(b, w) {
+  const o = await wezPlik(w + '/nazwy.json').catch(() => null); if (!o) { b.brakNazw = true; return; }
+  let x = 0, y = 0; const g = o.g.map(q => ' ' + uprosc(q));
+  for (const [i, [k, n, gd, dx, dy, inne]] of o.d.entries()) {
+    x += dx; y += dy; b.nazwy.push({r: o.k[k], n, gdzie: o.g[gd], p: [x / 1e5, y / 1e5], t: ' ' + uprosc(n), g: g[gd], inne: inne?.split('|')});
+    if (i % 4000 === 3999) await new Promise(r => setTimeout(r));
   }
-  // ogniska dla wszystkich województw są w jednym pliku; kamery na światłach z tego samego pliku bierze radary.js
-  const o = await fetch('../punkty.json').then(o => o.json()).catch(() => null); if (o) { for (const [k, n, gdzie, x, y] of o.d) if (o.k[k] === 'ognisko') b.miejsca.push({r: o.k[k], n, gdzie, p: [x / 1e5, y / 1e5], s: uprosc(n).split(' '), g: uprosc(gdzie).split(' ')}); } else b.brak.push('ogniska');
-  if (!b.miejsca.length) throw 0; if (b.brak.length) setTimeout(() => { baza_ = null; }, 30000); return b;
-})().catch(e => { baza_ = null; throw e; });
+}
+const wczytajBaze = () => baza_ ||= (async () => {
+  const b = {miejsca: [], adresy: [], nazwy: [], brak: [], cala: false}; let mam; pierwsza_ = new Promise(r => { mam = r; });
+  try {
+    for (const w of await odNajblizszego()) {
+      try {
+        const [m, a] = await Promise.all([wezPlik(w + '/miejsca.json'), wezPlik(w + '/adresy.json')]);
+        for (const [k, n, gdzie, x, y] of m.d) b.miejsca.push({r: m.k[k], n, gdzie, p: [x / 1e5, y / 1e5], s: uprosc(n).split(' '), g: uprosc(gdzie).split(' ')});
+        a.forEach(([n, x, y, ulice, plik], i) => b.adresy.push({i, n, plik: `${w}/a_${plik}.json`, p: [x / 1e5, y / 1e5], x, y, s: uprosc(n).split(' '), ulice, u: ulice.map(q => uprosc(q).split(' '))}));
+      } catch { b.brak.push(w); continue; }
+      await new Promise(r => setTimeout(r));
+      if (mam) { await wczytajNazwy(b, w); b.zNazwami = w; mam(b); mam = null; }
+    }
+    // ogniska dla wszystkich województw są w jednym pliku; kamery na światłach z tego samego pliku bierze radary.js
+    const o = await fetch('../punkty.json').then(o => o.json()).catch(() => null); if (o) { for (const [k, n, gdzie, x, y] of o.d) if (o.k[k] === 'ognisko') b.miejsca.push({r: o.k[k], n, gdzie, p: [x / 1e5, y / 1e5], s: uprosc(n).split(' '), g: uprosc(gdzie).split(' ')}); } else b.brak.push('ogniska');
+  } finally { mam?.(null); }
+  if (!b.miejsca.length) throw 0;
+  resztaNazw(b); return b;
+})().catch(e => { baza_ = pierwsza_ = null; throw e; });
+// na końcu nazwy z pozostałych województw; otwarte szukanie odświeżam, bo mogło coś dojść
+async function resztaNazw(b) {
+  for (const w of Object.keys(WOJE)) if (w !== b.zNazwami && !b.brak.includes(w)) await wczytajNazwy(b, w);
+  b.cala = true; if (b.brak.length || b.brakNazw) setTimeout(() => { baza_ = pierwsza_ = null; }, 30000);
+  if ($('szukaj').open && $('szukajPole').value && !$('szukajWyniki').querySelector('.akcje')) szukajTeraz();
+}
+// to, co już mam: pierwsze województwo wystarcza, żeby zacząć szukać
+const bazaNaJuz = async () => { const cala = wczytajBaze(); return await pierwsza_ || cala; };
 const skadLicze = () => gdzieJa() || (mapa ? [mapa.getCenter().lng, mapa.getCenter().lat] : [16.75, 50.93]);
 const pasuje = (t, slowa) => slowa.some(s => s.startsWith(t));
 
@@ -63,7 +94,18 @@ function poNazwie(baza, q, dokladnie = '') {
     const cale = m.s.join(' '), d = metrow(m.p, tu);
     o.push({...m, d, w: (WAGA_R[m.r] ?? 3) + Math.min(5, d / 20000) - (cale === t.join(' ') ? 4 : cale.startsWith(t.join(' ')) ? 1.5 : 0) - (m.n.toLowerCase() === dokladnie ? 2 : 0)});
   }
-  return o.sort((a, b) => a.w - b.w).slice(0, 12);
+  // nazwy: liczy się też druga nazwa, a wtedy dopisuję ją, żeby było wiadomo, skąd wynik
+  const st = t.map(x => ' ' + x), caleT = ' ' + t.join(' ');
+  for (const m of baza.nazwy) {
+    let j = '', s = m.t, wNazwie = st.filter(x => s.includes(x)).length;
+    if (wNazwie < st.length && m.inne) for (const q of m.inne) { const i = ' ' + uprosc(q), ile = st.filter(x => i.includes(x)).length; if (ile > wNazwie) { wNazwie = ile; s = i; j = q; } }
+    if (!wNazwie || wNazwie < st.length && !st.every(x => s.includes(x) || m.g.includes(x))) continue;
+    const d = metrow(m.p, tu); o.push({r: m.r, n: m.n, gdzie: m.gdzie, p: m.p, tez: j, d, w: (WAGA_R[m.r] ?? 3) + Math.min(5, d / 20000) - (s === caleT ? 4 : s.startsWith(caleT) ? 1.5 : 0) - (m.n.toLowerCase() === dokladnie ? 2 : 0)});
+  }
+  // to samo miejsce z obu list albo kilka słupków przystanku to jeden wynik
+  const l = [];
+  for (const m of o.sort((a, b) => a.w - b.w)) { const prz = m.r === 'przystanek'; if (!l.some(x => (x.r === 'przystanek') === prz && metrow(x.p, m.p) < (prz ? 600 : 300) && uprosc(x.n) === uprosc(m.n))) l.push(m); if (l.length > 15) break; }
+  return l;
 }
 const nrDomu = x => /^\d+[a-z]{0,2}(\/\d*[a-z]?)?$/.test(x);
 async function adresy(baza, q) {
@@ -127,7 +169,7 @@ function pokazWyniki(l, pusto, warto) {
 function wierszW(m, dopisek = '') {
   const w = document.createElement('div'), g = document.createElement('button'), b = document.createElement('b'), s = document.createElement('span'), d = document.createElement('i');
   g.type = 'button'; g.className = 'wynik'; g.setAttribute('aria-expanded', false); b.textContent = m.n;
-  const rodzaj = RODZAJE[m.r]?.[0]; s.textContent = [!dopisek && rodzaj && uprosc(rodzaj) !== uprosc(m.n) ? rodzaj : '', m.gdzie, dopisek && `${metryDo(m.d)} ${dopisek}`].filter(Boolean).join(', ');
+  const rodzaj = RODZAJE[m.r]?.[0]; s.textContent = [!dopisek && rodzaj && uprosc(rodzaj) !== uprosc(m.n) ? rodzaj : '', m.tez && 'inaczej: ' + m.tez, m.gdzie, dopisek && `${metryDo(m.d)} ${dopisek}`].filter(Boolean).join(', ');
   if (!dopisek) d.textContent = (m.d < 950 ? metryDo(m.d) : pl(m.d / 1000, m.d < 9950 ? 1 : 0) + ' km') + (m.przy ? ', przy trasie' : '');
   g.append(b, d, s); g.onclick = () => rozwin(m, w); w.append(g); return w;
 }
@@ -147,15 +189,19 @@ async function szukajTeraz() {
   document.querySelectorAll('#szukajSkroty button').forEach(b => b.setAttribute('aria-pressed', uprosc(b.textContent) === q));
   if (!q) { pokazWyniki([], 'Wpisz adres, nazwę miejsca albo wybierz rodzaj powyżej.'); return; }
   let baza; if (!baza_) pokazWyniki([], 'Wczytuję miejsca…');
-  try { baza = await wczytajBaze(); } catch { if (nr === pytanieNr) pokazWyniki([], 'Nie mam jeszcze listy miejsc w telefonie. Otwórz wyszukiwarkę raz z zasięgiem, potem zadziała bez niego.'); return; }
+  try { baza = await bazaNaJuz(); } catch { if (nr === pytanieNr) pokazWyniki([], 'Nie mam jeszcze listy miejsc w telefonie. Otwórz wyszukiwarkę raz z zasięgiem, potem zadziała bez niego.'); return; }
   if (nr !== pytanieNr) return;
   const r = rodzajZ(q), blisko = r ? najblizsze(baza, r.r, r.reszta) : []; let nazwy = blisko.length ? [] : poNazwie(baza, q, $('szukajPole').value.trim().toLowerCase());
   if (blisko.length) { pokazWyniki(blisko, ''); return; }
   const warto = miejscowosc(nazwy[0]) ? kafelekWarto(baza, nazwy[0]) : null;
   if (nazwy.length) pokazWyniki(nazwy, '', warto);
   const a = await adresy(baza, q); if (nr !== pytanieNr) return;
-  const zNumerem = q.split(' ').slice(1).some(nrDomu), l = (zNumerem ? [...a, ...nazwy] : [...nazwy.slice(0, 8), ...a]).slice(0, 14);
-  if (a.length || !nazwy.length) pokazWyniki(l, 'Nic nie znalazłem. Sprawdź pisownię albo dopisz miejscowość.', l[0] === nazwy[0] ? warto : null);
+  const zNumerem = q.split(' ').slice(1).some(nrDomu), prz = nazwy.filter(m => m.r === 'przystanek'), inne = nazwy.filter(m => m.r !== 'przystanek');
+  // ulica o tej nazwie w okolicy wygrywa z miejscami, które tylko ją przypominają albo są daleko; przystanek nazwany od ulicy zawsze po niej
+  const qq = q.split(' ').filter(x => !POMIN.has(x)).join(' '), naj = inne[0], mocne = naj && (miejscowosc(naj) || naj.r === 'szczyt' || naj.d < 10000 && uprosc(naj.tez || naj.n) === qq), ul = mocne ? -1 : a.findIndex(m => m.d < 30000 && uprosc(m.n) === qq);
+  if (ul >= 0) inne.unshift(...a.splice(ul, 1));
+  const l = (zNumerem ? [...a, ...inne, ...prz] : [...inne.slice(0, 8), ...a, ...prz]).slice(0, 14);
+  if (a.length || !nazwy.length || prz.length) pokazWyniki(l, baza.cala ? 'Nic nie znalazłem. Sprawdź pisownię albo dopisz miejscowość.' : 'Szukam jeszcze w dalszych województwach…', l[0] === nazwy[0] ? warto : null);
 }
 let szukajTik = 0;
 $('szukajPole').oninput = () => { clearTimeout(szukajTik); szukajTik = setTimeout(szukajTeraz, 220); };
