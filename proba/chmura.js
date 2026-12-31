@@ -3,7 +3,7 @@
 // Innym pokazuję wyłącznie: ksywkę, zgłoszenia i trasy z ustawieniem „Kto widzi”, auta włączone do pokazania i to, że apka jest otwarta. Prywatne punkty i reszta danych idą do bazy tylko dla właściciela konta (kopia.js). Bieżącego położenia nie wysyłam.
 const BAZA = 'https://gruntowki.taile19750.ts.net';
 const EKIPA = 'gruntowkiproba-konto', LOGOWANIE = 'gruntowkiproba-logowanie', ZAPROSZENIE = 'gruntowkiproba-zaproszenie', POWROT = location.origin + location.pathname.replace(/index\.html$/, '');
-const DOBA = 864e5, BLAKNIE = ['bloto', 'kaluza', 'snieg'], CO_ILE = 2 * 60000;
+const DOBA = 864e5, CO_ILE = 2 * 60000;
 // ek: {token, id, n: ksywka, ukryj: status online, obs: wpis obecności, gr: grupy, wyslane: {id zgłoszenia: {sid, s: podpis, f: wersja zdjęć}}, usun: [sid], niema: [sid], jest: [sid], trasy: od innych, tr: {id trasy: {sid, g}}, au: {klucz auta: {sid, s}}, widz: {grupa: kiedy oglądałem}}
 // gr: [{id, n: nazwa, r: rodzaj, w: wejście, zal: założyciel, cz: moje członkostwo, rola, stan, osob, online, ludzie: [{cz, u, n, rola, stan, auta, online}]}]
 let ek = BAZA ? wczytaj(EKIPA, null) : null, synTrwa = false, synJeszcze = false, synTik = 0, synKiedy = 0, synBlad = '';
@@ -80,8 +80,7 @@ function wyloguj() {
 
 /* ---------- co widać i co wysłać ---------- */
 const wiekZ = z => Date.now() - z.kiedy;
-const wyblakle = z => !!BAZA && BLAKNIE.includes(z.t) && wiekZ(z) > 14 * DOBA, wygaslo = z => !!BAZA && BLAKNIE.includes(z.t) && wiekZ(z) > 60 * DOBA;
-// to, co jest na mapie, w ostrzeżeniach i w liczeniu trasy
+// to, co jest na mapie, w ostrzeżeniach i w liczeniu trasy; wygaslo jest w schnie.js
 const zywe = z => !z.zdjete && !wygaslo(z) && !(z.t === 'patrol' && wiekZ(z) > PATROL) && (!bezKonta() || z.t === 'patrol');
 const ZOSTAJE = ['kemping', 'ognisko', 'piknik', 'widok'];
 const domyslnieDla = t => !t || ZOSTAJE.includes(t) ? '' : moje().find(g => g.r === 'spolecznosc')?.id || prywatne()[0]?.id || '';
@@ -138,7 +137,7 @@ async function synchronizuj() {
   } catch (e) {
     dz('łączność: ' + (e.kod ? `${e.kod} ${e.message}` : e.name));
     if (trwa()) { if (e.kod === 401) { wyloguj(); podpisz('Zaloguj się jeszcze raz', 4000); } else synBlad = e.kod ? 'Baza nie przyjęła zmian. Spróbuję ponownie.' : 'Brak połączenia. Wyślę, gdy wróci zasięg.'; }
-  } finally { synTrwa = false; zachowajEk(); pokazGrupy(); podpiszMenuZ(); pytajOKopie(); if (synJeszcze) { synJeszcze = false; chmuraPozniej(); } }
+  } finally { synTrwa = false; zachowajEk(); pokazGrupy(); podpiszMenuZ(); pytajOKopie(); schnij(); if (synJeszcze) { synJeszcze = false; chmuraPozniej(); } }
 }
 async function pobierzGrupy() {
   const mnie = await wszystkie('czlonkostwa', `uzytkownik="${ek.id}"`), wszedl = async (g, reszta) => mnie.push(await api(wpisy('czlonkostwa'), 'POST', {grupa: g, uzytkownik: ek.id, rola: 'czlonek', stan: 'czlonek', ...reszta}));

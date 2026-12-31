@@ -26,9 +26,11 @@ let zgloszenia = wczytaj(ZGL, []); zgloszenia = (Array.isArray(zgloszenia) ? zgl
 const nazwaZ = z => z.t ? CO[z.t].n : `${GRUPY[z.g][0]}: do uzupełnienia`;
 // rodzaje, na których utkną opony szosowe, i te, które na AT lepiej ominąć
 const NIE_SZOSA = ['koleina', 'gleboka', 'bloto', 'piach', 'brod', 'slisko', 'kamienie', 'korzen', 'uskok', 'wyrwa', 'trawers', 'snieg'], NIE_AT = ['gleboka', 'bloto', 'piach', 'brod', 'snieg'];
-const blokuje = z => z.t && (CO[z.t].blok || JAK[z.w]?.[2] || auto().opony === 'szosa' && NIE_SZOSA.includes(z.t));
+// to, co jest na mapie, w ostrzeżeniach i w liczeniu trasy; wygaslo jest w schnie.js
+const zywe = z => !wygaslo(z);
+const blokuje = z => z.t && zywe(z) && (CO[z.t].blok || JAK[z.w]?.[2] || auto().opony === 'szosa' && NIE_SZOSA.includes(z.t));
 // wszystko, co trasa ma ominąć: idzie do trasa.js
-const warunki = () => ({blokady: [...zgloszenia.filter(blokuje).map(z => z.p), ...(plan.omijane || [])], trudne: zgloszenia.filter(z => !blokuje(z) && (auto().opony === 'AT' && NIE_AT.includes(z.t) || zaWysoko(z))).map(z => z.p), auto: {szer: auto().szer, wys: auto().wys, szosa: auto().opony === 'szosa'}});
+const warunki = () => ({blokady: [...zgloszenia.filter(blokuje).map(z => z.p), ...(plan.omijane || [])], trudne: zgloszenia.filter(z => zywe(z) && !blokuje(z) && (auto().opony === 'AT' && NIE_AT.includes(z.t) || zaWysoko(z))).map(z => z.p), auto: {szer: auto().szer, wys: auto().wys, szosa: auto().opony === 'szosa'}});
 const coBlokuje = w => { const z = zgloszenia.filter(blokuje).map(z => [metrow(z.p, w.gdzie), z]).sort((a, b) => a[0] - b[0])[0]; return z && z[0] < 60 ? nazwaZ(z[1]).toLowerCase() : 'przejazd za niski albo za wąski dla Twojego auta'; };
 const doUzupelnienia = () => zgloszenia.filter(z => !z.t).length;
 const dawno = t => { const m = (Date.now() - t) / 6e4; return m < 2 ? 'przed chwilą' : m < 60 ? `${Math.round(m)} min temu` : m < 1440 ? `${Math.round(m / 60)} godz. temu` : m < 2880 ? 'wczoraj' : `${Math.round(m / 1440)} dni temu`; };
@@ -108,7 +110,7 @@ let znakiZ = [], nowyZ = '';
 // pinezka z obrazkiem rodzaju; ostry koniec stoi w miejscu zgłoszenia
 function rysujZgl() {
   for (const z of znakiZ) z.remove(); znakiZ = []; if (!mapa) return;
-  const l = ust.pokZgl ? [...zgloszenia] : [];
+  const l = ust.pokZgl ? zgloszenia.filter(zywe) : [];
   // od razu po wskazaniu miejsca, jeszcze przed wyborem rodzaju
   if (zgl && !zgl.stare) l.push({id: 'teraz', g: zgl.g || 'inne', t: null, w: '', p: zgl.p});
   for (const z of l) {
@@ -127,18 +129,18 @@ function nadPanel(p) { if (mapa) mapa.easeTo({center: p, offset: [0, Math.round(
 let otwarteZ = '';
 function otworzListe(id = '') { otwarteZ = id; menu(false); pokazListe(); if (!$('zglDialog').open) $('zglDialog').showModal(); $('zglDialog').querySelector('[aria-expanded=true]')?.scrollIntoView({block: 'center'}); }
 function pokazListe() {
-  const l = $('zglLista'); l.replaceChildren(); $('zglWyslij').hidden = !zgloszenia.some(z => z.t);
+  const l = $('zglLista'); l.replaceChildren(); $('zglWyslij').hidden = !zgloszenia.some(z => z.t && zywe(z));
   $('zglPusto').hidden = !!zgloszenia.length;
   const tu = gdzieJa();
   for (const z of [...zgloszenia].sort((a, b) => !!a.t - !!b.t || b.kiedy - a.kiedy)) {
     const w = document.createElement('div'), g = document.createElement('button'), b = document.createElement('b'), s = document.createElement('span'), d = document.createElement('i'), otw = otwarteZ === z.id;
-    g.type = 'button'; g.className = 'wynik'; g.setAttribute('aria-expanded', otw); b.textContent = nazwaZ(z); d.textContent = tu ? metryDo(metrow(z.p, tu)) : ''; s.textContent = [z.w && JAK[z.w][0], z.cm && `ok. ${z.cm} cm`, dawno(z.kiedy), z.zdj && (z.zdj === 1 ? 'zdjęcie' : `zdjęcia: ${z.zdj}`), z.uwaga].filter(Boolean).join(', ');
+    g.type = 'button'; g.className = 'wynik'; g.setAttribute('aria-expanded', otw); b.textContent = nazwaZ(z); d.textContent = tu ? metryDo(metrow(z.p, tu)) : ''; s.textContent = [z.w && JAK[z.w][0], z.cm && `ok. ${z.cm} cm`, dawno(z.kiedy), wygaslo(z) && `zniknęło z mapy, bo według pogody ${{bloto: 'wyschło', kaluza: 'wyschła', snieg: 'stopniał'}[z.t]}`, z.zdj && (z.zdj === 1 ? 'zdjęcie' : `zdjęcia: ${z.zdj}`), z.uwaga].filter(Boolean).join(', ');
     g.append(b, d, s); g.onclick = () => { otwarteZ = otw ? '' : z.id; pokazListe(); }; w.append(g);
     if (otw) {
       const u = document.createElement('input'); u.type = 'text'; u.maxLength = 120; u.placeholder = 'Dopisz notatkę'; u.setAttribute('aria-label', 'Notatka'); u.value = z.uwaga || ''; u.onchange = () => { z.uwaga = u.value.trim(); zapiszZgl(); };
       const a = document.createElement('div'); a.className = 'akcje';
       a.append(guzikZ(z.t ? 'Zmień rodzaj' : 'Uzupełnij', () => { $('zglDialog').close(); zgl = {p: z.p, stare: z, g: z.t || z.g === 'inne' ? null : z.g}; panelZ(); pokazNaMapieZ(z); }, z.t ? '' : 'glowny'),
-        guzikZ('Pokaż na mapie', () => { $('zglDialog').close(); pokazNaMapieZ(z); }), guzikZ('Usuń', () => usunZ(z)));
+        guzikZ('Pokaż na mapie', () => { $('zglDialog').close(); pokazNaMapieZ(z); }), ...(ZNIKA.includes(z.t) ? [guzikZ('Nadal jest', () => { z.kiedy = Date.now(); zapiszZgl(); podpisz('Dzięki, zapisane'); })] : []), guzikZ('Usuń', () => usunZ(z)));
       const f = document.createElement('div'); f.className = 'zdjecia'; pokazZdjecia(z, f);
       if (z.t !== 'patrol' && (z.zdj || 0) < ILE_ZDJEC) a.prepend(guzikZ('Zrób zdjęcie', () => zrobZdjecie(z, true)), guzikZ('Z galerii', () => zrobZdjecie(z)));
       w.append(u, f, a);
@@ -154,7 +156,7 @@ $('zglMenu').onclick = () => otworzListe(); $('zglNowe').onclick = zglosPalcem;
 // #z=długość,szerokość,rodzaj,jak,minuty od 2026,centymetry;… bez notatek; zgłoszeń przy domu i garażu nie wysyłam
 const OD2026 = Date.UTC(2026, 0, 1);
 $('zglWyslij').onclick = async () => {
-  const dom = miejsca.filter(m => STALE.includes(m.n) && m.p).map(m => m.p), l = zgloszenia.filter(z => z.t && dom.every(d => metrow(z.p, d) >= +ust.ukryj)).slice(-150);
+  const dom = miejsca.filter(m => STALE.includes(m.n) && m.p).map(m => m.p), l = zgloszenia.filter(z => z.t && zywe(z) && dom.every(d => metrow(z.p, d) >= +ust.ukryj)).slice(-150);
   if (!l.length) { podpisz('Nie ma czego wysłać'); return; }
   const u = `${location.origin}${location.pathname}#z=` + l.map(z => [z.p[0].toFixed(5), z.p[1].toFixed(5), z.t, z.w, Math.round((z.kiedy - OD2026) / 6e4), z.cm || 0].join(',')).join(';');
   try { if (navigator.share) await navigator.share({title: 'Gruntówki', text: `Zgłoszenia z trasy: ${l.length}`, url: u}); else { await navigator.clipboard.writeText(u); podpisz('Link skopiowany'); } } catch {}
@@ -162,7 +164,7 @@ $('zglWyslij').onclick = async () => {
 function zglZLinku() {
   if (!location.hash.startsWith('#z=')) return;
   const nowe = decodeURIComponent(location.hash.slice(3)).split(';').slice(0, 150).map(q => { const [x, y, t, w, m, cm] = q.split(','); return {id: '', g: Object.hasOwn(CO, t) ? CO[t].g : '', t, w: w || '', cm: CM.includes(+cm) ? +cm : 0, p: [Number(x), Number(y)], kiedy: Math.min(Date.now(), OD2026 + Number(m) * 6e4), uwaga: ''}; })
-    .filter(z => Object.hasOwn(CO, z.t) && (z.w === '' || CO[z.t].jak?.includes(z.w)) && poprawneZ(z) && z.p[0] > 13 && z.p[0] < 25 && z.p[1] > 48 && z.p[1] < 56 && !(z.t === 'patrol' && Date.now() - z.kiedy > PATROL) && !zgloszenia.some(o => o.t === z.t && metrow(o.p, z.p) < 30));
+    .filter(z => Object.hasOwn(CO, z.t) && (z.w === '' || CO[z.t].jak?.includes(z.w)) && poprawneZ(z) && z.p[0] > 13 && z.p[0] < 25 && z.p[1] > 48 && z.p[1] < 56 && !(z.t === 'patrol' && Date.now() - z.kiedy > PATROL) && !zgloszenia.some(o => zywe(o) && o.t === z.t && metrow(o.p, z.p) < 30));
   history.replaceState(null, '', location.pathname + location.search);
   if (!nowe.length) { podpisz('Masz już te zgłoszenia'); return; }
   karta(`Dodać zgłoszenia od ekipy: ${nowe.length}?`, 'Dodaj', () => { nowe.forEach((z, i) => { z.id = Date.now().toString(36) + i; zgloszenia.push(z); }); zapiszZgl(); podpisz('Dodane: ' + nowe.length); }, 'Nie teraz');
@@ -183,7 +185,7 @@ const swieze = new Set(), stany = new Map();      // id → {poziom, min}
 function pilnujPrzeszkod(c, v) {
   const tu = [c.longitude, c.latitude], j = jazdaPo?.wTrasie && !jazdaPo.pytane ? jazdaPo : null; let naj = null;
   for (const z of zgloszenia) {
-    if (z.t && CO[z.t].cicho || z.t === 'patrol' && Date.now() - z.kiedy > PATROL) continue;
+    if (!zywe(z) || z.t && CO[z.t].cicho || z.t === 'patrol' && Date.now() - z.kiedy > PATROL) continue;
     const prosto = metrow(z.p, tu), s = stany.get(z.id);
     if (prosto > 450) { if (s) stany.delete(z.id); swieze.delete(z.id); continue; }
     if (swieze.has(z.id)) continue;              // przed chwilą sam to zgłosiłem
@@ -244,3 +246,6 @@ addEventListener('pointerdown', e => { if (!$('warstwyOkno').hidden && !e.target
 document.querySelectorAll('#warstwyOkno [data-ust],.legenda [data-ust],[data-ust=pokZgl],[data-ust=pokRad],[data-ust=obszary]').forEach(b => b.addEventListener('click', ustawWarstwy));
 
 pokazAuto(); zapiszZgl(); przeniesOstatnia(); zachowajTrasy(); startPlan(); zglZLinku(); addEventListener('hashchange', zglZLinku);
+
+/* ---------- znikanie według pogody ---------- */
+setTimeout(schnij, 3000); addEventListener('online', () => setTimeout(schnij, 1500)); setInterval(() => { if (document.visibilityState === 'visible') schnij(); }, 60000);

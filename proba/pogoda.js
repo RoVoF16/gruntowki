@@ -4,7 +4,7 @@
 const POGODA = 'gruntowkiproba-pogoda', OKOLICA = 'gruntowkiproba-okolica', WROCLAW = [51.1, 17.05];
 let okolica = wczytaj(OKOLICA, null); if (!Array.isArray(okolica) || okolica.length !== 2 || !okolica.every(Number.isFinite)) okolica = null;
 let pogoda = wczytaj(POGODA, null), pogodaTrwa = false, pogodaZle = 0;
-const zaokr05 = x => +(Math.round(x * 20) / 20).toFixed(2), dwie = n => String(n).padStart(2, '0'), hhmm = d => `${d.getHours()}:${dwie(d.getMinutes())}`;
+const dwie = n => String(n).padStart(2, '0'), hhmm = d => `${d.getHours()}:${dwie(d.getMinutes())}`;
 const mm = x => pl(x, x > 0 && x < 10 ? 1 : 0) + ' mm';
 
 /* ---------- słońce ---------- */

@@ -656,7 +656,6 @@ body:not(.start) #panel{display:none}
 .ktoW .wybor button[aria-pressed=true]{background:var(--uwaga)}
 #zglLista .pytamZ{padding:14px;border:2px solid var(--uwaga);background:none}
 .pytamZ p{margin:0 0 12px;line-height:1.35}
-.zgl.blada{opacity:.5}
 /* bez logowania: patrol działa, reszta przekreślona */
 #zglosSiatka .skreslony{opacity:.6}
 .zamekPas{margin:14px 0 0;padding:14px;border-radius:16px;background:#251d15}
