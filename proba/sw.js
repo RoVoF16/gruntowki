@@ -1,6 +1,6 @@
 // Trzyma w telefonie pliki strony i oglądaną mapę, żeby apka działała bez zasięgu.
 // Przy każdej zmianie podnieś numer W tutaj, WERSJA w app.js oraz ?v= w index.html i plan.js. Przy zmienionych danych zmień folder d3 na d4, tutaj, w app.js, mapy.js i trasa.js; przy dołożonym województwie wystarczy nowa nazwa pliku spis….json.
-const W = 29.3, PAMIEC = 'gruntowkiproba-' + W, DANE = 'gruntowki-d3', MAPA = 'gruntowki-mapa', NAJWIECEJ = 5000, WOJ = 'gruntowki-woj-';   // WOJ: całe województwa pobrane w mapy.js, tych nie sprzątam
+const W = 29.4, PAMIEC = 'gruntowkiproba-' + W, DANE = 'gruntowki-d3', MAPA = 'gruntowki-mapa', NAJWIECEJ = 5000, WOJ = 'gruntowki-woj-';   // WOJ: całe województwa pobrane w mapy.js, tych nie sprzątam
 const PLIKI = ['./', ...['styl.css', 'app.js', 'radary.js', 'jedz.js', 'ustawienia.js', 'plan.js', 'trasy.js', 'szukaj.js', 'okolica.js', 'auto.js', 'zdjecia.js', 'dziennik.js', 'qr.js', 'chmura.js', 'beta.js', 'grupy.js', 'zgloszenia.js', 'zapis.js', 'teren.js', 'pogoda.js', 'mapy.js', 'start.js', 'testy.js', 'trasa.js'].map(p => `${p}?v=${W}`), 'prywatnosc.html', '../radary.json', '../obszary.json', '../punkty.json', '../auta.json', '../tla/1.webp', '../tla/2.webp', '../tla/3.webp', '../tla/4.webp', '../ikona.svg', '../ikona-180.png', 'manifest.webmanifest'];
 // od razu tylko Dolny Śląsk; pozostałe województwa zapisują się, gdy ktoś tam zajrzy, pojedzie albo je pobierze
 const DROGI = ['../d3/spis7.json', ...['wolno.json', 'siec.bin', 'granica.json', 'miejsca.json', 'nazwy.json', 'adresy.json', 'dzialki.json', 'wymiary.json'].map(p => '../d3/ds/' + p)];
@@ -49,7 +49,11 @@ self.addEventListener('fetch', e => {
   if (!swoje && !opis && !obce) return;
   // dane dróg się nie zmieniają, więc raz pobrane biorę zawsze z telefonu
   if (swoje && u.pathname.includes('/d3/')) {
-    e.respondWith(caches.open(DANE).then(async c => { const m = await c.match(e.request); if (m) return m; const r = await fetch(e.request); if (r.ok) c.put(e.request, r.clone()); return r; }));
+    e.respondWith(caches.open(DANE).then(async c => { const m = await c.match(e.request); if (m) return m;
+      // nowe wydanie pliku zastępuje stare, a bez zasięgu wystarcza stare
+      const r = await fetch(e.request).catch(() => null); if (!r) return await c.match(e.request, {ignoreSearch: true}) || Response.error();
+      if (r.ok) { c.put(e.request, r.clone()); if (u.search) c.delete(u.origin + u.pathname); } return r;
+    }));
     return;
   }
   // pliki z numerem wersji w adresie się nie zmieniają, więc od razu z telefonu

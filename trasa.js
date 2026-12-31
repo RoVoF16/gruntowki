@@ -317,7 +317,8 @@ function zbuduj(w) {
 
 if (typeof WorkerGlobalScope !== 'undefined') {
   const DANE = 'd3/', mam = new Map(); let spis = null, wsieci = '';
-  const plik = (n, jak = 'json') => fetch(DANE + n).then(o => { if (!o.ok) throw 0; return o[jak](); });
+  const WYDANIE = {sl: 2, ld: 2, mp: 2};   // jak w app.js
+  const plik = (n, jak = 'json') => fetch(DANE + n + (WYDANIE[n.slice(0, 2)] ? '?w=' + WYDANIE[n.slice(0, 2)] : '')).then(o => { if (!o.ok) throw 0; return o[jak](); });
   // województwa, których kafelki leżą w prostokącie wokół punktów trasy
   function potrzebne(punkty) {
     const x = punkty.map(p => p[0]), y = punkty.map(p => p[1]), a = Math.min(...x) - .06, b = Math.min(...y) - .04, c = Math.max(...x) + .06, d = Math.max(...y) + .04;

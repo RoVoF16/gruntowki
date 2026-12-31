@@ -38,12 +38,13 @@ async function wczytajNazwy(b, w) {
   }
 }
 const wczytajBaze = () => baza_ ||= (async () => {
-  const b = {miejsca: [], adresy: [], nazwy: [], brak: [], cala: false}; let mam; pierwsza_ = new Promise(r => { mam = r; });
+  const b = {miejsca: [], adresy: [], nazwy: [], miasta: new Set(), brak: [], cala: false}; let mam; pierwsza_ = new Promise(r => { mam = r; });
   try {
     for (const w of await odNajblizszego()) {
       try {
         const [m, a] = await Promise.all([wezPlik(w + '/miejsca.json'), wezPlik(w + '/adresy.json')]);
         for (const [k, n, gdzie, x, y] of m.d) b.miejsca.push({r: m.k[k], n, gdzie, p: [x / 1e5, y / 1e5], s: uprosc(n).split(' '), g: uprosc(gdzie).split(' ')});
+        for (const m of b.miejsca) if (m.r === 'm1' || m.r === 'm2') b.miasta.add(m.s.join(' '));
         a.forEach(([n, x, y, ulice, plik], i) => b.adresy.push({i, n, plik: `${w}/a_${plik}.json`, p: [x / 1e5, y / 1e5], x, y, s: uprosc(n).split(' '), ulice, u: ulice.map(q => uprosc(q).split(' '))}));
       } catch { b.brak.push(w); continue; }
       await new Promise(r => setTimeout(r));
@@ -65,6 +66,12 @@ async function resztaNazw(b) {
 const bazaNaJuz = async () => { const cala = wczytajBaze(); return await pierwsza_ || cala; };
 const skadLicze = () => gdzieJa() || (mapa ? [mapa.getCenter().lng, mapa.getCenter().lat] : [16.75, 50.93]);
 const pasuje = (t, slowa) => slowa.some(s => s.startsWith(t));
+// Wpisane miasto ma pierwszeństwo przed podobnymi: „Tarnów” przed „Tarnowskie Góry”, „Łódź” przed „Aleksandrów Łódzki”.
+// Zwraca, jak daleko miejsce jest od wpisanego miasta: 0 w nim (albo żadnego nie wpisano), 1 to samo słowo w dłuższej nazwie, 2 tylko podobny początek
+function przyMiescie(baza, t) {
+  let miasto = ''; for (let i = 0; i < t.length; i++) for (let j = i + 1; j <= t.length; j++) { const x = t.slice(i, j).join(' '); if (x.length > miasto.length && baza.miasta.has(x)) miasto = x; }
+  return !miasto ? () => 0 : (n, gdzie) => { const c = [n, ...gdzie.split(',')].map(uprosc); return c.includes(miasto) ? 0 : c.some(x => ` ${x} `.includes(` ${miasto} `)) ? 1 : 2; };
+}
 
 function rodzajZ(q) {
   let naj = null;
@@ -74,25 +81,25 @@ function rodzajZ(q) {
 }
 // najbliższe z rodzaju; w trakcie prowadzenia najpierw te przy trasie, którą mam jeszcze przed sobą
 function najblizsze(baza, r, reszta) {
-  const tu = skadLicze(), t = reszta.split(' ').filter(x => x && !POMIN.has(x));
-  let l = baza.miejsca.filter(m => m.r === r && t.every(x => pasuje(x, m.s) || pasuje(x, m.g))).map(m => ({...m, d: metrow(m.p, tu)})).sort((a, b) => a.d - b.d);
+  const tu = skadLicze(), t = reszta.split(' ').filter(x => x && !POMIN.has(x)), miasto = przyMiescie(baza, t);
+  let l = baza.miejsca.filter(m => m.r === r && t.every(x => pasuje(x, m.s) || pasuje(x, m.g))).map(m => ({...m, d: metrow(m.p, tu), obok: miasto(m.n, m.gdzie)})).sort((a, b) => a.obok - b.obok || a.d - b.d);
   const j = jazdaPo?.wTrasie ? jazdaPo : null;
   if (j) {
     l = l.slice(0, 80);
     for (const m of l) { const g = naTrasie(m.p[0], m.p[1], j.gdzie, j.gdzie + 60000); m.przy = g.d < 1500; if (m.przy) m.d = Math.max(0, g.m - j.gdzie); }
-    l.sort((a, b) => !!b.przy - !!a.przy || a.d - b.d);
+    l.sort((a, b) => a.obok - b.obok || !!b.przy - !!a.przy || a.d - b.d);
   }
   return l.slice(0, 12);
 }
 // „dokladnie” to wpisany tekst z polskimi znakami: Ślęża ma wygrać ze Ślęzą
 function poNazwie(baza, q, dokladnie = '') {
-  const t = q.split(' ').filter(x => !POMIN.has(x)), tu = skadLicze(); if (!t.length) return [];
+  const t = q.split(' ').filter(x => !POMIN.has(x)), tu = skadLicze(), miasto = przyMiescie(baza, t); if (!t.length) return [];
   const o = [];
   for (const m of baza.miejsca) {
     let wNazwie = 0, ok = true; for (const x of t) { if (pasuje(x, m.s)) wNazwie++; else if (!pasuje(x, m.g)) { ok = false; break; } }
     if (!ok || !wNazwie) continue;
     const cale = m.s.join(' '), d = metrow(m.p, tu);
-    o.push({...m, d, w: (WAGA_R[m.r] ?? 3) + Math.min(5, d / 20000) - (cale === t.join(' ') ? 4 : cale.startsWith(t.join(' ')) ? 1.5 : 0) - (m.n.toLowerCase() === dokladnie ? 2 : 0)});
+    o.push({...m, d, w: miasto(m.n, m.gdzie) * 20 + (WAGA_R[m.r] ?? 3) + Math.min(5, d / 20000) - (cale === t.join(' ') ? 4 : cale.startsWith(t.join(' ')) ? 1.5 : 0) - (m.n.toLowerCase() === dokladnie ? 2 : 0)});
   }
   // nazwy: liczy się też druga nazwa, a wtedy dopisuję ją, żeby było wiadomo, skąd wynik
   const st = t.map(x => ' ' + x), caleT = ' ' + t.join(' ');
@@ -100,7 +107,7 @@ function poNazwie(baza, q, dokladnie = '') {
     let j = '', s = m.t, wNazwie = st.filter(x => s.includes(x)).length;
     if (wNazwie < st.length && m.inne) for (const q of m.inne) { const i = ' ' + uprosc(q), ile = st.filter(x => i.includes(x)).length; if (ile > wNazwie) { wNazwie = ile; s = i; j = q; } }
     if (!wNazwie || wNazwie < st.length && !st.every(x => s.includes(x) || m.g.includes(x))) continue;
-    const d = metrow(m.p, tu); o.push({r: m.r, n: m.n, gdzie: m.gdzie, p: m.p, tez: j, d, w: (WAGA_R[m.r] ?? 3) + Math.min(5, d / 20000) - (s === caleT ? 4 : s.startsWith(caleT) ? 1.5 : 0) - (m.n.toLowerCase() === dokladnie ? 2 : 0)});
+    const d = metrow(m.p, tu); o.push({r: m.r, n: m.n, gdzie: m.gdzie, p: m.p, tez: j, d, w: miasto(m.n, m.gdzie) * 20 + (WAGA_R[m.r] ?? 3) + Math.min(5, d / 20000) - (s === caleT ? 4 : s.startsWith(caleT) ? 1.5 : 0) - (m.n.toLowerCase() === dokladnie ? 2 : 0)});
   }
   // to samo miejsce z obu list albo kilka słupków przystanku to jeden wynik
   const l = [];
@@ -109,27 +116,27 @@ function poNazwie(baza, q, dokladnie = '') {
 }
 const nrDomu = x => /^\d+[a-z]{0,2}(\/\d*[a-z]?)?$/.test(x);
 async function adresy(baza, q) {
-  const w = q.split(' ').filter(x => !POMIN.has(x)), i = w.findLastIndex((x, k) => k && nrDomu(x)), nr = i < 0 ? null : w[i], t = w.filter((x, k) => k !== i), tu = skadLicze();
+  const w = q.split(' ').filter(x => !POMIN.has(x)), i = w.findLastIndex((x, k) => k && nrDomu(x)), nr = i < 0 ? null : w[i], t = w.filter((x, k) => k !== i), tu = skadLicze(), miasto = przyMiescie(baza, t);
   if (!t.length || t.join('').length < 3) return [];
   const o = [];
   for (const m of baza.adresy) {
-    const d = metrow(m.p, tu), wM = t.map(x => pasuje(x, m.s));
-    if (nr && wM.every(Boolean) && m.ulice.includes('')) o.push({m, k: m.ulice.indexOf(''), w: d / 20000 - (m.s.length === t.length ? 2 : 0)});
-    m.u.forEach((s, k) => { if (!m.ulice[k]) return; let u = 0; for (let j = 0; j < t.length; j++) { if (pasuje(t[j], s)) u++; else if (!wM[j]) return; } if (u) o.push({m, k, w: Math.min(6, d / 20000) + (s.length - u) * .3}); });
+    const d = metrow(m.p, tu), wM = t.map(x => pasuje(x, m.s)), obok = miasto(wM.some(Boolean) ? m.n : '', '');
+    if (nr && wM.every(Boolean) && m.ulice.includes('')) o.push({m, obok, k: m.ulice.indexOf(''), w: obok * 20 + d / 20000 - (m.s.length === t.length ? 2 : 0)});
+    m.u.forEach((s, k) => { if (!m.ulice[k]) return; let u = 0; for (let j = 0; j < t.length; j++) { if (pasuje(t[j], s)) u++; else if (!wM[j]) return; } if (u) o.push({m, obok, k, w: obok * 20 + Math.min(6, d / 20000) + (s.length - u) * .3}); });
   }
   const naj = o.sort((a, b) => a.w - b.w).slice(0, 8);
   const pliki = new Map(await Promise.all([...new Set(naj.map(x => x.m.plik))].map(async f => [f, await wezPlik(f).catch(() => null)])));
   const wyn = [];
-  for (const {m, k} of naj) {
+  for (const {m, k, obok} of naj) {
     const z = pliki.get(m.plik)?.[m.i]?.[k]; if (!z) continue;
     const nry = z[0].split('|'), pkt = []; let x = m.x, y = m.y; for (let j = 0; j < z[1].length; j += 2) { x += z[1][j]; y += z[1][j + 1]; pkt.push([x / 1e5, y / 1e5]); }
     const maly = nry.map(n => n.toLowerCase()); let j = nr ? maly.indexOf(nr) : pkt.length >> 1, uwaga = '';
     if (j < 0) j = maly.findIndex(n => n.split(/[/-]/).includes(nr));      // „80” to też „80/82”
     if (j < 0) { const c = parseInt(nr); j = 0; maly.forEach((n, l) => { if (Math.abs(parseInt(n) - c) < Math.abs(parseInt(maly[j]) - c)) j = l; }); uwaga = `nie mam numeru ${nr.toUpperCase()}, najbliższy to ${nry[j]}`; }
     const ulica = m.ulice[k] || m.n;
-    wyn.push({r: 'adres', n: nr ? `${ulica} ${nry[j]}` : ulica, gdzie: (m.ulice[k] ? m.n : '') + (uwaga ? (m.ulice[k] ? ', ' : '') + uwaga : ''), p: pkt[j], d: metrow(pkt[j], tu), dokladny: nr && !uwaga});
+    wyn.push({r: 'adres', n: nr ? `${ulica} ${nry[j]}` : ulica, gdzie: (m.ulice[k] ? m.n : '') + (uwaga ? (m.ulice[k] ? ', ' : '') + uwaga : ''), p: pkt[j], d: metrow(pkt[j], tu), dokladny: nr && !uwaga, obok});
   }
-  return wyn.sort((a, b) => !!b.dokladny - !!a.dokladny || a.d - b.d);
+  return wyn.sort((a, b) => a.obok - b.obok || !!b.dokladny - !!a.dokladny || a.d - b.d);
 }
 
 /* ---------- warto zobaczyć ---------- */

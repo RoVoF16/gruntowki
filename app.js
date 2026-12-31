@@ -4,7 +4,7 @@
 const CEL_MIN = 20;          // tyle ma trwać próba
 const DOPUSZCZALNA = 10;     // dłuższa przerwa GPS (w sekundach) oznacza, że się zatrzymał
 const KLUCZ = 'gruntowki-proba';
-const WERSJA = 28.2;
+const WERSJA = 28.3;
 const $ = id => document.getElementById(id);
 const pl = (x, m = 0) => x.toLocaleString('pl-PL', {minimumFractionDigits: m, maximumFractionDigits: m});
 const zegar = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -84,7 +84,9 @@ const DANE = 'd3/', KX = .2, KY = .125, NA_MAPIE = 16, WOJE = {ds: 'Dolny Śląs
 let spis = null;
 const kafelki = new Map();      // nazwa → obietnica z zawartością
 const nazwaK = (x, y) => Math.floor(x / KX + 1e-9) + '_' + Math.floor(y / KY + 1e-9);
-const wezPlik = n => fetch(DANE + n).then(o => { if (!o.ok) throw 0; return o.json(); });
+// drogi wydane drugi raz (doszły zielone) mają w adresie numer wydania, bo raz pobrane pliki telefon trzyma na stałe; to samo w trasa.js
+const WYDANIE = {sl: 2, ld: 2, mp: 2}, adresD = n => DANE + n + (/^((sl|ld)\/(siec|granica|wymiary|wolno|\d)|mp\/(siec|granica|wymiary))/.test(n) ? '?w=' + WYDANIE[n.slice(0, 2)] : '');
+const wezPlik = n => fetch(adresD(n)).then(o => { if (!o.ok) throw 0; return o.json(); });
 // kafelek → województwa, które go mają
 const wezSpis = () => spis ||= wezPlik('spis7.json').then(d => { const s = new Map(); for (const [w, l] of Object.entries(d)) for (const n of l) s.set(n, [...(s.get(n) || []), w]); return s; }).catch(e => { spis = null; throw e; });
 const plikiK = (s, n) => (s.get(n) || []).map(w => w + '/' + n + '.json');
@@ -169,7 +171,7 @@ async function dodajDrogi() {
 let pobieramTrase = 0;
 async function pobierzWzdluz(czesci) {
   const nr = ++pobieramTrase, n = new Set(); for (const c of czesci) for (const [x, y] of c.p) n.add(nazwaK(x, y));
-  try { const s = await wezSpis(); for (const k of n) { if (nr !== pobieramTrase) return; for (const p of plikiK(s, k)) await fetch(DANE + p).then(o => o.arrayBuffer()).catch(() => {}); } } catch {}
+  try { const s = await wezSpis(); for (const k of n) { if (nr !== pobieramTrase) return; for (const p of plikiK(s, k)) await fetch(adresD(p)).then(o => o.arrayBuffer()).catch(() => {}); } } catch {}
 }
 // podkład mapy i rzeźba wzdłuż trasy, z zapasem po bokach; zapisuje je sw.js, więc w lesie bez zasięgu mapa nie znika
 let pobieramMape = 0;
