@@ -63,7 +63,8 @@ async function wrocZLogowania() {
     // zgłoszenia sprzed logowania zostają moje, dopóki ich nie udostępnię
     for (const x of zgloszenia) if (!x.cudze && x.dla === undefined) x.dla = 'pytam';
     zgloszenia = zgloszenia.filter(x => !x.cudze); zachowaj(ZGL, zgloszenia); zachowajEk(); zachowaj(BETA, WERSJA); rysujZgl(); pokazListe(); pokazGrupy();
-    if (ek.n) otworzGrupy(); else otworzKsywke(); synchronizuj();
+    // po zalogowaniu zostaje ekran startowy; nowe konto pyta najpierw o ksywkę
+    if (!ek.n) otworzKsywke(); synchronizuj();
   } catch (e) {
     dz('logowanie odrzucone: ' + (e.kod || e.name));
     otworzBeta(!e.kod ? 'Brak połączenia z bazą. Spróbuj, gdy będzie zasięg.' : z ? 'Nie udało się założyć konta. Link mógł zostać unieważniony albo jest już komplet 10 testerów. Napisz do osoby, która Cię zaprosiła.' : 'To konto nie ma jeszcze zaproszenia. Otwórz link od osoby, która Cię zaprasza, i zaloguj się jeszcze raz.');

@@ -85,7 +85,7 @@ const EKRANY = {
     const pierwsza = !ek.n; return [pierwsza ? 'Twoja ksywka' : 'Zmień ksywkę', pierwsza ? null : {co: 'konto'}, T('p', '', 'Tak będą Cię widzieć inni. Imienia, nazwiska i maila nie pokazuję nikomu.'), pole('Ksywka, od 3 do 24 znaków', gw.wart ?? ek.n, 24, 'gKsywka', {oninput: e => { gw.wart = e.target.value; }, onkeydown: e => { if (e.key === 'Enter') $('gKsywkaOk').click(); }}),
       Object.assign(P(pierwsza ? 'Gotowe' : 'Zmień', () => {
         const n = $('gKsywka').value.trim().replace(/\s+/g, ' '); if (n.length < 3) { gwBlad = 'Ksywka musi mieć co najmniej 3 znaki.'; rysujGrupy(); return; }
-        zrob(async () => { ktoJa(await api(`${wpisy('users')}/${ek.id}`, 'PATCH', {ksywka: n})); }, e => e.kod === 400 ? 'Ta ksywka jest już zajęta. Wybierz inną.' : 'Nie udało się. Spróbuj jeszcze raz.', () => ({co: pierwsza ? 'glowny' : 'konto'}));
+        zrob(async () => { ktoJa(await api(`${wpisy('users')}/${ek.id}`, 'PATCH', {ksywka: n})); }, e => e.kod === 400 ? 'Ta ksywka jest już zajęta. Wybierz inną.' : 'Nie udało się. Spróbuj jeszcze raz.', () => { if (pierwsza) $('grupyOkno').close(); return {co: pierwsza ? 'glowny' : 'konto'}; });
       }, 'glowny'), {id: 'gKsywkaOk'}), pierwsza && T('p', 'drobne', 'Od razu należysz do Społeczności. Widzisz zgłoszenia innych, a oni widzą Twoje.')];
   },
   konto() {
