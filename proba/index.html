@@ -14,11 +14,11 @@
 <meta name="apple-mobile-web-app-title" content="Gruntówki próba">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=29.1">
+<link rel="stylesheet" href="styl.css?v=29.2">
 </head>
 <body class="start">
 <script>if (location.hash.length > 1 && !location.hash.startsWith('#zapros=')) document.body.className = '';</script>
-<script src="dziennik.js?v=29.1"></script>
+<script src="dziennik.js?v=29.2"></script>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
 <div id="krag" hidden></div>
 <p id="brakmapy" hidden>Brak zasięgu, więc nie ma podkładu mapy. GPS i drogi działają.</p>
@@ -191,7 +191,7 @@
       <div id="startLogo"><svg viewBox="100 40 312 430" aria-hidden="true"><path d="M176 452C150 340 372 318 330 206 312 158 262 150 268 84" fill="none" stroke="#ff4a2b" stroke-width="58" stroke-linecap="round"/><path d="M176 452C150 340 372 318 330 206 312 158 262 150 268 84" fill="none" stroke="#fbf7ef" stroke-width="8" stroke-dasharray="34 30"/></svg><h1>Gruntówki</h1></div>
       <button id="startPogoda" type="button"><span class="wiersz"><i id="startNiebo"></i><b id="startStopnie"></b></span><span><b>Pogoda</b><span id="startOpad"></span><span id="startSlonce"></span></span></button>
     </div>
-    <div id="startPodpis"><button id="startObraz" type="button"></button><button id="startStoi" type="button"></button></div>
+    <div id="startPodpis"><button id="startObraz" type="button"></button><span id="startWersja"></span></div>
   </div>
   <div id="startDol">
     <div id="startGlowne">
@@ -273,6 +273,7 @@
     <button class="przel" type="button" role="switch" data-ust="zoomPredkosc"><i></i>Oddalaj mapę przy szybkiej jeździe</button>
   </div></details>
   <details><summary>Wygląd mapy</summary><div>
+    <button id="startStoi" class="przel" type="button" role="switch"><i></i>Zmieniaj obrazki na ekranie startowym</button>
     <button class="przel" type="button" role="switch" data-ust="pokZgl"><i></i>Pokazuj zgłoszenia na mapie</button>
     <button class="przel" type="button" role="switch" data-ust="pokRad"><i></i>Pokazuj fotoradary i kamery na światłach</button>
     <button class="przel" type="button" role="switch" data-ust="obszary"><i></i>Pokazuj rezerwaty i tereny wojskowe</button>
@@ -439,26 +440,26 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=29.1"></script>
-<script src="radary.js?v=29.1"></script>
-<script src="jedz.js?v=29.1"></script>
-<script src="ustawienia.js?v=29.1"></script>
-<script src="plan.js?v=29.1"></script>
-<script src="trasy.js?v=29.1"></script>
-<script src="szukaj.js?v=29.1"></script>
-<script src="okolica.js?v=29.1"></script>
-<script src="auto.js?v=29.1"></script>
-<script src="zdjecia.js?v=29.1"></script>
-<script src="qr.js?v=29.1"></script>
-<script src="chmura.js?v=29.1"></script>
-<script src="zgloszenia.js?v=29.1"></script>
-<script src="zapis.js?v=29.1"></script>
-<script src="teren.js?v=29.1"></script>
-<script src="pogoda.js?v=29.1"></script>
-<script src="mapy.js?v=29.1"></script>
-<script src="start.js?v=29.1"></script>
-<script src="beta.js?v=29.1"></script>
-<script src="grupy.js?v=29.1"></script>
-<script src="testy.js?v=29.1"></script>
+<script src="app.js?v=29.2"></script>
+<script src="radary.js?v=29.2"></script>
+<script src="jedz.js?v=29.2"></script>
+<script src="ustawienia.js?v=29.2"></script>
+<script src="plan.js?v=29.2"></script>
+<script src="trasy.js?v=29.2"></script>
+<script src="szukaj.js?v=29.2"></script>
+<script src="okolica.js?v=29.2"></script>
+<script src="auto.js?v=29.2"></script>
+<script src="zdjecia.js?v=29.2"></script>
+<script src="qr.js?v=29.2"></script>
+<script src="chmura.js?v=29.2"></script>
+<script src="zgloszenia.js?v=29.2"></script>
+<script src="zapis.js?v=29.2"></script>
+<script src="teren.js?v=29.2"></script>
+<script src="pogoda.js?v=29.2"></script>
+<script src="mapy.js?v=29.2"></script>
+<script src="start.js?v=29.2"></script>
+<script src="beta.js?v=29.2"></script>
+<script src="grupy.js?v=29.2"></script>
+<script src="testy.js?v=29.2"></script>
 </body>
 </html>
