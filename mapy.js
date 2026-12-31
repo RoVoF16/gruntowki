@@ -27,7 +27,7 @@ async function listaWoj(k, wzor) {
 }
 async function drogiWoj(k, n) {
   const adr = await wezPlik(k + '/adresy.json');
-  return [...['siec.bin', 'granica.json', 'wymiary.json', 'wolno.json', 'dzialki.json', 'miejsca.json', 'adresy.json'].map(p => DANE + k + '/' + p), ...n.map(q => `${DANE}${k}/${q}.json`), ...[...new Set(adr.map(q => q[4]))].map(q => `${DANE}${k}/a_${q}.json`)];
+  return [...['siec.bin', 'granica.json', 'wymiary.json', 'wolno.json', 'dzialki.json', 'miejsca.json', 'nazwy.json', 'adresy.json'].map(p => DANE + k + '/' + p), ...n.map(q => `${DANE}${k}/${q}.json`), ...[...new Set(adr.map(q => q[4]))].map(q => `${DANE}${k}/a_${q}.json`)];
 }
 const wzorKafla = () => { const src = mapa && Object.entries(mapa.getStyle()?.sources || {}).find(([, s]) => s.type === 'vector')?.[0]; return src && mapa.getSource(src)?.tiles?.[0]; };
 // drogi i adresy trafiają do pamięci danych, tak jak przy zwykłym oglądaniu mapy
@@ -46,7 +46,7 @@ async function pobierzWoj(k) {
     const kafel = async u => { const o = await fetch(u, {cache: 'no-store'}); if (!o.ok && o.status !== 404 && o.status !== 204) throw 0; const b = o.ok ? await o.arrayBuffer() : new ArrayBuffer(0); await c.put(klucz(u), new Response(b, {headers: {'content-type': o.headers.get('content-type') || '', 'x-wydanie': wydanie(u)}})); };
     await Promise.all([1, 2, 3].map(() => robotnik(drogi, pobierzDrogi)));
     await Promise.all([1, 2, 3, 4, 5, 6].map(() => robotnik(brak, kafel)));
-    if (trwa() && !brak.length && !drogi.length) { wojStan[k] = {gotowe: true, z: razem, ile: razem, kiedy: Date.now(), dane: DANE}; podpisz(WOJE[k] + ': mapa zapisana w telefonie', 4000); }
+    if (trwa() && !brak.length && !drogi.length) { wojStan[k] = {gotowe: true, z: razem, ile: razem, kiedy: Date.now(), dane: DANE, nazwy: true}; podpisz(WOJE[k] + ': mapa zapisana w telefonie', 4000); }
     $('mapyStan').textContent = zle >= 25 ? 'Zasięg jest za słaby. Reszta pobierze się, gdy dotkniesz „Pobierz dalej”.' : '';
   } catch (e) { $('mapyStan').textContent = e?.message === 'miejsce' || e?.name === 'QuotaExceededError' ? `W telefonie jest za mało wolnego miejsca. Potrzeba około ${WOJ_MB[k] + 80} MB.` : 'Nie udało się pobrać mapy. Sprawdź zasięg i spróbuj jeszcze raz.'; }
   if (trwa()) wojTrwa = ''; zachowaj(WOJ_STAN, wojStan); pokazMapy();
@@ -76,8 +76,9 @@ $('startMapy').onclick = otworzMapy; $('mapyMenu').onclick = () => { menu(false)
 // nowa wersja przyniosła nowe dane dróg: zapisane województwa dobieram w tle, sam podkład zostaje
 async function odswiezDrogiWoj() {
   for (const k of Object.keys(WOJE)) {
-    const s = wojStan[k]; if (!s?.gotowe || s.dane === DANE) continue;
-    try { for (const u of (await listaWoj(k, null)).drogi) await pobierzDrogi(u); s.dane = DANE; zachowaj(WOJ_STAN, wojStan); } catch { return; }
+    const s = wojStan[k]; if (!s?.gotowe || s.dane === DANE && s.nazwy) continue;
+    // wersja 28.1 dołożyła tylko plik z nazwami do wyszukiwarki
+    try { for (const u of s.dane === DANE ? [`${DANE}${k}/nazwy.json`] : (await listaWoj(k, null)).drogi) await pobierzDrogi(u); s.dane = DANE; s.nazwy = true; zachowaj(WOJ_STAN, wojStan); } catch { return; }
   }
 }
 // dopiero gdy sw.js działa, bo to on odkłada pliki w telefonie

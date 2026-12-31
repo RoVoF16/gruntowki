@@ -43,7 +43,7 @@ $('uwagaWyslij').onclick = async () => {
     // mail ma ograniczoną długość, więc idzie do niego koniec dziennika
     const t = `${tekst}\n\nWersja ${WERSJA}. ${telefon()}${log ? '\n\nDziennik:\n' + log.slice(-1100) : ''}`; location.href = `mailto:${MAIL}?subject=${encodeURIComponent(`Gruntówki ${WERSJA}: błąd`)}&body=${encodeURIComponent(t)}`; $('uwaga').close(); return;
   }
-  const u = {id: 'uwaga' + Date.now().toString(36), tekst: tekst.slice(0, 2000), dziennik: log.slice(-29000), telefon: telefon().slice(0, 400), wersja: WERSJA, zrzut: !!zrzut};
+  const u = {id: 'uwaga' + Date.now().toString(36), tekst: tekst.slice(0, 2000), dziennik: log.slice(-29000), telefon: telefon().slice(0, 400), wersja: Math.floor(WERSJA), zrzut: !!zrzut};
   if (zrzut) await zBazy('readwrite', s => s.put([zrzut], u.id)).catch(() => { u.zrzut = false; });
   zachowaj(UWAGI, [...wczytaj(UWAGI, []), u]); if (!wczytaj(UWAGI, []).some(x => x.id === u.id)) { podpisz('Pamięć telefonu jest pełna'); return; }
   $('uwagaTekst').value = ''; $('uwaga').close(); podpisz('Dziękuję. Wysyłam…', 3000);

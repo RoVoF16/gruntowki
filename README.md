@@ -11,7 +11,7 @@ Teraz: **ekran dzienny, układanie trasy i prowadzenie**. Mapa z cieniowaniem te
 - `radary.js`: czerwony licznik, piknięcia, fotoradary, ocena prędkości po minięciu (tolerancja w `TOLERANCJA`); `radary.json`: radary i odcinkowe pomiary (OpenStreetMap)
 - `jedz.js`: prowadzenie po trasie, okienko ze skrętem i głos
 - `ustawienia.js`: okienko ustawień, dom i garaż, ukrywanie okolicy domu w linku
-- `szukaj.js`: wyszukiwarka miejsc i adresów oraz kafelek „Warto zobaczyć” przy miejscowościach, działa w telefonie (`miejsca.json`, `adresy.json` i `a_X_Y.json` każdego województwa)
+- `szukaj.js`: wyszukiwarka miejsc i adresów oraz kafelek „Warto zobaczyć” przy miejscowościach, działa w telefonie (`miejsca.json`, `nazwy.json`, `adresy.json` i `a_X_Y.json` każdego województwa)
 - `auto.js`: mój garaż: opony, wymiary, prześwit, spalanie i koszt paliwa; `auta.json`: wymiary aut (Transport Canada i NHTSA vPIC, niemiecka Wikipedia CC BY-SA 4.0); trasa omija drogi za niskie i za wąskie (`wymiary.json`) oraz zgłoszenia wyższe niż prześwit
 - `trasy.js`: zapisane trasy i osobna historia przejazdów, tylko w telefonie; wycieczki (od 30% gruntówek, pętle, trasy z co najmniej 3 punktami) zapisują się same
 - `zapis.js`: zapis przejechanej drogi, podsumowanie po jeździe, ślad w historii, pozycja SMS-em
@@ -24,7 +24,7 @@ Teraz: **ekran dzienny, układanie trasy i prowadzenie**. Mapa z cieniowaniem te
 - `zgloszenia.js`: zgłaszanie przeszkód, ostrzeżenia w czasie jazdy, warstwy mapy (zdjęcia lotnicze: Geoportal, GUGiK)
 - `plan.js`: układanie trasy na ekranie, `trasa.js`: liczenie trasy w telefonie; wczytuje sieci tylko tych województw, przez które może iść trasa
 - `d3/`: dane z 28.12.2026, osobno dla województw `ds`, `op`, `lb`, `wk`; `spis.json`: ich kafelki. `wolno.json`: gminne i powiatowe drogi gruntowe; `X_Y.json`: kafelki 0,2° × 0,125° z drogami `niepewna` i `zakaz` (`g` ziemia, `z` żwir) oraz ograniczeniami prędkości na asfaltach (`p`); `siec.bin`: sieć do liczenia tras, `granica.json`: węzły, w których sieci sąsiadów się łączą; `dzialki.json`: ogródki działkowe, na nich nie pokazuję dróg gruntowych. Dane pochodne OpenStreetMap na licencji ODbL. W Lubuskiem nie ma dróg `wolno`, bo tamtejszy spis BDOT10k był niedostępny
-- `narzedzia/`: skrypty, które budują `d3/` z wyciągów OpenStreetMap i BDOT10k (`buduj-woj.py`, `buduj-miejsca.py`, `lasy.py`) oraz `radary.json` (`radary.py`)
+- `narzedzia/`: skrypty, które budują `d3/` z wyciągów OpenStreetMap i BDOT10k (`buduj-woj.py`, `buduj-miejsca.py`, `nazwy.py`, `lasy.py`) oraz `radary.json` (`radary.py`)
 - `d2/`: dane do wersji 23, do usunięcia w następnej wersji
 - Drogi: BDOT10k (GUGiK) i OpenStreetMap (ODbL). Podkład: OpenFreeMap, © OpenMapTiles. Rzeźba: Tilezen Terrain Tiles (EU-DEM, SRTM)
 
