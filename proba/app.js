@@ -4,7 +4,7 @@
 const CEL_MIN = 20;          // tyle ma trwać próba
 const DOPUSZCZALNA = 10;     // dłuższa przerwa GPS (w sekundach) oznacza, że się zatrzymał
 const KLUCZ = 'gruntowkiproba-proba';
-const WERSJA = 29.4;
+const WERSJA = 29.5;
 const $ = id => document.getElementById(id);
 const pl = (x, m = 0) => x.toLocaleString('pl-PL', {minimumFractionDigits: m, maximumFractionDigits: m});
 const zegar = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -85,7 +85,7 @@ let spis = null;
 const kafelki = new Map();      // nazwa → obietnica z zawartością
 const nazwaK = (x, y) => Math.floor(x / KX + 1e-9) + '_' + Math.floor(y / KY + 1e-9);
 // drogi wydane drugi raz (doszły zielone) mają w adresie numer wydania, bo raz pobrane pliki telefon trzyma na stałe; to samo w trasa.js
-const WYDANIE = {sl: 2, ld: 2, mp: 2}, adresD = n => DANE + n + (/^((sl|ld)\/(siec|granica|wymiary|wolno|\d)|mp\/(siec|granica|wymiary))/.test(n) ? '?w=' + WYDANIE[n.slice(0, 2)] : '');
+const WYDANIE = {lb: 2, sl: 2, ld: 2, mp: 2}, adresD = n => DANE + n + (/^((lb|sl|ld)\/(siec|granica|wymiary|wolno|\d)|mp\/(siec|granica|wymiary))/.test(n) ? '?w=' + WYDANIE[n.slice(0, 2)] : '');
 const wezPlik = n => fetch(adresD(n)).then(o => { if (!o.ok) throw 0; return o.json(); });
 // kafelek → województwa, które go mają
 const wezSpis = () => spis ||= wezPlik('spis7.json').then(d => { const s = new Map(); for (const [w, l] of Object.entries(d)) for (const n of l) s.set(n, [...(s.get(n) || []), w]); return s; }).catch(e => { spis = null; throw e; });

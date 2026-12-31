@@ -28,9 +28,9 @@ function wczytaj(czesci) {
     const v = () => { let r = 0, m = 1, x; do { x = b[i++]; r += (x & 127) * m; m *= 128; } while (x > 127); return r; };
     const z = () => { const x = v(); return x % 2 ? -(x + 1) / 2 : x / 2; };
     const n = v(), e = v(), nr = new Int32Array(n).fill(-1), od = ea.length;
-    // województwo dołożone później ma u siebie numery obu stron ({tu, tam}), bo plików starego nie zmieniałem
-    for (const [inny, l] of Object.entries(granica)) if (nry[inny]) (l.tu || l).forEach((w, k) => { nr[w] = nry[inny][l.tam ? l.tam[k] : gran[inny][kod][k]]; });
-    for (const inny in nry) { const l = granica[inny] ? null : gran[inny][kod]; if (l?.tam) l.tam.forEach((w, k) => { nr[w] = nry[inny][l.tu[k]]; }); }
+    // województwo dołożone albo przebudowane później ma u siebie numery obu stron ({tu, tam}), bo plików sąsiada nie zmieniałem: te numery mają pierwszeństwo
+    for (const [inny, l] of Object.entries(granica)) if (nry[inny] && !gran[inny][kod]?.tam) (l.tu || l).forEach((w, k) => { nr[w] = nry[inny][l.tam ? l.tam[k] : gran[inny][kod][k]]; });
+    for (const inny in nry) { const l = gran[inny][kod]; if (l?.tam) l.tam.forEach((w, k) => { nr[w] = nry[inny][l.tu[k]]; }); }
     for (let k = 0, x = 0, y = 0; k < n; k++) { x += z(); y += z(); if (nr[k] < 0) { nr[k] = nx.length; nx.push(x); ny.push(y); } }
     for (let k = 0, a = 0; k < e; k++) {
       a += v(); const A = nr[a], B = nr[a + z()]; ea.push(A); eb.push(B); ef.push(b[i++]); eo.push(gx.length);
@@ -317,7 +317,7 @@ function zbuduj(w) {
 
 if (typeof WorkerGlobalScope !== 'undefined') {
   const DANE = '../d3/', mam = new Map(); let spis = null, wsieci = '';
-  const WYDANIE = {sl: 2, ld: 2, mp: 2};   // jak w app.js
+  const WYDANIE = {lb: 2, sl: 2, ld: 2, mp: 2};   // jak w app.js
   const plik = (n, jak = 'json') => fetch(DANE + n + (WYDANIE[n.slice(0, 2)] ? '?w=' + WYDANIE[n.slice(0, 2)] : '')).then(o => { if (!o.ok) throw 0; return o[jak](); });
   // województwa, których kafelki leżą w prostokącie wokół punktów trasy
   function potrzebne(punkty) {

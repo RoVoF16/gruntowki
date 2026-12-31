@@ -228,8 +228,11 @@ def siec(ROB, WY, W):
     Z = {k: np.load(f'{ROB}/{k}.npz') for k in W}; od = {}; A = []; B = []; F = []; n = 0
     for k in W: od[k] = n; A.append(Z[k]['a']); B.append(Z[k]['b']); F.append(Z[k]['f']); n += len(A[-1])
     A, B, F = map(np.concatenate, (A, B, F)); N, iv = np.unique(np.concatenate([A, B]), return_inverse=True); a, b = iv[:n], iv[n:]
+    # przy przebudowie jednego województwa: kawałki połączone tylko przez sąsiada (STARE=katalogi sąsiadów) też należą do sieci
+    stare = {q for w in os.environ.get('STARE', '').split(',') if w for q in wezlyB(w + '/siec.bin')}; most = np.array([i for i, q in enumerate(zip(((N >> 26) & (M26 - 1)).tolist(), (N & (M26 - 1)).tolist())) if q in stare] if stare else [], np.int64)
     def czesc(m):
-        _, c = connected_components(coo_matrix((np.ones(m.sum(), np.int8), (a[m], b[m])), (len(N), len(N))), False); ile = np.bincount(c[a[m]]); return (c[a] == ile.argmax()) & m
+        A2, B2 = np.concatenate([a[m], most[:-1]]), np.concatenate([b[m], most[1:]])
+        _, c = connected_components(coo_matrix((np.ones(len(A2), np.int8), (A2, B2)), (len(N), len(N))), False); ile = np.bincount(c[a[m]]); return (c[a] == ile.argmax()) & m
     # zostaje tylko sieć połączona w całość; osobno sprawdzam, co jest dostępne bez dróg niepewnych
     cala = czesc(np.ones(n, bool)); pewna = czesc((F & 7) != 5); F = F | np.where(pewna, 32, 0).astype(np.uint8); log('w sieci', int(cala.sum()), 'z', n, 'bez niepewnych', int(pewna.sum()))
     NX, NY = (N >> 26) & (M26 - 1), N & (M26 - 1); idx = {}; uz = {}; nr = {}
