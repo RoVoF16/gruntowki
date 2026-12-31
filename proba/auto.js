@@ -8,12 +8,13 @@ const AUTA = 'gruntowkiproba-auta', OPONY = {
 const nowe = n => ({n, opony: 'AT', szer: 0, wys: 0, przes: 0, spal: 0, pal: 'benzyna', m: ''});
 const zakres = (x, a, b) => x === 0 || Number.isInteger(x) && x >= a && x <= b, wymiar = x => zakres(x, 100, 400), przeswit = x => zakres(x, 8, 60);
 let garaz = wczytaj(AUTA, null);
-garaz = {auta: (Array.isArray(garaz?.auta) ? garaz.auta : []).filter(a => a && typeof a.n === 'string' && Object.hasOwn(OPONY, a.opony) && wymiar(a.szer) && wymiar(a.wys)).slice(0, 6), nr: garaz?.nr};
 // spalanie w litrach na 100 km; ceny: moje własne, a bez nich średnia krajowa z podanego dnia (e-petrol przez benzynamapa.pl)
 const CENY = {benzyna: 5.92, diesel: 6.94, lpg: 3.74}, CENY_Z = '29.12.2026', PALIWO = {benzyna: 'benzyny', diesel: 'oleju napędowego', lpg: 'LPG'};
 const ulamek = (x, a, b) => x === 0 || Number.isFinite(x) && x >= a && x <= b, spalanie = x => ulamek(x, 1, 60), cena = x => ulamek(x, 1, 20);
+// ta sama kontrola dla aut z telefonu i z kopii na koncie; dodać można 6, a po połączeniu dwóch telefonów bywa więcej
+const naprawAuto = a => { if (!a || typeof a.n !== 'string' || !Object.hasOwn(OPONY, a.opony) || !wymiar(a.szer) || !wymiar(a.wys)) return false; if (!przeswit(a.przes)) a.przes = 0; if (!spalanie(a.spal)) a.spal = 0; if (!Object.hasOwn(CENY, a.pal)) a.pal = 'benzyna'; if (typeof a.m !== 'string') a.m = ''; return true; };
+garaz = {auta: (Array.isArray(garaz?.auta) ? garaz.auta : []).filter(naprawAuto).slice(0, 12), nr: garaz?.nr};
 garaz.ceny = Object.fromEntries(Object.keys(CENY).map(k => [k, 0])); { const c = wczytaj(AUTA, null)?.ceny; for (const k in CENY) if (c?.[k] && cena(c[k])) garaz.ceny[k] = c[k]; }
-for (const a of garaz.auta) { if (!przeswit(a.przes)) a.przes = 0; if (!spalanie(a.spal)) a.spal = 0; if (!Object.hasOwn(CENY, a.pal)) a.pal = 'benzyna'; if (typeof a.m !== 'string') a.m = ''; }
 if (!garaz.auta.length) garaz.auta = [nowe('Moje auto')];
 if (!garaz.auta[garaz.nr]) garaz.nr = 0;
 const auto = () => garaz.auta[garaz.nr];

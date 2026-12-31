@@ -10,15 +10,20 @@ const WAGA = [1.2, 1, 1.05, 3, 1, 1.5, 3];                 // w trasie z gruntó
 // sam asfalt: mnożniki długości z czasu przejazdu; gruntem tylko wtedy, gdy inaczej nie da się dojechać
 const CZAS = PREDKOSC.map((v, i) => PREDKOSC[6] / v * (i === 4 || i === 5 ? 3 : 1));
 const bezA = l => l.map((w, i) => i === 6 ? Infinity : w);
-// w mieście główne ulice nie są dwa razy szybsze od bocznych: światła i 50 km/h; to szacunek, korków apka nie zna
-const PREDKOSC_M = [27, 34, 40, 55, 20, 18, 118], CZAS_M = PREDKOSC_M.map((v, i) => PREDKOSC_M[6] / v * (i === 4 || i === 5 ? 3 : 1));
+// w mieście główne ulice przez światła nie są dużo szybsze od średnich; to szacunek, korków apka nie zna
+const PREDKOSC_M = [27, 35, 35, 40, 20, 18, 118];
+// gdy różnica jest mała, wygrywa ulica średnia (powiatowa albo wojewódzka), a nie najgłówniejsza
+const CZAS_M = PREDKOSC_M.map((v, i) => PREDKOSC_M[6] / v * [1, 1, 1.08, 1.2, 3, 3, 1][i]);
 const ASFALT = {szybka: CZAS, bezA: bezA(CZAS), male: [1.25, 1, 1.7, 3, 8, 12, Infinity]}, TYLKO_ASFALT = 5;
 const ASFALT_M = {szybka: CZAS_M, bezA: bezA(CZAS_M), male: [1, 1.05, 1.7, 3, 8, 12, Infinity]};
 const MIASTO_OD = 60;                                      // skrzyżowań asfaltów w kwadracie ok. 1,5 × 1,5 km; tyle mają miasta i duże miejscowości
-const ZAWROT = 2500;                                       // metry objazdu taką samą drogą, które wolę od zawracania
+// kary w metrach objazdu; zawracać w miejscu wolę na drodze bocznej niż na głównej, a najchętniej na końcu bocznej ulicy
+const ZAWROT = 2500, ZAWROT_GL = 6000, ZAWROT_BOK = 1000, ZAWROT_SKRZ = 3000;
+const ZAWROT_PAS = 1500;                                   // przejazd na drugą jezdnię: wolno tylko tam, gdzie nie ma zakazu, a nie każdy znak jest w danych
+const SKRET = {prawo: 35, lewo: 70, ostro: 120};           // tylko w mieście, żeby nie kluczyć dla kilku sekund
 const asf = c => c < 4 || c === 6;
 const DALEKO = 1500;                                       // metry od najbliższej drogi, przy których punkt jest poza mapą
-let S = null, WYMIARY = [], BLOK = new Map(), TRUDNE = new Map(), DOBRE = null, STARE = null, SIEC = 0;                              // odcinek → metry, w których drogi nie da się przejechać
+let S = null, WYMIARY = [], BLOK = new Map(), TRUDNE = new Map(), DOBRE = null, STARE = null, MNIEJSZE = false, SIEC = 0;                              // odcinek → metry, w których drogi nie da się przejechać
 
 // czesci: [{kod, buf, granica: {inne województwo: [węzły]}, wymiary}]
 function wczytaj(czesci) {
@@ -52,8 +57,46 @@ function wczytaj(czesci) {
   const wp = wo.slice(), ws = new Int32Array(2 * e); for (let k = 0; k < e; k++) { ws[wp[ea[k]]++] = k; ws[wp[eb[k]]++] = k; }
   const I = l => Int32Array.from(l), miasto = gdzieMiasto(nx, ny, ea, eb, ef); SIEC++;
   S = {n, e, wo, ws, miasto, nx: I(nx), ny: I(ny), ea: I(ea), eb: I(eb), ef: Uint8Array.from(ef), eo: I(eo), el: new Float64Array(e), gx: I(gx), gy: I(gy), od, as,
-    koszt: new Float64Array(n), znak: new Int32Array(n), zE: new Int32Array(n), runda: 0};
-  KX = 0;
+    koszt: new Float64Array(2 * e), znak: new Int32Array(2 * e), zE: new Int32Array(2 * e), zam: new Int32Array(n), pier: new Int32Array(n), poZaw: new Uint8Array(2 * e), kPier: new Float64Array(n), znN: new Int32Array(n), runda: 0};
+  KX = 0; przypnij();
+}
+
+/* ---------- zakazy skrętu i zawracania ---------- */
+// Przejazd odcinkiem to liczba 2 × odcinek + strona (0 zgodnie z rysowaniem, 1 przeciwnie). Kierunki są w 1/256 obrotu, od północy w prawo.
+let ZAKAZY = null;
+// zakazy.json: przyrosty współrzędnych, więc najpierw je rozpakowuję
+function ustawZakazy(j) {
+  const roz = (l, ile) => { const o = []; for (let i = 0, x = 0, y = 0; i < l.length; i += ile) o.push([x += l[i], y += l[i + 1], ...l.slice(i + 2, i + ile)]); return o; };
+  ZAKAZY = {z: roz(j.z, 5), d: roz(j.d, 7), m: roz(j.m, 4)}; if (S) przypnij();
+}
+const roznica = (a, b) => ((b - a + 384) & 255) - 128;
+function przypnij() {
+  const {n, e, ea, eb, ef, eo, gx, gy, nx, ny, wo, ws, miasto} = S, kat = S.kat = new Uint8Array(2 * e), zak = S.zak = new Map(), zakD = S.zakD = new Map(), prosty = S.prosty = new Uint8Array(n).fill(1), maZak = S.maZak = new Uint8Array(2 * e);
+  // prosty: 1 skręt nic nie kosztuje, 2 kosztuje (miasto, dwie jezdnie), 0 jest jakiś zakaz
+  // kierunek, w którym odcinek odchodzi od swojego końca, mierzony 15 m dalej
+  const kier = (od, do_, k) => { let s = 0, p = od; while (p !== do_) { p += k; const d = Math.hypot((gx[p] - gx[p - k]) * .693, (gy[p] - gy[p - k]) * KY); if (s + d >= 15) { const t = (15 - s) / d; return [gx[p - k] + t * (gx[p] - gx[p - k]) - gx[od], gy[p - k] + t * (gy[p] - gy[p - k]) - gy[od]]; } s += d; } return [gx[p] - gx[od], gy[p] - gy[od]]; };
+  for (let k = 0; k < e; k++) for (const s of [0, 1]) { const [x, y] = s ? kier(eo[k + 1] - 1, eo[k], -1) : kier(eo[k], eo[k + 1] - 1, 1); kat[2 * k + s] = Math.round(Math.atan2(x * .693, y * KY) * 128 / Math.PI) & 255; }
+  for (let k = 0; k < e; k++) if (miasto[k] || ef[k] & 16 && asf(ef[k] & 7)) prosty[ea[k]] = prosty[eb[k]] = 2;
+  if (!ZAKAZY) return;
+  const kl = (x, y) => x * 1e7 + y, gdzie = new Map(); for (const [x, y] of ZAKAZY.z) gdzie.set(kl(x, y), []); for (const [x, y] of ZAKAZY.d) gdzie.set(kl(x, y), []);
+  for (let k = 0; k < n; k++) gdzie.get(kl(nx[k], ny[k]))?.push(k);
+  // przejazdy odchodzące od węzła; „tam” te, którymi wolno wyjechać, bez niego te, którymi wolno przyjechać (oddaję je odwrócone)
+  const naj = (v, a, tam) => { let o = -1, ile = 23; for (let i = wo[v]; i < wo[v + 1]; i++) { const k = ws[i], q = ea[k] === v ? 2 * k : 2 * k + 1; if (ef[k] & 16 && !!(q & 1) === tam) continue; const d = Math.abs(roznica(kat[q], a)); if (d < ile) { ile = d; o = q; } } return o; };
+  const dodaj = (a, b) => { maZak[a] = 1; const l = zak.get(a); if (l) l.push(b); else zak.set(a, [b]); };
+  for (const [x, y, a, b, nakaz] of ZAKAZY.z) for (const v of gdzie.get(kl(x, y))) {
+    const z = naj(v, a, false), w = naj(v, b, true); if (z < 0 || w < 0) continue; prosty[v] = 0;
+    if (!nakaz) dodaj(z ^ 1, w);
+    else for (let i = wo[v]; i < wo[v + 1]; i++) { const q = ea[ws[i]] === v ? 2 * ws[i] : 2 * ws[i] + 1; if (q !== w) dodaj(z ^ 1, q); }
+  }
+  // zakaz przez łącznik, np. zawracania na drugą jezdnię: z tej drogi, tym łącznikiem, w tamtą
+  for (const [x, y, a, dx, dy, b, nakaz] of ZAKAZY.d) if (!nakaz) for (const v of gdzie.get(kl(x, y))) for (let i = wo[v]; i < wo[v + 1]; i++) {
+    const k = ws[i], l = ea[k] === v ? 2 * k : 2 * k + 1, u = l & 1 ? ea[k] : eb[k]; if (nx[u] !== x + dx || ny[u] !== y + dy) continue;
+    const z = naj(v, a, false), w = naj(u, b, true); if (z < 0 || w < 0) continue; prosty[v] = prosty[u] = 0; maZak[l] = 1; if (!zakD.has(l)) zakD.set(l, []); zakD.get(l).push(z ^ 1, w);
+  }
+}
+// czy to miejsce leży na moście albo w tunelu: tam zawracać nie wolno
+function naMoscie(x, y) {
+  return !!ZAKAZY?.m.some(([a, b, dx, dy]) => { if (Math.abs(a - x) > 1500 || Math.abs(b - y) > 1500) return false; const px = (x - a) * .693, py = (y - b) * KY, vx = dx * .693, vy = dy * KY, l = vx * vx + vy * vy, t = l ? Math.max(0, Math.min(1, (px * vx + py * vy) / l)) : 0; return Math.hypot(px - t * vx, py - t * vy) < 12; });
 }
 // odcinek → 1, gdy leży w mieście: poznaję je po gęstości skrzyżowań
 function gdzieMiasto(nx, ny, ea, eb, ef) {
@@ -100,32 +143,58 @@ function wyjmij() {
 }
 
 // najtańsza droga między dwoma miejscami; mn = mnożniki długości dla rodzajów dróg (wszystkie >= 1), mnM = to samo w mieście
+// szukam po przejazdach, a nie po skrzyżowaniach, bo tylko wtedy wiem, z której drogi na którą skręcam
 // gdy s.kier mówi, w którą stronę jedzie auto, zawracanie kosztuje tyle, co długi objazd: zostaje na ślepe ulice i blokady
-function odcinek(s, t, mn, uzyte, unikaj, mnM = mn) {
-  const {ea, eb, ef, el, nx, ny, od, as, koszt, znak, zE, miasto} = S, r = ++S.runda, ile = e => (miasto[e] ? mnM : mn)[ef[e] & 7];
+// luzno: legalnej drogi nie ma (np. zakaz w danych jest nieaktualny), więc zakazy tylko bardzo dużo kosztują
+function odcinek(s, t, mn, uzyte, unikaj, mnM = mn, luzno = false) {
+  // przejazd przez miasto: obwodnica nie może być dwa razy dłuższa dla jednej minuty
+  const konce = S.miasto[s.e] + S.miasto[t.e]; if (konce && !luzno && Math.hypot((s.x - t.x) * KX, (s.y - t.y) * KY) < 25000) [mn, mnM] = [mn, mnM].map(l => l.map((w, i) => i === 6 ? w * (konce > 1 ? 1.7 : 1.3) : w));
+  const {ea, eb, ef, el, nx, ny, od, as, wo, koszt, znak, zE, zam, pier, poZaw, kPier, znN, miasto, kat, zak, zakD, maZak, prosty} = S, r = ++S.runda, ile = e => (miasto[e] ? mnM : mn)[ef[e] & 7];
   const cena = (e, m) => m * ile(e) * (uzyte.has(e) ? 3 : 1) * (unikaj?.has(e) || STARE?.has(e) ? 1.7 : 1) + (TRUDNE.has(e) && TRUDNE.get(e).some(x => m > S.el[e] - .5 || x < m) ? 2500 : 0), jedno = e => ef[e] & 16;
-  const zost = n => Math.hypot((nx[n] - t.x) * KX, (ny[n] - t.y) * KY) * .999;
+  const zost = n => Math.hypot((nx[n] - t.x) * KX, (ny[n] - t.y) * KY) * .999, dokad = q => q & 1 ? ea[q >> 1] : eb[q >> 1];
   hk = []; hv = []; let naj = Infinity, koniec = -1, kDo = 0;
   const stoi = (e, a, b) => BLOK.get(e)?.some(m => m > Math.min(a, b) && m < Math.max(a, b));
-  const ruch = (n, k, e) => { if (znak[n] === r && koszt[n] <= k) return; znak[n] = r; koszt[n] = k; zE[n] = e; wloz(k + zost(n), n); };
-  const zaw = k => s.kier && s.kier !== k ? ZAWROT * ile(s.e) : 0;
+  const ruch = (q, k, z, po = 0) => { if (znak[q] === r && koszt[q] <= k) return; const n = dokad(q); if (!po && prosty[n]) { if (znN[n] !== r) { znN[n] = r; kPier[n] = k; } else if (prosty[n] === 1 ? k >= kPier[n] : k > kPier[n] + zapas) return; else if (k < kPier[n]) kPier[n] = k; } znak[q] = r; koszt[q] = k; zE[q] = z; poZaw[q] = po; wloz(k + zost(n), q); };
+  const boczna = e => { const c = ef[e] & 7; return c === 0 || c === 4 || c === 5; };
+  const zaw = k => s.kier && s.kier !== k ? (boczna(s.e) ? ZAWROT : ZAWROT_GL) * ile(s.e) + (naMoscie(s.x, s.y) ? 1e6 : 0) : 0;
+  // ile kosztuje skręt z przejazdu q w przejazd w (z: skąd wjechałem w q); Infinity: nie wolno
+  const zapas = (SKRET.ostro + ZAWROT_PAS) * Math.max(mn[1], mnM[1]);      // przyjazd droższy o więcej niż najgorszy skręt nic już nie da
+  // zawracanie dalej na trasie ma sens tylko niedługo po ruszeniu w złą stronę albo tuż za skrzyżowaniem z zakazem, a szukanie go wszędzie trwałoby dwa razy dłużej
+  const poZakazie = q => { for (let i = 0, d = 0; i < 5 && q >= 0 && d < 800; i++) { if (!prosty[q & 1 ? eb[q >> 1] : ea[q >> 1]]) return true; d += el[q >> 1]; q = zE[q]; } return false; };
+  const nie = luzno ? 1e6 : Infinity, bliskoStartu = 8000 * ile(s.e), skret = (q, w, z, n) => {
+    const e = q >> 1, f = w >> 1;
+    if (prosty[n] === 1 && e !== f) return 0;
+    if (maZak[q] && zak.get(q)?.includes(w)) return nie;
+    if (e === f && !luzno && !(s.kier && koszt[q] < bliskoStartu) && !poZakazie(q)) return Infinity;
+    if (e === f) return ef[e] & 80 ? nie : boczna(e) || wo[n + 1] - wo[n] === 1 ? ZAWROT_BOK * ile(e) : (ef[e] & 7) < 3 && wo[n + 1] - wo[n] > 2 ? ZAWROT_SKRZ * ile(e) : nie;
+    const l = z >= 0 && maZak[q] && zakD.get(q); if (l) for (let i = 0; i < l.length; i += 2) if (l[i] === z && l[i + 1] === w) return nie;
+    if ((ef[e] | ef[f]) & 64 || !asf(ef[e] & 7) || !asf(ef[f] & 7)) return 0;
+    const m = miasto[e] || miasto[f], d = roznica(kat[q ^ 1] + 128, kat[w]), a = Math.abs(d); let c = 0;
+    if (ef[f] & 16 && (ef[e] & 16 && a > 117 || z >= 0 && el[e] < 45 && ef[z >> 1] & 16 && !(ef[z >> 1] & 64) && Math.abs(roznica(kat[z ^ 1] + 128, kat[w])) > 107)) c = ZAWROT_PAS;
+    if (m && a > 25) c += a > 92 ? SKRET.ostro : d > 0 ? SKRET.prawo : SKRET.lewo;
+    return c * (m ? mnM : mn)[1];
+  };
   if (s.e === t.e && (t.m >= s.m || !jedno(s.e)) && !stoi(s.e, s.m, t.m)) { naj = cena(s.e, Math.abs(t.m - s.m)) + (Math.abs(t.m - s.m) > 5 ? zaw(Math.sign(t.m - s.m)) : 0); koniec = -2; }
-  if (!stoi(s.e, s.m, el[s.e])) ruch(eb[s.e], cena(s.e, el[s.e] - s.m) + zaw(1), -1); if (!jedno(s.e) && !stoi(s.e, 0, s.m)) ruch(ea[s.e], cena(s.e, s.m) + zaw(-1), -2);
+  if (!stoi(s.e, s.m, el[s.e])) ruch(2 * s.e, cena(s.e, el[s.e] - s.m) + zaw(1), -1); if (!jedno(s.e) && !stoi(s.e, 0, s.m)) ruch(2 * s.e + 1, cena(s.e, s.m) + zaw(-1), -1);
   while (hk.length) {
     const g = hk[0]; if (g >= naj) break;
-    const n = wyjmij(), k = koszt[n]; if (g > k + zost(n) + 1e-6) continue;
-    // cel za plecami na tej samej ulicy: dojazd do skrzyżowania i nawrót to też zawracanie
-    const nawrot = s.kier && t.e === s.e && zE[n] < 0 ? ZAWROT * ile(s.e) : 0;
-    if (n === ea[t.e] && !stoi(t.e, 0, t.m)) { const c = k + nawrot + cena(t.e, t.m); if (c < naj) { naj = c; koniec = n; kDo = 1; } }
-    if (n === eb[t.e] && !jedno(t.e) && !stoi(t.e, t.m, el[t.e])) { const c = k + nawrot + cena(t.e, el[t.e] - t.m); if (c < naj) { naj = c; koniec = n; kDo = -1; } }
-    for (let i = od[n]; i < od[n + 1]; i++) { const e = as[i]; if (ile(e) === Infinity || s.kier && e === s.e || BLOK.has(e) || DOBRE && !DOBRE[e]) continue; ruch(ea[e] === n ? eb[e] : ea[e], k + cena(e, el[e]), e); }
+    const q = wyjmij(), k = koszt[q], n = dokad(q); if (g > k + zost(n) + 1e-6) continue;
+    // na zwykłym skrzyżowaniu poza miastem, bez zakazów, wystarczy pierwszy przyjazd; drugi, po zawróceniu, otwiera już tylko drogę, którą przyjechał pierwszy
+    let tylko = -1; if (prosty[n] === 2) { if (!poZaw[q] && k > kPier[n] + zapas) continue; }
+    else if (prosty[n]) { if (zam[n] !== r) { zam[n] = r; pier[n] = q; } else { if (!poZaw[q] || pier[n] < 0 || pier[n] >> 1 === q >> 1) continue; tylko = pier[n] >> 1; pier[n] = -1; } }
+    for (let i = od[n]; i < od[n + 1]; i++) {
+      const f = as[i]; if (tylko >= 0 && f !== tylko) continue; const w = ea[f] === n ? 2 * f : 2 * f + 1, cel = f === t.e; if (ile(f) === Infinity && !cel || DOBRE && !DOBRE[f]) continue;
+      const c = skret(q, w, zE[q], n); if (c === Infinity && !cel) continue;
+      if (cel && !(w & 1 ? stoi(f, t.m, el[f]) : stoi(f, 0, t.m))) { const d = w & 1 ? el[f] - t.m : t.m, x = k + (d < 8 ? 0 : c) + cena(f, d); if (x < naj) { naj = x; koniec = q; kDo = w & 1 ? -1 : 1; } }
+      if (!BLOK.has(f) && ile(f) !== Infinity && c !== Infinity) ruch(w, k + c + cena(f, el[f]), q, poZaw[q] || f === q >> 1 ? 1 : 0);
+    }
   }
-  if (naj === Infinity) return null;
+  if (naj === Infinity) return luzno ? null : odcinek(s, t, mn, uzyte, unikaj, mnM, true);
   if (koniec === -2) return [{e: s.e, a: s.m, b: t.m}];
   const o = [{e: t.e, a: kDo > 0 ? 0 : el[t.e], b: t.m}];
-  let n = koniec;
-  while (zE[n] >= 0) { const e = zE[n], w = eb[e] === n; o.push({e, a: w ? 0 : el[e], b: w ? el[e] : 0}); n = w ? ea[e] : eb[e]; }
-  o.push({e: s.e, a: s.m, b: zE[n] === -1 ? el[s.e] : 0});
+  let q = koniec;
+  for (; zE[q] >= 0; q = zE[q]) { const e = q >> 1; o.push(q & 1 ? {e, a: el[e], b: 0} : {e, a: 0, b: el[e]}); }
+  o.push({e: s.e, a: s.m, b: q & 1 ? 0 : el[s.e]});
   return o.reverse();
 }
 
@@ -145,7 +214,7 @@ function wytnij({e, a, b}) {
 const wagi = x => WAGA.map((w, i) => w * Math.max(1, 2 ** (asf(i) ? x : -x)));
 // mn: mnożniki długości dla rodzajów dróg, unikaj: odcinki innego wariantu, od których ten ma się różnić
 function przejazd(miejsca, mn, niepewne, powrot, koniec, unikaj = null, mnM = mn) {
-  const bez5 = m => niepewne ? m : m.map((w, i) => i === 5 ? Infinity : w), mnNazad = bez5(CZAS), mnNazadM = bez5(CZAS_M); mn = bez5(mn); mnM = bez5(mnM); if (powrot) miejsca = [...miejsca, koniec];
+  const bez5 = m => niepewne ? m : m.map((w, i) => i === 5 ? Infinity : w), mnNazad = bez5(CZAS), mnNazadM = bez5(CZAS_M); mn = bez5(mn); mnM = bez5(mnM); if (MNIEJSZE) mnM = mnM.map((w, i) => i === 2 || i === 3 ? w * 1.5 : w); if (powrot) miejsca = [...miejsca, koniec];
   const uzyte = new Set(), kroki = [], nogi = []; let tam = 0;
   for (let i = 1; i < miejsca.length; i++) {
     const nazad = powrot === 'asfalt' && i === miejsca.length - 1; if (nazad) tam = kroki.length;
@@ -251,12 +320,12 @@ function dlaSzosy(niepewne) {
 }
 // blokady: miejsca nie do przejechania, trudne: takie, które lepiej ominąć, auto: {szer, wys w cm, szosa}
 function policz(q) {
-  const wsz = q.koniec ? [...q.punkty, q.koniec] : q.punkty, szer = ustawSzerokosc(wsz.reduce((s, p) => s + p[1], 0) / wsz.length), w = policzZBlokadami(q); return w.blad ? w : {...w, szer};
+  const wsz = q.koniec ? [...q.punkty, q.koniec] : q.punkty, szer = ustawSzerokosc(wsz.reduce((s, p) => s + p[1], 0) / wsz.length), w = policzZBlokadami(q); return w.blad ? w : {...w, szer, ...(MNIEJSZE ? {mniejsze: true} : {})};
 }
 function policzZBlokadami(q) {
   const {szer = 0, wys = 0, szosa = false} = q.auto || {}, dodaj = (m, e, x) => m.set(e, [...(m.get(e) || []), x]);
   STARE = q.stare && q.stare.siec === SIEC ? new Set(q.stare.odc) : null;   // asfalty trasy, z której kierowca zjechał
-  BLOK = new Map(); TRUDNE = new Map(); DOBRE = szosa ? dlaSzosy(!!q.niepewne) : null;
+  MNIEJSZE = !!q.mniejsze; BLOK = new Map(); TRUDNE = new Map(); DOBRE = szosa ? dlaSzosy(!!q.niepewne) : null;
   for (const p of q.blokady || []) for (const b of trafione(p)) dodaj(BLOK, b.e, b.m);
   for (const p of q.trudne || []) for (const b of trafione(p)) dodaj(TRUDNE, b.e, b.m);
   for (const [e, m, h, w] of WYMIARY) if (h && h * 100 < wys || w && w * 100 < szer) dodaj(BLOK, e, m);
@@ -270,6 +339,8 @@ function policzZBlokadami(q) {
 function policzRaz({punkty, cel, niepewne, powrot = '', koniec = null, wariant = '', jeden = false, kurs = null, szybko}, same = false) {
   const miejsca = [];
   for (let i = 0; i < punkty.length; i++) { const p = przyklej(punkty[i], niepewne, i ? null : kurs, i ? undefined : szybko); if (!p || p.d > DALEKO) return {blad: 'daleko', punkt: i}; miejsca.push(p); }
+  // zjechałem w mieście z głównej ulicy w mniejszą, więc dalej też wolę mniejsze
+  if (kurs != null && STARE?.size && S.miasto[miejsca[0].e]) { const c = e => S.ef[e] & 7, gl = [...STARE].slice(0, 4).some(e => c(e) === 2 || c(e) === 3); if (gl && c(miejsca[0].e) < 2) MNIEJSZE = true; }
   const doDomu = powrot ? koniec ? przyklej(koniec, niepewne) : miejsca[0] : null;
   const pelny = (w, id, najw, najm) => ({id, ...zbuduj(w), najw, najm, odsun: miejsca.map(p => p.d), miejsca: miejsca.map(p => [p.x / 1e5, p.y / 1e5])});
   // jaka część trasy b idzie tymi samymi drogami co a
@@ -339,6 +410,7 @@ if (typeof WorkerGlobalScope !== 'undefined') {
   onmessage = ({data}) => { kolejka = kolejka.then(async () => {
     let w, brakWoj;
     try {
+      if (!ZAKAZY) await fetch('../zakazy.json' + self.location.search).then(o => o.json()).then(ustawZakazy).catch(() => {});
       spis ||= await plik('spis7.json'); const punkty = data.koniec ? [...data.punkty, data.koniec] : data.punkty;
       brakWoj = await zaladuj(potrzebne(punkty)); w = policz(data);
       // najkrótsza droga bywa po drugiej stronie granicy: gdy przejazdu nie ma, dobieram sąsiadów, ale nie całą Polskę, bo telefon mógłby się zaciąć
@@ -346,4 +418,4 @@ if (typeof WorkerGlobalScope !== 'undefined') {
     } catch { postMessage({nr: data.nr, blad: 'siec'}); return; }
     postMessage({nr: data.nr, ...(brakWoj.length ? {brakWoj} : {}), ...w});
   }); };
-} else if (typeof module !== 'undefined') module.exports = {wczytaj, policz, przyklej, ustawSzerokosc, stan: () => S, trafione};
+} else if (typeof module !== 'undefined') module.exports = {wczytaj, ustawZakazy, policz, przyklej, ustawSzerokosc, stan: () => S, trafione};

@@ -9,6 +9,7 @@ Teraz: **ekran dzienny, układanie trasy i prowadzenie**. Mapa z cieniowaniem te
 - `mapy.js`: całe województwa zapisane w telefonie na jazdę bez zasięgu, wybierane na mapce
 - `app.js`: mapa, GPS, licznik
 - `radary.js`: czerwony licznik, piknięcia, fotoradary, ocena prędkości po minięciu (tolerancja w `TOLERANCJA`); `radary.json`: radary i odcinkowe pomiary (OpenStreetMap)
+- `zakazy.json`: zakazy i nakazy skrętu, zakazy zawracania, mosty i tunele (OpenStreetMap, `narzedzia/zakazy.py`); wczytuje je `trasa.js` i omija przy każdej trasie. Podwójnej ciągłej i części znaków w tych danych nie ma
 - `jedz.js`: prowadzenie po trasie, okienko ze skrętem i głos
 - `ustawienia.js`: okienko ustawień, dom i garaż, ukrywanie okolicy domu w linku
 - `szukaj.js`: wyszukiwarka miejsc i adresów oraz kafelek „Warto zobaczyć” przy miejscowościach, działa w telefonie (`miejsca.json`, `nazwy.json`, `adresy.json` i `a_X_Y.json` każdego województwa)

@@ -4,15 +4,15 @@
 // trasa: {id, n: nazwa, kiedy, start, cele, cel, niepewne, powrot, wariant, metry, udzial, sekundy, linia: rzadkie punkty, do ukrywania domu w linku}
 const ZAPISANE = 'gruntowkiproba-zapisane', HISTORIA = 'gruntowkiproba-historia', ILE_HISTORII = 200;
 const punktOk = p => Array.isArray(p) && p.length >= 2 && Number.isFinite(p[0]) && Number.isFinite(p[1]);
-const wczytajTrasy = k => { const l = wczytaj(k, []); return (Array.isArray(l) ? l : []).filter(t => t && typeof t.id === 'string' && typeof t.n === 'string' && punktOk(t.start) && Array.isArray(t.cele) && t.cele.length && t.cele.every(punktOk)); };
+const dobraTrasa = t => t && typeof t.id === 'string' && typeof t.n === 'string' && punktOk(t.start) && Array.isArray(t.cele) && t.cele.length > 0 && t.cele.every(punktOk), wczytajTrasy = k => { const l = wczytaj(k, []); return (Array.isArray(l) ? l : []).filter(dobraTrasa); };
 let trasy = wczytajTrasy(ZAPISANE), historia = wczytajTrasy(HISTORIA), zakladkaT = 'zapisane';
 // wycieczka: co najmniej 30% gruntówek, pętla albo powrót, albo trzy własne punkty
 const wycieczka = t => t.udzial >= 30 || !!t.powrot || t.cele.length >= 3, kluczT = t => JSON.stringify([t.cele.map(c => c.slice(0, 2)), t.powrot || '']);
 const zapisana = () => trasy.find(t => t.id === plan.zapis);
 let otwartaT = '';
-function zachowajHistorie() { let ok = true; try { localStorage.setItem(HISTORIA, JSON.stringify(historia)); } catch { ok = false; } pokazTrasy(); return ok; }
+function zachowajHistorie() { let ok = true; try { localStorage.setItem(HISTORIA, JSON.stringify(historia)); } catch { ok = false; } window.kopiaZmiana?.(HISTORIA); pokazTrasy(); return ok; }
 function zachowajTrasy() {
-  let ok = true; try { localStorage.setItem(ZAPISANE, JSON.stringify(trasy)); } catch { ok = false; }
+  let ok = true; try { localStorage.setItem(ZAPISANE, JSON.stringify(trasy)); } catch { ok = false; } window.kopiaZmiana?.(ZAPISANE);
   $('trasyMenu').lastChild.textContent = trasy.length ? `Zapisane trasy (${trasy.length})` : 'Zapisane trasy';
   pokazTrasy(); return ok;
 }
@@ -121,7 +121,7 @@ function pokazTrasy() {
   }
 }
 document.querySelectorAll('#trasyZakladki button').forEach(b => { b.onclick = () => { zakladkaT = b.value; otwartaT = ''; pokazTrasy(); }; });
-$('trasyWyczysc').onclick = () => { if (!confirm(`Usunąć całą historię, wszystkie przejazdy: ${historia.length}? Zapisane trasy zostaną.`)) return; historia = []; try { localStorage.removeItem(HISTORIA); } catch {} pokazTrasy(); };
+$('trasyWyczysc').onclick = () => { if (!confirm(`Usunąć całą historię, wszystkie przejazdy: ${historia.length}? Zapisane trasy zostaną.`)) return; historia = []; try { localStorage.removeItem(HISTORIA); } catch {} window.kopiaZmiana?.(HISTORIA); pokazTrasy(); };
 $('trasyMenu').onclick = () => { zakladkaT = 'zapisane'; otwartaT = trasy.length === 1 ? trasy[0].id : ''; menu(false); pokazTrasy(); $('trasyDialog').showModal(); $('trasyDialog').scrollTop = 0; };
 // do wersji 23 zakończona trasa czekała na liście jako „Ostatnia trasa”
 function przeniesOstatnia() {

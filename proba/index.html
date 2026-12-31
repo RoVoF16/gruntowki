@@ -14,11 +14,11 @@
 <meta name="apple-mobile-web-app-title" content="Gruntówki próba">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
 <link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=29.5">
+<link rel="stylesheet" href="styl.css?v=29.6">
 </head>
 <body class="start">
 <script>if (location.hash.length > 1 && !location.hash.startsWith('#zapros=')) document.body.className = '';</script>
-<script src="dziennik.js?v=29.5"></script>
+<script src="dziennik.js?v=29.6"></script>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
 <div id="krag" hidden></div>
 <p id="brakmapy" hidden>Brak zasięgu, więc nie ma podkładu mapy. GPS i drogi działają.</p>
@@ -287,7 +287,7 @@
     <div class="wybor" role="group" aria-label="Wielkość przycisków na mapie"><button type="button" data-ust="przyciski" value="zwykle">Zwykłe</button><button type="button" data-ust="przyciski" value="duze">Duże</button></div>
   </div></details>
   <details><summary>Prywatność</summary><div>
-    <p class="drobne">Gdy pokazujesz albo wysyłasz trasę, okolica domu i garażu jest ukryta. Trasa zaczyna się wtedy dopiero poza nią. Zgłoszeń z tej okolicy nikt nie zobaczy, zawsze co najmniej 500 m wokół.</p>
+    <p class="drobne">Gdy pokazujesz albo wysyłasz trasę, okolica domu i garażu jest ukryta. Trasa zaczyna się wtedy dopiero poza nią. Zgłoszeń z tej okolicy nie zobaczy grupa ani Społeczność, zawsze co najmniej 500 m wokół.</p>
     <div class="wybor" role="group" aria-label="Promień ukrytej okolicy"><button type="button" data-ust="ukryj" value="0">Nie ukrywaj</button><button type="button" data-ust="ukryj" value="500">500 m</button><button type="button" data-ust="ukryj" value="1000">1 km</button></div>
   </div></details>
 </dialog>
@@ -349,7 +349,8 @@
 <dialog id="betaOkno" aria-labelledby="betaTytul">
   <h2 id="betaTytul" tabindex="-1" autofocus>Jesteś beta testerem</h2>
   <p class="betaWstep">To próbna wersja Gruntówek. Zmiany przychodzą często, czasem kilka razy w tygodniu, i coś może nie działać. Dzięki Tobie to naprawię.</p>
-  <p id="betaZapr" hidden>Masz zaproszenie. Zaloguj się, a wejdziesz od razu.</p>
+  <p id="betaWApce" class="zlyT" hidden></p>
+  <p id="betaZapr" hidden>Masz zaproszenie do grupy. Zaloguj się, a wejdziesz od razu.</p>
   <p id="betaBlad" class="zlyT" role="alert" hidden></p>
   <p id="betaIphone" hidden><b>iPhone:</b> zaloguj się najpierw tutaj, w Safari. Potem wybierz Udostępnij i Do ekranu początkowego, otwórz Gruntówki z nowej ikony i zaloguj się tam jeszcze raz. Link nie jest już wtedy potrzebny.</p>
   <h3>Co sprawdzić</h3>
@@ -371,6 +372,18 @@
   <div id="betaStopka"><div id="betaWejscie"><button id="betaGoogle" class="glowny" type="button">Zaloguj przez Google</button><button id="betaBez" type="button">Używaj bez logowania<span>Mapa, trasy i same patrole, bez innych zgłoszeń i grup</span></button></div><button id="betaDalej" class="glowny" type="button" hidden>Zamknij</button></div>
 </dialog>
 
+<dialog id="kopiaOkno" aria-labelledby="kopiaTytul">
+  <h2 id="kopiaTytul" tabindex="-1" autofocus>Twoje dane na koncie</h2>
+  <p>Gruntówki mogą trzymać kopię Twoich danych na serwerze. Gdy zmienisz telefon, wystarczy się zalogować i wszystko wróci.</p>
+  <h3>Co trafi na serwer</h3>
+  <ul><li>ustawienia, dom, garaż i Twoje miejsca</li><li>auta, zapisane trasy i licznik kilometrów</li><li>historia jazd ze śladem przejazdu</li><li>każdy Twój punkt ze zdjęciami, także „Tylko ja” i te blisko domu</li></ul>
+  <h3>Kto to widzi</h3>
+  <p><b>Ty i Romek, który prowadzi aplikację i serwer.</b> Grupa i Społeczność widzą tylko to, co im pokażesz, tak jak dotąd.</p>
+  <p>Miejsca, w którym teraz jesteś, i pobranych map nie wysyłam.</p>
+  <button id="kopiaTak" class="glowny" type="button">Dobrze, rób kopię</button><button id="kopiaNie" type="button">Nie, zostaw w telefonie</button>
+  <p class="drobne">Zmienisz to w każdej chwili: Grupy, Moje konto. <a href="prywatnosc.html">Więcej o prywatności</a></p>
+</dialog>
+
 <dialog id="smsOkno" aria-labelledby="smsTytul">
   <h2 id="smsTytul">Co napisać?</h2>
   <div id="smsPowody"><button class="pomoc" type="button" value="Potrzebuję pomocy! Jestem tutaj">Potrzebuję pomocy</button><button type="button" value="Kemping, nocuję tutaj">Kemping</button><button type="button" value="Postój, stoję tutaj">Postój</button><button type="button" value="Jestem tu, będę niedługo">Jestem tu, będę niedługo</button><button type="button" value="">Samo miejsce</button></div>
@@ -383,7 +396,7 @@
   <p id="trasyPusto"></p>
   <div id="trasyLista"></div>
   <button id="trasyWyczysc" type="button" hidden>Wyczyść całą historię</button>
-  <p id="trasyOpis" class="drobne">Trasy są zapisane w tym telefonie. Przy otwarciu liczę je od nowa, żeby ominęły nowe zgłoszenia.</p>
+  <p id="trasyOpis" class="drobne">Przy otwarciu liczę trasę od nowa, żeby ominęła nowe zgłoszenia.</p>
 </dialog>
 
 <dialog id="trasaOkno" aria-labelledby="trasaOknoTytul">
@@ -439,26 +452,27 @@
 </dialog>
 
 <script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=29.5"></script>
-<script src="radary.js?v=29.5"></script>
-<script src="jedz.js?v=29.5"></script>
-<script src="ustawienia.js?v=29.5"></script>
-<script src="plan.js?v=29.5"></script>
-<script src="trasy.js?v=29.5"></script>
-<script src="szukaj.js?v=29.5"></script>
-<script src="okolica.js?v=29.5"></script>
-<script src="auto.js?v=29.5"></script>
-<script src="zdjecia.js?v=29.5"></script>
-<script src="qr.js?v=29.5"></script>
-<script src="chmura.js?v=29.5"></script>
-<script src="zgloszenia.js?v=29.5"></script>
-<script src="zapis.js?v=29.5"></script>
-<script src="teren.js?v=29.5"></script>
-<script src="pogoda.js?v=29.5"></script>
-<script src="mapy.js?v=29.5"></script>
-<script src="start.js?v=29.5"></script>
-<script src="beta.js?v=29.5"></script>
-<script src="grupy.js?v=29.5"></script>
-<script src="testy.js?v=29.5"></script>
+<script src="app.js?v=29.6"></script>
+<script src="radary.js?v=29.6"></script>
+<script src="jedz.js?v=29.6"></script>
+<script src="ustawienia.js?v=29.6"></script>
+<script src="plan.js?v=29.6"></script>
+<script src="trasy.js?v=29.6"></script>
+<script src="szukaj.js?v=29.6"></script>
+<script src="okolica.js?v=29.6"></script>
+<script src="auto.js?v=29.6"></script>
+<script src="zdjecia.js?v=29.6"></script>
+<script src="qr.js?v=29.6"></script>
+<script src="chmura.js?v=29.6"></script>
+<script src="kopia.js?v=29.6"></script>
+<script src="zgloszenia.js?v=29.6"></script>
+<script src="zapis.js?v=29.6"></script>
+<script src="teren.js?v=29.6"></script>
+<script src="pogoda.js?v=29.6"></script>
+<script src="mapy.js?v=29.6"></script>
+<script src="start.js?v=29.6"></script>
+<script src="beta.js?v=29.6"></script>
+<script src="grupy.js?v=29.6"></script>
+<script src="testy.js?v=29.6"></script>
 </body>
 </html>

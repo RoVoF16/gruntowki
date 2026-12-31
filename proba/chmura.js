@@ -1,6 +1,6 @@
 'use strict';
 // Konto, grupy, wspólne zgłoszenia i trasy: przez bazę PocketBase. Bez adresu w BAZA nic się tu nie dzieje i apka działa tylko w telefonie.
-// Do bazy idą wyłącznie: ksywka, zgłoszenia i trasy z ustawieniem „Kto widzi”, auta włączone do pokazania i to, że apka jest otwarta. Położenia, historii jazd i okolicy domu nie wysyłam.
+// Innym pokazuję wyłącznie: ksywkę, zgłoszenia i trasy z ustawieniem „Kto widzi”, auta włączone do pokazania i to, że apka jest otwarta. Prywatne punkty i reszta danych idą do bazy tylko dla właściciela konta (kopia.js). Bieżącego położenia nie wysyłam.
 const BAZA = 'https://gruntowki.taile19750.ts.net';
 const EKIPA = 'gruntowkiproba-konto', LOGOWANIE = 'gruntowkiproba-logowanie', ZAPROSZENIE = 'gruntowkiproba-zaproszenie', POWROT = location.origin + location.pathname.replace(/index\.html$/, '');
 const DOBA = 864e5, BLAKNIE = ['bloto', 'kaluza', 'snieg'], CO_ILE = 2 * 60000;
@@ -16,8 +16,8 @@ const szefuje = g => g && (g.zal === ek?.id || g.rola === 'pomocnik' && g.stan =
 const czekaj = ms => new Promise(r => setTimeout(r, ms));
 async function api(sciezka, metoda = 'GET', dane, bezTokenu) {
   for (let raz = 0; ; raz++) {
-    const plik = dane instanceof FormData, r = await fetch(`${BAZA}/api/${sciezka}`, {method: metoda, cache: 'no-store', signal: AbortSignal.timeout(plik ? 60000 : 20000),
-      headers: {...(ek && !bezTokenu && {Authorization: ek.token}), ...(dane && !plik && {'Content-Type': 'application/json'})}, body: plik ? dane : dane && JSON.stringify(dane)});
+    const plik = dane instanceof FormData, tresc = plik ? dane : dane && JSON.stringify(dane), r = await fetch(`${BAZA}/api/${sciezka}`, {method: metoda, cache: 'no-store', signal: AbortSignal.timeout(plik || tresc?.length > 2e5 ? 60000 : 20000),
+      headers: {...(ek && !bezTokenu && {Authorization: ek.token}), ...(dane && !plik && {'Content-Type': 'application/json'})}, body: tresc});
     // baza prosi, żeby zwolnić
     if (r.status === 429 && raz < 3) { await czekaj(3000 + raz * 2000); continue; }
     const w = r.status === 204 ? null : await r.json().catch(() => null); if (!r.ok) throw Object.assign(new Error(w?.message || ''), {kod: r.status, pola: w?.data}); return w;
@@ -32,8 +32,10 @@ async function wszystkie(t, f, reszta = '', stron = 6) {
 // #zapros=grupa.kod; część po krzyżyku nie trafia do serwera strony
 const czytajZapr = t => { const m = String(t).match(/#zapros=([a-z0-9]{15})\.([a-z0-9]{20,40})/); return m && {g: m[1], k: m[2]}; };
 const linkZapr = (g, k) => `${POWROT}#zapros=${g}.${k}`;
+// konto zakłada się bez zaproszenia; link jest potrzebny tylko do wejścia do grupy. Kod zostaje w adresie do zalogowania, żeby „Otwórz w Chrome” z Messengera go nie zgubiło
+const bezKoduWAdresie = () => { if (czytajZapr(location.hash)) history.replaceState(null, '', location.pathname + location.search); };
 function zaprZLinku() {
-  const z = BAZA && czytajZapr(location.hash); if (!z) return; history.replaceState(null, '', location.pathname + location.search); przyjmijZapr(z);
+  const z = BAZA && czytajZapr(location.hash); if (!z) return; if (ek) bezKoduWAdresie(); przyjmijZapr(z);
 }
 function przyjmijZapr(z) {
   zachowaj(ZAPROSZENIE, {...z, kiedy: Date.now()});
@@ -59,7 +61,7 @@ async function wrocZLogowania() {
   const z = mamZapr();
   try {
     const w = await api('collections/users/auth-with-oauth2', 'POST', {provider: l.d, code: kod, codeVerifier: l.v, redirectURL: POWROT, ...(z && {createData: {grupa: z.g, kod: z.k}})}, true);
-    ek = {token: w.token, id: w.record.id, n: '', ukryj: false, obs: '', gr: [], wyslane: {}, usun: [], niema: [], jest: [], trasy: [], tr: {}, au: {}, widz: {}}; ktoJa(w.record); dz('zalogowany');
+    ek = {token: w.token, id: w.record.id, n: '', ukryj: false, obs: '', gr: [], wyslane: {}, usun: [], niema: [], jest: [], trasy: [], tr: {}, au: {}, widz: {}}; ktoJa(w.record); kontoK(); dz('zalogowany');
     // zgłoszenia sprzed logowania zostają moje, dopóki ich nie udostępnię
     for (const x of zgloszenia) if (!x.cudze && x.dla === undefined) x.dla = 'pytam';
     zgloszenia = zgloszenia.filter(x => !x.cudze); zachowaj(ZGL, zgloszenia); zachowajEk(); zachowaj(BETA, WERSJA); rysujZgl(); pokazListe(); pokazGrupy();
@@ -67,7 +69,7 @@ async function wrocZLogowania() {
     if (!ek.n) otworzKsywke(); synchronizuj();
   } catch (e) {
     dz('logowanie odrzucone: ' + (e.kod || e.name));
-    otworzBeta(!e.kod ? 'Brak połączenia z bazą. Spróbuj, gdy będzie zasięg.' : z ? 'Nie udało się założyć konta. Link mógł zostać unieważniony albo jest już komplet 10 testerów. Napisz do osoby, która Cię zaprosiła.' : 'To konto nie ma jeszcze zaproszenia. Otwórz link od osoby, która Cię zaprasza, i zaloguj się jeszcze raz.');
+    otworzBeta(!e.kod ? 'Brak połączenia z bazą. Spróbuj, gdy będzie zasięg.' : 'Nie udało się założyć konta. Może być już komplet 10 testerów. Napisz do Romka: gruntowki.app@gmail.com.');
   }
 }
 function ktoJa(r) { ek.id = r.id; ek.n = String(r.ksywka || '').slice(0, 24); }
@@ -83,15 +85,16 @@ const wyblakle = z => !!BAZA && BLAKNIE.includes(z.t) && wiekZ(z) > 14 * DOBA, w
 const zywe = z => !z.zdjete && !wygaslo(z) && !(z.t === 'patrol' && wiekZ(z) > PATROL) && (!bezKonta() || z.t === 'patrol');
 const ZOSTAJE = ['kemping', 'ognisko', 'piknik', 'widok'];
 const domyslnieDla = t => !t || ZOSTAJE.includes(t) ? '' : moje().find(g => g.r === 'spolecznosc')?.id || prywatne()[0]?.id || '';
-// dla: brak = domyślnie, 'pytam' = sprzed logowania, '' = tylko ja, inaczej numer grupy
-const dlaKogo = z => z.dla === undefined ? domyslnieDla(z.t) : z.dla === 'pytam' || !moje().some(g => g.id === z.dla) ? '' : z.dla;
+// dla: brak = domyślnie, 'pytam' = sprzed logowania, '' = tylko ja, inaczej numer grupy; blisko domu i garażu zawsze tylko ja
+const dlaKogo = z => przyDomu(z.p) ? '' : z.dla === undefined ? domyslnieDla(z.t) : z.dla === 'pytam' || !moje().some(g => g.id === z.dla) ? '' : z.dla;
 const nazwaGr = id => { const g = grupa(id); return !g ? 'Tylko ja' : g.r === 'spolecznosc' ? 'Społeczność' : g.n; };
 const podpisZ = z => JSON.stringify([z.t, z.w, z.cm || 0, z.p, z.uwaga || '', z.kiedy, dlaKogo(z)]);
 const przyDomu = p => miejsca.some(m => STALE.includes(m.n) && m.p && metrow(p, m.p) < Math.max(500, +ust.ukryj));
 // zdjęcia dodane przed wersją 29 nie mają numeru zmiany
 const wersjaF = z => z.zdjW || (z.zdj ? 1 : 0);
-const wspolne = z => !!(z.t && !z.cudze && !z.zdjete && !wygaslo(z) && !(z.t === 'patrol' && wiekZ(z) > PATROL) && dlaKogo(z) && !przyDomu(z.p));
-const doWyslania = () => ek ? zgloszenia.filter(z => { if (!wspolne(z)) return false; const w = ek.wyslane[z.id]; return !w || w.s !== podpisZ(z) || w.f !== wersjaF(z); }).length + ek.usun.length + ek.niema.length + ek.jest.length : 0;
+// na serwer idzie każdy mój punkt, a bez kopii na koncie tylko te, które ktoś poza mną widzi
+const wspolne = z => !!(z.t && !z.cudze && !z.zdjete && !(z.t === 'patrol' && wiekZ(z) > PATROL) && (kopiaDziala() || dlaKogo(z) && !wygaslo(z)));
+const doWyslania = () => ek ? zgloszenia.filter(z => { if (!wspolne(z)) return false; const w = ek.wyslane[z.id]; return !w || w.s !== podpisZ(z) || w.f !== wersjaF(z); }).length + ek.usun.length + ek.niema.length + ek.jest.length + (kopiaDziala() && Object.keys(kop.nowe).length ? 1 : 0) : 0;
 const mogeZdjac = z => !z.cudze || !ZOSTAJE.includes(z.t);
 // te funkcje woła zgloszenia.js: zgłoszenie usunięte z listy i potwierdzone po drodze
 function chmuraUsun(z) { if (!ek) return; if (z.cudze) ek.niema.push(z.sid); else if (ek.wyslane[z.id]) { ek.usun.push(ek.wyslane[z.id].sid); delete ek.wyslane[z.id]; } zachowajEk(); }
@@ -123,9 +126,9 @@ async function synchronizuj() {
   if (!ek) { pobierzPatrole(); return; } if (synTrwa) { synJeszcze = true; return; } synTrwa = true; const ja = ek, trwa = () => ek === ja;
   try {
     const w = await api('collections/users/auth-refresh', 'POST'); if (!trwa()) return; ek.token = w.token; ktoJa(w.record); zachowajEk();
-    await pobierzGrupy(); if (!trwa()) return;
-    // przestało być wspólne (zmienione „Kto widzi”, nowy dom w pobliżu, wyjście z grupy): zabieram z bazy
-    for (const z of zgloszenia) if (ek.wyslane[z.id] && !z.zdjete && !wspolne(z)) { ek.usun.push(ek.wyslane[z.id].sid); delete ek.wyslane[z.id]; } zachowajEk();
+    await pobierzGrupy(); if (!trwa()) return; await kopia(); if (!trwa()) return;
+    // przestało być wspólne (bez kopii: zmienione „Kto widzi”, nowy dom w pobliżu, wyjście z grupy; albo wyłączona kopia): zabieram z bazy. Gdy nie wiem, czy kopia działa, prywatnych nie ruszam
+    for (const z of zgloszenia) if (ek.wyslane[z.id] && !z.zdjete && !wspolne(z) && (kopPewna || !kop.znak)) { ek.usun.push(ek.wyslane[z.id].sid); delete ek.wyslane[z.id]; } zachowajEk();
     await kolejka('usun', s => api(`${wpisy('zgloszenia')}/${s}`, 'DELETE'));
     await kolejka('niema', s => api(`${wpisy('zgloszenia')}/${s}`, 'PATCH', {aktualne: false, zdjal: ek.id}));
     await kolejka('jest', s => api(`${wpisy('zgloszenia')}/${s}`, 'PATCH', {potwierdzono: naDate(Date.now())}));
@@ -135,7 +138,7 @@ async function synchronizuj() {
   } catch (e) {
     dz('łączność: ' + (e.kod ? `${e.kod} ${e.message}` : e.name));
     if (trwa()) { if (e.kod === 401) { wyloguj(); podpisz('Zaloguj się jeszcze raz', 4000); } else synBlad = e.kod ? 'Baza nie przyjęła zmian. Spróbuję ponownie.' : 'Brak połączenia. Wyślę, gdy wróci zasięg.'; }
-  } finally { synTrwa = false; zachowajEk(); pokazGrupy(); podpiszMenuZ(); if (synJeszcze) { synJeszcze = false; chmuraPozniej(); } }
+  } finally { synTrwa = false; zachowajEk(); pokazGrupy(); podpiszMenuZ(); pytajOKopie(); if (synJeszcze) { synJeszcze = false; chmuraPozniej(); } }
 }
 async function pobierzGrupy() {
   const mnie = await wszystkie('czlonkostwa', `uzytkownik="${ek.id}"`), wszedl = async (g, reszta) => mnie.push(await api(wpisy('czlonkostwa'), 'POST', {grupa: g, uzytkownik: ek.id, rola: 'czlonek', stan: 'czlonek', ...reszta}));
@@ -177,20 +180,22 @@ async function wyslijAuta() {
   }
 }
 // wpisy z bazy sprawdzam tak samo ostrożnie jak te z linku
-function zBazyZ(r) {
+function zBazyZ(r, moj) {
   const p = [Number(r.polozenie?.lon), Number(r.polozenie?.lat)], k = Math.max(Date.parse(r.zgloszono) || Date.parse(r.created) || 0, Date.parse(r.potwierdzono) || 0), t = r.rodzaj; if (!Object.hasOwn(CO, t)) return null;
   const z = {id: 'e' + r.id, sid: r.id, g: CO[t].g, t, w: CO[t].jak?.includes(r.jak) ? r.jak || '' : '', cm: CM.includes(r.cm) ? r.cm : 0, p, kiedy: Math.min(Date.now(), k), uwaga: String(r.opis || '').slice(0, 120), cudze: kto(r), gr: r.grupa, dod: Date.parse(r.created) || 0, foto: (Array.isArray(r.zdjecia) ? r.zdjecia : []).filter(x => typeof x === 'string').slice(0, ILE_ZDJEC)};
-  return poprawneZ(z) && p[0] > 13 && p[0] < 25 && p[1] > 48 && p[1] < 56 && zywe(z) ? z : null;
+  return poprawneZ(z) && (moj && t !== 'patrol' || p[0] > 13 && p[0] < 25 && p[1] > 48 && p[1] < 56 && zywe(z)) ? z : null;
 }
 async function pobierzZgl() {
   const l = await wszystkie('zgloszenia', 'aktualne=true', '&sort=-created&expand=autor');
-  if (!ek) return;
+  if (!ek) return; const przedP = JSON.stringify(zgloszenia);
   // nowy telefon albo ponowne logowanie: moje wpisy z bazy łączę z tymi w telefonie, a brakujące dokładam
   for (const r of l) if (r.autor === ek.id && !ek.usun.includes(r.id)) {
-    const z = zgloszenia.find(z => !z.cudze && z.id === r.klucz); if (z) { if (!ek.wyslane[z.id]) { ek.wyslane[z.id] = {sid: r.id, s: '', f: wersjaF(z)}; z.dla = r.grupa; } continue; }
-    const n = zBazyZ(r); if (!n) continue; const {cudze, gr, dod, ...m} = n; Object.assign(m, {id: r.klucz, dla: r.grupa}); zgloszenia.push(m); ek.wyslane[m.id] = {sid: r.id, s: podpisZ(m), f: 0};
+    const z = zgloszenia.find(z => !z.cudze && z.id === r.klucz); if (z) { if (!ek.wyslane[z.id]) { ek.wyslane[z.id] = {sid: r.id, s: '', f: wersjaF(z)}; if (!kopiaDziala()) z.dla = r.grupa; } if (!z.zdj && r.zdjecia?.length) z.foto = r.zdjecia.slice(0, ILE_ZDJEC); continue; }
+    // usunięty na innym telefonie: kopia o tym wie, więc nie wraca
+    if (kopiaDziala() && kop.us.punkty?.[r.klucz]) { ek.usun.push(r.id); continue; }
+    const n = zBazyZ(r, true); if (!n) continue; const {cudze, gr, dod, ...m} = n; Object.assign(m, {id: r.klucz, dla: r.grupa}); zgloszenia.push(m); ek.wyslane[m.id] = {sid: r.id, s: podpisZ(m), f: 0};
   }
-  const mojeS = new Set(l.filter(r => r.autor === ek.id).map(r => r.id)), obce = l.filter(r => r.autor !== ek.id && !ek.niema.includes(r.id)).map(zBazyZ).filter(Boolean), bylo = new Set(zgloszenia.map(z => z.id));
+  const mojeS = new Set(l.filter(r => r.autor === ek.id).map(r => r.id)), obce = l.filter(r => r.autor !== ek.id && !ek.niema.includes(r.id)).map(r => zBazyZ(r)).filter(Boolean), bylo = new Set(zgloszenia.map(z => z.id));
   // ktoś potwierdził, że mojej przeszkody już nie ma: znika z mapy, przez 7 dni mogę ją przywrócić
   for (const z of [...zgloszenia]) {
     const w = ek.wyslane[z.id]; if (!w || mojeS.has(w.sid)) { if (z.zdjete && w) { delete z.zdjete; delete z.zdjal; } continue; }
@@ -200,6 +205,7 @@ async function pobierzZgl() {
     if (!r) { delete ek.wyslane[z.id]; z.dla = ''; continue; } if (r.aktualne) continue;
     z.zdjete = Date.now(); z.zdjal = String(r.expand?.zdjal?.ksywka || 'Ktoś').slice(0, 24); podpisz(`${z.zdjal}: ${nazwaZ(z).toLowerCase()}, już nie ma`, 4000);
   }
+  if (JSON.stringify(zgloszenia) !== przedP) { zachowaj(ZGL, zgloszenia); rysujZgl(); }
   wstaw(obce, bylo);
 }
 // to samo miejsce zgłoszone przeze mnie i przez kogoś: na mapie zostaje moje
@@ -216,7 +222,7 @@ function wstaw(obce, bylo) {
 let patTrwa = false;
 async function pobierzPatrole() {
   if (!bezKonta() || patTrwa) return; patTrwa = true;
-  try { const w = await api(`${wpisy('zgloszenia')}?perPage=200&sort=-created&${filtr('rodzaj="patrol"')}`, 'GET', null, true); if (bezKonta()) wstaw(w.items.map(zBazyZ).filter(Boolean), new Set()); synKiedy = Date.now(); } catch (e) { dz('patrole: ' + (e.kod || e.name)); } finally { patTrwa = false; }
+  try { const w = await api(`${wpisy('zgloszenia')}?perPage=200&sort=-created&${filtr('rodzaj="patrol"')}`, 'GET', null, true); if (bezKonta()) wstaw(w.items.map(r => zBazyZ(r)).filter(Boolean), new Set()); synKiedy = Date.now(); } catch (e) { dz('patrole: ' + (e.kod || e.name)); } finally { patTrwa = false; }
 }
 // zdjęcia innych: miniatury z bazy, duże dopiero po dotknięciu
 async function zdjeciaZBazy(z, pole) {
@@ -235,7 +241,7 @@ function zBazyT(r) {
 }
 async function pobierzTrasy() {
   const l = await wszystkie('trasy', '', '&sort=-created&expand=autor', 1); if (!ek) return; const sa = new Map(l.map(r => [r.id, r]));
-  let dosz = false; for (const r of l) if (r.autor === ek.id && !Object.values(ek.tr).some(w => w.sid === r.id)) { if (!trasy.some(t => t.id === r.klucz)) { const t = zBazyT(r); if (!t) continue; const {sid, gr, dod, kto, ...m} = t; trasy.push({...m, id: r.klucz}); dosz = true; } ek.tr[r.klucz] = {sid: r.id, g: r.grupa}; }
+  let dosz = false; for (const r of l) if (r.autor === ek.id && !(kopiaDziala() && kop.us.trasy?.[r.klucz]) && !Object.values(ek.tr).some(w => w.sid === r.id)) { if (!trasy.some(t => t.id === r.klucz)) { const t = zBazyT(r); if (!t) continue; const {sid, gr, dod, kto, ...m} = t; trasy.push({...m, id: r.klucz}); dosz = true; } ek.tr[r.klucz] = {sid: r.id, g: r.grupa}; }
   if (dosz) zachowajTrasy();
   ek.trasy = l.filter(r => r.autor !== ek.id).map(zBazyT).filter(Boolean); for (const [k, w] of Object.entries(ek.tr)) if (!sa.has(w.sid)) delete ek.tr[k]; zachowajEk();
   if (!$('trasyDialog').contains(document.activeElement) || document.activeElement.tagName !== 'INPUT') pokazTrasy();

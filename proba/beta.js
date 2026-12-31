@@ -2,9 +2,11 @@
 // Beta testy: powitanie przed logowaniem, lista rzeczy do sprawdzenia i wysyłanie uwag z dziennikiem.
 const BETA = 'gruntowkiproba-beta', UWAGI = 'gruntowkiproba-uwagi', MAIL = 'gruntowki.app@gmail.com';
 $('wersja').textContent = `Wersja ${WERSJA}, próbna (beta)`;
+// okienko przeglądarki w Messengerze, Facebooku albo Instagramie: Google nie pozwala się w nim logować
+const W_APCE = /FBAN|FBAV|FB_IAB|Messenger|Instagram/i.test(navigator.userAgent); $('betaWApce').textContent = `Google nie pozwala logować się w okienku Messengera, Facebooka ani Instagrama. Dotknij menu w rogu i wybierz otwarcie w przeglądarce ${IPHONE ? 'Safari' : 'Chrome'}, a potem zaloguj się tam.`;
 function otworzBeta(blad) {
   if (!BAZA) return; const o = $('betaOkno'), z = mamZapr();
-  $('betaBlad').hidden = !blad; $('betaBlad').textContent = blad || ''; $('betaZapr').hidden = !z || !!ek; $('betaIphone').hidden = !IPHONE || !!ZAINSTALOWANA || !!ek; $('betaWejscie').hidden = !!ek; $('betaDalej').hidden = !ek;
+  $('betaBlad').hidden = !blad; $('betaBlad').textContent = blad || ''; $('betaZapr').hidden = !z || !!ek; $('betaIphone').hidden = !IPHONE || !!ZAINSTALOWANA || !!ek; $('betaWApce').hidden = !W_APCE || !!ek; $('betaWejscie').hidden = !!ek; $('betaDalej').hidden = !ek;
   menu(false); if (!o.open) o.showModal(); o.scrollTop = 0;
 }
 $('betaGoogle').onclick = zaloguj; $('betaDalej').onclick = () => $('betaOkno').close();

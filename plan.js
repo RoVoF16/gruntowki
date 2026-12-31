@@ -72,7 +72,7 @@ function przelicz(dopasuj = false, zWariantem = false) {
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=28.4');
+    liczydlo = new Worker('trasa.js?v=28.5');
     liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; plan.liczy = false; if (plan.dalej && data.blad) { plan.dalej = false; podpisz('Stąd nie znam drogi. Pokazuję całą trasę', 5000); przelicz(); return; } plan.dalej = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) { pobierzWzdluz(data.czesci); if (!plan.otwarty) pobierzMape(data.czesci.flatMap(c => c.p)); } if (plan.jedzPo && data.czesci) $('planGotowe').onclick(); else if (plan.dopasuj && data.czesci && mapa) pokazCala(); plan.jedzPo = false; };
     liczydlo.onerror = () => { plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }
@@ -88,11 +88,11 @@ function pozostale(minalem) {
   return zostaly;
 }
 function trasaStad(tu, minalem, stare) { const l = pozostale(minalem); if (l) liczStad(tu, l, stare); }
-// kurs: ostatni znany, także w korku; po dłuższym postoju już go nie ufam. stare: ulice trasy, z której kierowca sam zjechał
+// kurs: ostatni znany, także w korku; po dłuższym postoju już go nie ufam. stare: ulice trasy, z której kierowca sam zjechał, mniejsze: wcześniej zjechał w mieście z głównej w mniejszą
 function liczStad(tu, zostaly, stare = null) {
   const ost = zostaly[zostaly.length - 1], wraca = plan.powrot && !(ost[0] === plan.skad[0] && ost[1] === plan.skad[1]);
   plan.uzyte = zostaly; plan.od = tu; plan.dopasuj = false;
-  liczydlo.postMessage({nr: ++plan.nr, punkty: [tu, ...zostaly], cel: plan.cel, niepewne: plan.niepewne, powrot: wraca ? plan.powrot : '', koniec: plan.skad, wariant: plan.wariant, jeden: true, kurs: Date.now() - jechalem < 120000 ? kurs : null, szybko: srednia > 4, stare, ...warunki()});
+  liczydlo.postMessage({nr: ++plan.nr, punkty: [tu, ...zostaly], cel: plan.cel, niepewne: plan.niepewne, powrot: wraca ? plan.powrot : '', koniec: plan.skad, wariant: plan.wariant, jeden: true, kurs: Date.now() - jechalem < 120000 ? kurs : null, szybko: srednia > 4, stare, mniejsze: !!jazdaPo?.w?.mniejsze, ...warunki()});
 }
 function opisTrasy() {
   const w = plan.wynik;

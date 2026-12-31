@@ -1,9 +1,10 @@
 'use strict';
-// Okienko ustawień oraz moje miejsca: dom, garaż i własne. Wszystko zostaje w pamięci telefonu.
+// Okienko ustawień oraz moje miejsca: dom, garaż i własne. Zapisane w telefonie, a po zalogowaniu także w kopii na koncie (kopia.js).
 const USTAW = 'gruntowkiproba-ustawienia', MIEJSCA = 'gruntowkiproba-miejsca';
 const ust = {paliwo: true, ocenaRadar: true, stromo: true, pytajNiepewne: true, obszary: true, przechyl: false, zapisJazdy: true, znacznik: 'strzalka', tryb: 'auto', pikPrzeszkoda: true, ostrzegaj: true, rada: true, podklad: 'mapa', zolte: true, czerwone: true, pokZgl: true, pokRad: true, pikPredkosc: true, pikRadar: true, pikTrasa: true, zapowiedz: true, glos: '', glosnosc: 'reczna', zoomSkret: true, zoomPredkosc: true, kolor: 'niebieska', przyciski: 'zwykle', ukryj: '500'};
+const UST0 = {...ust};
 const wczytaj = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
-const zachowaj = (k, w) => { try { localStorage.setItem(k, JSON.stringify(w)); } catch {} };
+const zachowaj = (k, w) => { try { localStorage.setItem(k, JSON.stringify(w)); } catch {} window.kopiaZmiana?.(k); };
 for (const [k, w] of Object.entries(wczytaj(USTAW, {}))) if (typeof ust[k] === typeof w) ust[k] = w;
 
 /* ---------- ustawienia ---------- */

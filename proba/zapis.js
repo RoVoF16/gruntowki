@@ -1,5 +1,5 @@
 'use strict';
-// Zapis jazdy: rusza sam, gdy auto jedzie, a na koniec pokazuje podsumowanie. Ślad i liczby zostają w telefonie, przy przejeździe w historii.
+// Zapis jazdy: rusza sam, gdy auto jedzie, a na koniec pokazuje podsumowanie. Ślad i liczby są przy przejeździe w historii: w telefonie i w kopii na koncie.
 // jazdaZ: {od, ost: czasy, p: [x, y, …] ×100000, m: metry, s: sekundy w ruchu, vmax, grunt: metry gruntówkami, wzn: metry w górę, h: ostatnia wysokość, celN}
 const JAZDA = 'gruntowkiproba-jazda', PRZERWA = 30 * 60000;
 let jazdaZ = wczytaj(JAZDA, null), jadeOd = 0, zapisanaZ = 0, gruntPrzed = grunt, doPodsumowania = false, pytamPrzerwa = false;

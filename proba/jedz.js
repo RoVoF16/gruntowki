@@ -5,7 +5,7 @@ let mowi = true, jazdaPo = null;
 try { mowi = localStorage.getItem(GLOS) !== '0'; } catch {}
 const pokazGlos = () => { $('glosNaw').setAttribute('aria-checked', mowi); $('cisza').setAttribute('aria-pressed', !mowi); };
 $('cisza').onclick = () => { $('glosNaw').onclick(); podpisz(mowi ? 'Głos włączony' : 'Głos wyciszony'); };
-$('glosNaw').onclick = () => { mowi = !mowi; try { localStorage.setItem(GLOS, mowi ? '1' : '0'); } catch {} pokazGlos(); if (mowi) powiedz('Głos włączony.'); else mowa?.cancel(); };
+$('glosNaw').onclick = () => { mowi = !mowi; try { localStorage.setItem(GLOS, mowi ? '1' : '0'); } catch {} window.kopiaZmiana?.(USTAW); pokazGlos(); if (mowi) powiedz('Głos włączony.'); else mowa?.cancel(); };
 pokazGlos();
 const mow = t => { if (mowi) powiedz(t); };
 
@@ -13,7 +13,7 @@ const OPIS = {prosto: 'prosto', lekkoP: 'lekko w prawo', lekkoL: 'lekko w lewo',
   zjazd: 'zjazd w prawo', trzymajP: 'trzymaj się prawej', trzymajL: 'trzymaj się lewej', zawroc: 'zawróć', niepewna: 'niepewna droga', meta: 'meta', punkt: 'Twój punkt'};
 const opisz = s => s.t === 'rondo' ? `rondo, ${s.zjazd}. zjazd` : OPIS[s.t];
 const PORZADKOWE = ['', 'pierwszy', 'drugi', 'trzeci', 'czwarty', 'piąty', 'szósty', 'siódmy', 'ósmy'];
-const wypowiedz = s => s.t === 'rondo' ? `na rondzie ${PORZADKOWE[s.zjazd] || s.zjazd + '.'} zjazd` : s.t === 'niepewna' ? 'niepewna droga, sprawdź znaki' : s.t === 'punkt' ? 'dojedziesz do swojego punktu' : s.t === 'zjazd' ? 'zjedź w prawo zjazdem' : OPIS[s.t];
+const wypowiedz = s => s.t === 'rondo' ? `na rondzie ${PORZADKOWE[s.zjazd] || s.zjazd + '.'} zjazd` : s.t === 'niepewna' ? 'niepewna droga, sprawdź znaki' : s.t === 'punkt' ? 'dojedziesz do swojego punktu' : s.t === 'zjazd' ? 'zjedź w prawo zjazdem' : s.t === 'zawroc' ? 'zawróć tam, gdzie wolno' : OPIS[s.t];
 const NAW = {asfalt: 'asfalt', wolno: 'gruntowa', niepewna: 'niepewna'};
 // strzałki okienka, w układzie 48×48
 const STRZALKA = {prosto: 'M24 43V9M14 18 24 8l10 10', lekkoP: 'M18 43V28L33 13M20 11h14v14', prawo: 'M14 43V26a8 8 0 0 1 8-8h17M30 8l10 10-10 10', ostroP: 'M14 43V12l19 19M34 17v15H19', trzymajP: 'M16 43V30L32 14V7M23 14l9-9 9 9',
@@ -107,9 +107,10 @@ function prowadz(c, v) {
   const kaw = kurs == null || j.dl - j.gdzie < 40 ? [] : kawalek(j, j.gdzie, j.gdzie + 15), k0 = kaw[0], k1 = kaw[kaw.length - 1];
   const tylem = kaw.length > 1 && kat(Math.atan2((k1[0] - k0[0]) * JX, (k1[1] - k0[1]) * JY) * 180 / Math.PI, kurs) > 135;
   j.tyl = tylem ? (j.tyl || (j.szukam && j.gdzie < 30 ? 2 : 0)) + (j.gdzie < 30 && j.szukam || v > 1.5 ? 1 : 0) : 0;
-  // w mieście kierowca, który jedzie w drugą stronę, pewnie wie, co robi: liczę nową trasę; „Zawróć” zostaje, gdy od tego zaczyna się świeżo policzona
-  if (j.tyl >= 3 && v > 1.5 && !(j.szukam && j.gdzie < 30) && wMiescie(j) && !(metry - j.probaM < 200)) { j.pytane = j.miasto = true; j.tu = [px, py]; rysujSkret(null); nowaStad(); return; }
-  if (j.tyl >= 3) { if (!j.zawrocone) { j.zawrocone = true; mow('Zawróć.'); } pokazSkret({t: 'zawroc'}, 0, 'trasa prowadzi w drugą stronę'); $('skretM').textContent = 'Zawróć'; rysujSkret(null); pokazCel(); return; }
+  // w mieście i na trasie samym asfaltem nie każę zawracać: liczę nową trasę w tę stronę, w którą jedzie auto
+  // zawracanie zostaje, gdy świeżo policzona trasa od niego się zaczyna (ślepa droga, blokada), i na wycieczce gruntówkami; miejsca nie wskazuję, bo znaku mogę nie znać
+  if (j.tyl >= 3 && v > 1.5 && !(j.szukam && j.gdzie < 30) && (wMiescie(j) || plan.cel <= 5) && !(metry - j.probaM < 200)) { j.pytane = j.miasto = true; j.tu = [px, py]; rysujSkret(null); nowaStad(); return; }
+  if (j.tyl >= 3) { if (!j.zawrocone) { j.zawrocone = true; mow('Zawróć, gdy będzie to możliwe.'); } pokazSkret({t: 'zawroc'}, 0, 'gdy będzie to możliwe'); $('skretM').textContent = 'Zawróć'; rysujSkret(null); pokazCel(); return; }
   if (!tylem) j.zawrocone = false;
   const s = j.skrety[j.i]; pokazCel();
   if (!s) return;
