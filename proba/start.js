@@ -19,9 +19,10 @@ function pokazTlo(nr) {
   nowy.onload = zmien; $('startTlo').classList.toggle('odRazu', !stary.src); nowy.src = `../tla/${nr + 1}.webp`; $('startObraz').textContent = TLA[nr]; $('startObraz').setAttribute('aria-label', `Obrazek: ${TLA[nr]}. Pokaż następny`); opiszTlo();
 }
 function opiszTlo() {
-  $('startStoi').textContent = tlo.stoi ? 'Zmieniaj powoli' : 'Zostaw ten'; clearInterval(tloTik);
+  $('startStoi').setAttribute('aria-checked', !tlo.stoi); clearInterval(tloTik);
   if (naStarcie() && !tlo.stoi && !bezRuchu.matches) tloTik = setInterval(() => { if (document.visibilityState === 'visible' && !document.querySelector('dialog[open]')) pokazTlo((tlo.nr + 1) % TLA.length); }, TLO_CO);
 }
+$('startWersja').textContent = `Wersja testowa ${WERSJA}`;
 $('startObraz').onclick = () => pokazTlo((tlo.nr + 1) % TLA.length);
 $('startStoi').onclick = () => { tlo.stoi = !tlo.stoi; zachowaj(TLO, tlo); opiszTlo(); };
 
