@@ -34,15 +34,15 @@ const pole = (napis, wart, max, id, reszta = {}) => { const i = Object.assign(do
 const wybierak = (l, teraz, f, opis) => { const w = T('div', 'wybor', l.map(([v, n]) => { const b = P(n, () => f(v)); b.setAttribute('aria-pressed', v === teraz); return b; })); w.setAttribute('role', 'group'); w.setAttribute('aria-label', opis); return w; };
 const przelacznik = (n, stan, f) => { const b = P('', f, 'przel'); b.setAttribute('role', 'switch'); b.setAttribute('aria-checked', !!stan); b.append(T('i'), n); return b; };
 
-function kafel(g, klasa) {
+function kafelGrupy(g, klasa) {
   const n = noweW(g.id) + (szefuje(g) ? g.ludzie.filter(l => l.stan === 'prosba').length : 0);
   const b = P('', () => { idzDo({co: 'grupa', id: g.id}); }, 'kafelG ' + klasa); b.append(T('span', 'kG1', T('span', '', T('b', '', klasa === 'moja' ? 'Moja grupa' : 'Społeczność'), T('i', '', klasa === 'moja' ? g.n : 'Wszyscy, którzy mają konto')), n && T('em', '', `${n} ${n === 1 ? 'nowa' : n < 5 ? 'nowe' : 'nowych'}`)), T('span', 'kG2', T('span', '', T('b', '', String(g.online)), ` online z ${osoby(g.osob)}`), rys('<path d="M17 8l16 16-16 16"/>', 5))); return b;
 }
 const EKRANY = {
   glowny() {
     const [g, ...inne] = prywatne(), sp = spolecznosc(), czeka = ek.gr.filter(x => x.stan === 'prosba'), doW = doWyslania(); let moja;
-    if (g) moja = kafel(g, 'moja'); else { moja = P('', () => idzDo({co: 'nowa', wejscie: 'ukryta'}), 'kafelG moja pusta'); moja.append(T('span', 'kG1', T('span', '', T('b', '', 'Moja grupa'), T('i', '', 'Nie masz jeszcze grupy. Załóż ją i zaproś znajomych.'))), T('span', 'kG2', T('span', '', 'Załóż grupę'), rys('<path d="M24 9v30M9 24h30"/>', 6))); }
-    return ['Grupy', null, moja, sp ? kafel(sp, 'spol') : T('p', 'drobne', 'Łączę ze Społecznością…'),
+    if (g) moja = kafelGrupy(g, 'moja'); else { moja = P('', () => idzDo({co: 'nowa', wejscie: 'ukryta'}), 'kafelG moja pusta'); moja.append(T('span', 'kG1', T('span', '', T('b', '', 'Moja grupa'), T('i', '', 'Nie masz jeszcze grupy. Załóż ją i zaproś znajomych.'))), T('span', 'kG2', T('span', '', 'Załóż grupę'), rys('<path d="M24 9v30M9 24h30"/>', 6))); }
+    return ['Grupy', null, moja, sp ? kafelGrupy(sp, 'spol') : T('p', 'drobne', 'Łączę ze Społecznością…'),
       inne.map(x => wierszG(x.n, `${x.online} online z ${osoby(x.osob)}`, () => idzDo({co: 'grupa', id: x.id}), noweW(x.id))), czeka.map(x => wierszG(x.n, 'Prośba wysłana, czeka na przyjęcie', () => { if (confirm('Wycofać prośbę?')) zrob(() => api(`${wpisy('czlonkostwa')}/${x.cz}`, 'DELETE')); })),
       T('h3', '', 'Inne'), T('div', 'dwa', P('Znajdź grupę', () => { znalezione = null; idzDo({co: 'szukaj'}); }), P('Załóż nową grupę', () => idzDo({co: 'nowa', wejscie: 'ukryta'}))), wierszG(ek.n, 'Moje konto: ksywka, widoczność, wylogowanie', () => idzDo({co: 'konto'})),
       T('p', 'drobne', synBlad || (doW ? `Do wysłania: ${doW}` : synKiedy ? `Wszystko wysłane. Sprawdzone ${dawno(synKiedy)}.` : 'Łączę się z bazą…'))];

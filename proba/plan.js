@@ -72,7 +72,7 @@ function przelicz(dopasuj = false, zWariantem = false) {
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=29.7');
+    liczydlo = new Worker('trasa.js?v=29.8');
     liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; dz(data.blad ? 'trasa: błąd ' + data.blad : `trasa: ${Math.round(data.metry / 1000)} km, liczona ${((Date.now() - plan.liczeOd) / 1000).toFixed(1)} s`); plan.liczy = false; if (plan.dalej && data.blad) { plan.dalej = false; podpisz('Stąd nie znam drogi. Pokazuję całą trasę', 5000); przelicz(); return; } plan.dalej = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) { pobierzWzdluz(data.czesci); if (!plan.otwarty) pobierzMape(data.czesci.flatMap(c => c.p)); } if (plan.jedzPo && data.czesci) $('planGotowe').onclick(); else if (plan.dopasuj && data.czesci && mapa) pokazCala(); plan.jedzPo = false; };
     liczydlo.onerror = e => { dz('trasa: BŁĄD ' + e.message); plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }
@@ -212,7 +212,7 @@ function rysuj() {
   if (warstwyTrasy) { mapa.getSource('inne').setData(inne); mapa.getSource('trasa').setData(dane); mapa.getSource('minione').setData(stare); mapa.getSource('doDrogi').setData(doDrogi); return; }
   warstwyTrasy = true; mapa.addSource('inne', {type: 'geojson', data: inne});
   mapa.addSource('minione', {type: 'geojson', data: stare}); mapa.addSource('trasa', {type: 'geojson', data: dane}); mapa.addSource('doDrogi', {type: 'geojson', data: doDrogi});
-  const przed = mapa.getStyle().layers.find(w => w.type === 'symbol')?.id, w = (a, b) => ['interpolate', ['linear'], ['zoom'], 9, a, 15, b], uklad = {'line-join': 'round', 'line-cap': 'round'};
+  const przed = nadMostami(), w = (a, b) => ['interpolate', ['linear'], ['zoom'], 9, a, 15, b], uklad = {'line-join': 'round', 'line-cap': 'round'};
   const warstwa = (id, source, paint, reszta = {}) => mapa.addLayer({id, type: 'line', source, layout: uklad, paint, ...reszta}, przed);
   warstwa('inne-obrys', 'inne', {'line-color': '#fff', 'line-width': w(6, 13), 'line-opacity': .8}); warstwa('inne-linia', 'inne', {'line-color': '#6f86b8', 'line-width': w(3.5, 9)});
   mapa.on('click', e => { if (!plan.otwarty || dotknijOkolicy(e.point)) return; const przy = (r, id) => mapa.queryRenderedFeatures([[e.point.x - r, e.point.y - r], [e.point.x + r, e.point.y + r]], {layers: [id]}), f = przy(4, 'inne-linia')[0] || !przy(4, 'trasa-wstega').length && przy(16, 'inne-linia')[0]; if (f) wybierzWariant(f.properties.id); });

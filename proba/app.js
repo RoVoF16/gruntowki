@@ -4,7 +4,7 @@
 const CEL_MIN = 20;          // tyle ma trwać próba
 const DOPUSZCZALNA = 10;     // dłuższa przerwa GPS (w sekundach) oznacza, że się zatrzymał
 const KLUCZ = 'gruntowkiproba-proba';
-const WERSJA = 29.7;
+const WERSJA = 29.8;
 const $ = id => document.getElementById(id);
 const pl = (x, m = 0) => x.toLocaleString('pl-PL', {minimumFractionDigits: m, maximumFractionDigits: m});
 const zegar = s => { s = Math.floor(s); return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`; };
@@ -149,11 +149,16 @@ async function dociagnij() {
   } catch {} finally { doczytuje = false; if (jeszczeRaz) { jeszczeRaz = false; dociagnij(); } }
 }
 let zieloneLinie = [];          // te same linie co na mapie, do liczenia kilometrów gruntówkami
+// drogi i trasa idą nad mosty z mapy: mosty są w niej nad strzałkami jednego kierunku, czyli nad pierwszą warstwą z napisami
+function nadMostami() {
+  const l = mapa.getStyle().layers, o = l.findLastIndex(w => /^bridge_/.test(w.id));
+  return (l.slice(o + 1).find(w => w.source === 'openmaptiles') || l.find(w => w.type === 'symbol'))?.id;
+}
 async function dodajDrogi() {
   const pusto = {type: 'FeatureCollection', features: []};
   mapa.addSource('wolno', {type: 'geojson', attribution: 'Drogi: BDOT10k (GUGiK), © OpenStreetMap', data: pusto});
   mapa.addSource('drogi', {type: 'geojson', data: pusto}); mapa.addSource('dzialki', {type: 'geojson', data: pusto});
-  const przed = mapa.getStyle().layers.find(w => w.type === 'symbol')?.id;
+  const przed = nadMostami();
   const jest = s => ['==', ['get', 's'], s];
   // z daleka tylko zielone, bliżej żółte, na końcu zakazy
   const krycie = (zr, k) => zr === 'wolno' ? k : ['step', ['zoom'], 0, 11, ['case', jest('zakaz'), 0, k], 12, k];
