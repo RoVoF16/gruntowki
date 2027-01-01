@@ -14,11 +14,11 @@
 <meta name="apple-mobile-web-app-title" content="Gruntówki próba">
 <link rel="stylesheet" href="../czcionki/czcionki.css?v=1">
 <link rel="stylesheet" href="../silnik/maplibre-gl.css?v=4.7.1">
-<link rel="stylesheet" href="styl.css?v=30">
+<link rel="stylesheet" href="styl.css?v=31">
 </head>
 <body class="start">
 <script>if (location.hash.length > 1 && !location.hash.startsWith('#zapros=')) document.body.className = '';</script>
-<script src="dziennik.js?v=30"></script>
+<script src="dziennik.js?v=31"></script>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
 <div id="krag" hidden></div>
 <p id="brakmapy" hidden>Brak zasięgu, więc nie ma podkładu mapy. GPS i drogi działają.</p>
@@ -356,6 +356,25 @@
   <div id="grupyTresc"></div>
 </dialog>
 
+<dialog id="czatOkno" aria-labelledby="czatTytul">
+  <div id="czatGora"><button id="czatWstecz" type="button" aria-label="Wróć"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M31 8 15 24l16 16"/></svg></button><div><h2 id="czatTytul"></h2><span id="czatIlu"></span></div><button id="czatCisza" type="button" aria-pressed="false"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M10 35V21a14 14 0 0 1 28 0v14l3 3H7ZM20 43h8"/><path class="skresC" d="M6 6l36 36"/></svg></button></div>
+  <div id="czatPrzyp" hidden><button id="czatPrzypIdz" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M17 6h14M20 6v14l-7 8h22l-7-8V6M24 28v15"/></svg><span id="czatPrzypTekst"></span></button><button id="czatPrzypUsun" type="button" aria-label="Odepnij">×</button></div>
+  <p id="czatStan" role="status"></p>
+  <div id="czatLista" role="log" aria-label="Wiadomości"></div>
+  <div id="czatJazda" hidden><p>W czasie jazdy nie piszemy.</p><div class="dwa"><button id="czatCzytaj" type="button">Przeczytaj ostatnią</button><button id="czatJade" class="tak" type="button">Jadę</button></div></div>
+  <div id="czatGotowe" role="group" aria-label="Gotowe teksty"></div>
+  <div id="czatDol" hidden><span id="czatDolTekst"></span><button id="czatDolUsun" type="button" aria-label="Usuń załącznik">×</button></div>
+  <form id="czatPisz"><button id="czatPlus" type="button" aria-label="Dołącz zdjęcie, miejsce albo trasę"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linecap="round"><path d="M24 9v30M9 24h30"/></svg></button><textarea id="czatPole" rows="1" maxlength="1000" aria-label="Wiadomość" placeholder="Napisz do grupy"></textarea><button id="czatWyslij" type="submit" aria-label="Wyślij" disabled><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.5" stroke-linejoin="round" stroke-linecap="round"><path d="M6 24 42 7l-9 34-10-13ZM23 28 42 7"/></svg></button></form>
+  <input id="czatPlik" type="file" accept="image/*" hidden>
+</dialog>
+<dialog id="czatArkusz" aria-labelledby="czatArkuszTytul"><h2 id="czatArkuszTytul" tabindex="-1" autofocus></h2><div id="czatArkuszTresc"></div><button type="button" data-zamknij>Zamknij</button></dialog>
+<dialog id="prywOkno" class="zasady" aria-labelledby="prywTytul">
+  <h2 id="prywTytul" tabindex="-1" autofocus>Nowe: czat i zaproszenia</h2>
+  <p>Zmieniła się strona <a href="prywatnosc.html">Prywatność</a>. Najważniejsze:</p>
+  <ul><li>Wiadomości z czatu widzi Twoja grupa. Znikają po 90 dniach.</li><li>Grupa widzi, że przeczytałeś wiadomość.</li><li>Miejsce trafia na czat tylko wtedy, gdy sam je wyślesz.</li><li>Założyciele grup mogą Cię zaprosić po ksywce. Wyłączysz to w „Moje konto”.</li><li>Czat leży na serwerze i nie jest szyfrowany między telefonami, więc administrator ma do niego dostęp. Zagląda tylko do naprawy, po zgłoszeniu albo na Twoją prośbę.</li></ul>
+  <button id="prywDobrze" type="button">Dobrze</button>
+</dialog>
+
 <dialog id="betaOkno" aria-labelledby="betaTytul">
   <h2 id="betaTytul" tabindex="-1" autofocus>Jesteś beta testerem</h2>
   <p class="betaWstep">To próbna wersja Gruntówek. Zmiany przychodzą często, czasem kilka razy w tygodniu, i coś może nie działać. Dzięki Tobie to naprawię.</p>
@@ -367,7 +386,8 @@
   <ol id="betaLista">
     <li><b>Zgłoszenia.</b> Zgłoś coś na mapie i dodaj zdjęcie. Druga osoba powinna to zobaczyć w ciągu 3 minut.</li>
     <li><b>Potwierdzanie.</b> Przy cudzym zgłoszeniu dotknij „Nadal jest” albo „Już nie ma”. Sprawdź, czy zmieniło się u innych.</li>
-    <li><b>Grupy.</b> Załóż grupę i zaproś kogoś kodem QR albo linkiem.</li>
+    <li><b>Grupy.</b> Załóż grupę i zaproś kogoś po ksywce, kodem QR albo linkiem.</li>
+    <li><b>Czat.</b> Napisz do grupy, wyślij zdjęcie i miejsce na mapie. Sprawdź, czy inni to widzą.</li>
     <li><b>Trasa.</b> Ułóż trasę i przejedź ją. Czy głos mówi w porę? Czy droga istnieje i wolno nią jechać?</li>
     <li><b>Bez zasięgu.</b> Zgłoś coś w lesie. Po powrocie zasięgu powinno samo dojść do innych.</li>
     <li><b>Telefon.</b> Zablokuj ekran w trakcie jazdy i wróć. Czy mapa i GPS ruszyły dalej?</li>
@@ -377,7 +397,7 @@
   <p><b>Dziennik</b> dołączy się sam. To lista ostatnich błędów z Twojego telefonu. Nie ma w nim miejsc, w których byłeś, i możesz go przejrzeć przed wysłaniem.</p>
   <button id="betaBladOtworz" type="button">Zgłoś błąd teraz</button>
   <h3>Co widzą inni</h3>
-  <p>Ksywkę oraz trasy i auta, które sam pokażesz. Przeszkody i patrole trafiają do Społeczności, ale nikt nie widzi, że są Twoje. Nie widać też, gdzie jesteś, Twojego maila ani okolicy domu.</p>
+  <p>Ksywkę oraz trasy, auta i wiadomości, które sam pokażesz grupie. Przeszkody i patrole trafiają do Społeczności, ale nikt nie widzi, że są Twoje. Nie widać też Twojego maila ani okolicy domu, a miejsce, w którym jesteś, tylko wtedy, gdy sam je wyślesz.</p>
   <p class="betaZnak">Znak przy drodze jest zawsze ważniejszy niż aplikacja.</p>
   <div id="betaStopka"><div id="betaWejscie"><p class="betaZgoda">Logując się, zawierasz umowę na zasadach z <a href="regulamin.html">Regulaminu</a> i potwierdzasz, że masz co najmniej 16 lat. Jak używam Twoich danych, opisuje strona <a href="prywatnosc.html">Prywatność</a>.</p><button id="betaGoogle" class="glowny" type="button">Zaloguj przez Google</button><button id="betaBez" type="button">Używaj bez logowania<span>Mapa, trasy i same patrole, bez innych zgłoszeń i grup</span></button></div><button id="betaDalej" class="glowny" type="button" hidden>Zamknij</button></div>
 </dialog>
@@ -486,30 +506,31 @@
 </dialog>
 
 <script src="../silnik/maplibre-gl.js?v=4.7.1"></script>
-<script src="app.js?v=30"></script>
-<script src="radary.js?v=30"></script>
-<script src="jedz.js?v=30"></script>
-<script src="ustawienia.js?v=30"></script>
-<script src="plan.js?v=30"></script>
-<script src="trasy.js?v=30"></script>
-<script src="szukaj.js?v=30"></script>
-<script src="okolica.js?v=30"></script>
-<script src="auto.js?v=30"></script>
-<script src="zdjecia.js?v=30"></script>
-<script src="qr.js?v=30"></script>
-<script src="chmura.js?v=30"></script>
-<script src="kopia.js?v=30"></script>
-<script src="schnie.js?v=30"></script>
-<script src="zgloszenia.js?v=30"></script>
-<script src="zapis.js?v=30"></script>
-<script src="teren.js?v=30"></script>
-<script src="pogoda.js?v=30"></script>
-<script src="mapy.js?v=30"></script>
-<script src="start.js?v=30"></script>
-<script src="beta.js?v=30"></script>
-<script src="grupy.js?v=30"></script>
-<script src="zasady.js?v=30"></script>
-<script src="jeep.js?v=30"></script>
-<script src="testy.js?v=30"></script>
+<script src="app.js?v=31"></script>
+<script src="radary.js?v=31"></script>
+<script src="jedz.js?v=31"></script>
+<script src="ustawienia.js?v=31"></script>
+<script src="plan.js?v=31"></script>
+<script src="trasy.js?v=31"></script>
+<script src="szukaj.js?v=31"></script>
+<script src="okolica.js?v=31"></script>
+<script src="auto.js?v=31"></script>
+<script src="zdjecia.js?v=31"></script>
+<script src="qr.js?v=31"></script>
+<script src="chmura.js?v=31"></script>
+<script src="kopia.js?v=31"></script>
+<script src="schnie.js?v=31"></script>
+<script src="zgloszenia.js?v=31"></script>
+<script src="zapis.js?v=31"></script>
+<script src="teren.js?v=31"></script>
+<script src="pogoda.js?v=31"></script>
+<script src="mapy.js?v=31"></script>
+<script src="start.js?v=31"></script>
+<script src="beta.js?v=31"></script>
+<script src="czat.js?v=31"></script>
+<script src="grupy.js?v=31"></script>
+<script src="zasady.js?v=31"></script>
+<script src="jeep.js?v=31"></script>
+<script src="testy.js?v=31"></script>
 </body>
 </html>

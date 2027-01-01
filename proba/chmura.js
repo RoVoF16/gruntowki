@@ -1,10 +1,10 @@
 'use strict';
 // Konto, grupy, wspólne zgłoszenia i trasy: przez bazę PocketBase. Bez adresu w BAZA nic się tu nie dzieje i apka działa tylko w telefonie.
-// Innym pokazuję wyłącznie: ksywkę, zgłoszenia i trasy z ustawieniem „Kto widzi”, auta włączone do pokazania i, po włączeniu, to, że apka jest otwarta. W Społeczności zgłoszenia są bez autora: czytam je z widoku „mapa”, w którym go nie ma. Prywatne punkty i reszta danych idą do bazy tylko dla właściciela konta (kopia.js). Bieżącego położenia nie wysyłam.
+// Innym pokazuję wyłącznie: ksywkę, zgłoszenia i trasy z ustawieniem „Kto widzi”, auta włączone do pokazania i, po włączeniu, to, że apka jest otwarta. W Społeczności zgłoszenia są bez autora: czytam je z widoku „mapa”, w którym go nie ma. Prywatne punkty i reszta danych idą do bazy tylko dla właściciela konta (kopia.js). Bieżącego położenia nie wysyłam, chyba że ktoś sam dołączy je do wiadomości na czacie (czat.js).
 const BAZA = 'https://gruntowki.taile19750.ts.net';
 const EKIPA = 'gruntowkiproba-konto', LOGOWANIE = 'gruntowkiproba-logowanie', ZAPROSZENIE = 'gruntowkiproba-zaproszenie', POWROT = location.origin + location.pathname.replace(/index\.html$/, '');
 const DOBA = 864e5, CO_ILE = 2 * 60000;
-// ek: {token, id, n: ksywka, ukryj: status online, obs: wpis obecności, gr: grupy, wyslane: {id zgłoszenia: {sid, s: podpis, f: wersja zdjęć}}, usun: [sid], niema: [sid], jest: [sid], zgody: [[dokument, wersja, czy]] do zapisania, tresci: [zgłoszenie cudzej treści] do wysłania, reg: przyjęta wersja regulaminu, trasy: od innych, tr: {id trasy: {sid, g}}, au: {klucz auta: {sid, s}}, widz: {grupa: kiedy oglądałem}}
+// ek: {token, id, n: ksywka, bz: nie przyjmuję zaproszeń, pryw: widziana wersja Prywatności, zap: zaproszenia po ksywce [{id, g, kogo, stan, n: kto zaprasza, gn: nazwa grupy}], ukryj: status online, obs: wpis obecności, gr: grupy, wyslane: {id zgłoszenia: {sid, s: podpis, f: wersja zdjęć}}, usun: [sid], niema: [sid], jest: [sid], zgody: [[dokument, wersja, czy]] do zapisania, tresci: [zgłoszenie cudzej treści] do wysłania, reg: przyjęta wersja regulaminu, trasy: od innych, tr: {id trasy: {sid, g}}, au: {klucz auta: {sid, s}}, widz: {grupa: kiedy oglądałem}}
 // gr: [{id, n: nazwa, r: rodzaj, w: wejście, zal: założyciel, cz: moje członkostwo, rola, stan, osob, online, ludzie: [{cz, u, n, rola, stan, auta, online}]}]
 let ek = BAZA ? wczytaj(EKIPA, null) : null, synTrwa = false, synJeszcze = false, synTik = 0, synKiedy = 0, synBlad = '';
 if (!ek || typeof ek.token !== 'string' || typeof ek.wyslane !== 'object' || !Array.isArray(ek.gr)) ek = null;
@@ -64,7 +64,7 @@ async function wrocZLogowania() {
   const z = mamZapr();
   try {
     const w = await api('collections/users/auth-with-oauth2', 'POST', {provider: l.d, code: kod, codeVerifier: l.v, redirectURL: POWROT, ...(z && {createData: {grupa: z.g, kod: z.k}})}, true);
-    ek = {token: w.token, id: w.record.id, n: '', ukryj: true, reg: REGULAMIN, zgody: [['regulamin', REGULAMIN, true]], tresci: [], obs: '', gr: [], wyslane: {}, usun: [], niema: [], jest: [], trasy: [], tr: {}, au: {}, widz: {}}; ktoJa(w.record); kontoK(); dz('zalogowany');
+    ek = {token: w.token, id: w.record.id, n: '', ukryj: true, reg: REGULAMIN, pryw: PRYWATNOSC, zgody: [['regulamin', REGULAMIN, true]], tresci: [], obs: '', gr: [], wyslane: {}, usun: [], niema: [], jest: [], trasy: [], tr: {}, au: {}, widz: {}}; ktoJa(w.record); kontoK(); dz('zalogowany');
     // zgłoszenia sprzed logowania zostają moje, dopóki ich nie udostępnię
     for (const x of zgloszenia) if (!x.cudze && x.dla === undefined) x.dla = 'pytam';
     zgloszenia = zgloszenia.filter(x => !x.cudze); zachowaj(ZGL, zgloszenia); zachowajEk(); zachowaj(BETA, WERSJA); rysujZgl(); pokazListe(); pokazGrupy();
@@ -75,10 +75,10 @@ async function wrocZLogowania() {
     otworzBeta(!e.kod ? 'Brak połączenia z bazą. Spróbuj, gdy będzie zasięg.' : 'Nie udało się zalogować. Spróbuj jeszcze raz. Gdy to nie pomoże, napisz: gruntowki.app@gmail.com.');
   }
 }
-function ktoJa(r) { ek.id = r.id; ek.n = String(r.ksywka || '').slice(0, 24); }
+function ktoJa(r) { ek.id = r.id; ek.n = String(r.ksywka || '').slice(0, 24); ek.bz = !!r.bez_zaproszen; }
 function wyloguj() {
   ek = null; synBlad = ''; synKiedy = 0; zgloszenia = zgloszenia.filter(z => !z.cudze); for (const z of zgloszenia) { if (z.dla === 'pytam') delete z.dla; delete z.zdjete; delete z.zdjal; }
-  zachowajEk(); zapiszZgl(); pokazTrasy(); pokazGrupy(); pobierzPatrole();
+  zachowajEk(); bezCzatu(); zapiszZgl(); pokazTrasy(); pokazGrupy(); pobierzPatrole();
 }
 
 /* ---------- co widać i co wysłać ---------- */
@@ -136,7 +136,7 @@ async function synchronizuj() {
     await kolejka('niema', s => api(`${wpisy('zgloszenia')}/${s}`, 'PATCH', {aktualne: false, zdjal: ek.id}));
     await kolejka('jest', s => api(`${wpisy('zgloszenia')}/${s}`, 'PATCH', {potwierdzono: naDate(Date.now())}));
     for (const z of [...zgloszenia]) if (trwa() && wspolne(z)) await wyslijZgl(z);
-    if (!trwa()) return; await wyslijAuta(); await pobierzZgl(); if (!trwa()) return; await pobierzTrasy(); if (!trwa()) return; await pobierzLudzi(); await wyslijUwagi(); await wyslijTresci();
+    if (!trwa()) return; await wyslijAuta(); await pobierzZgl(); if (!trwa()) return; await pobierzTrasy(); if (!trwa()) return; await pobierzLudzi(); await wyslijUwagi(); await wyslijTresci(); oproznijC(); sprawdzCzat();
     synKiedy = Date.now(); synBlad = '';
   } catch (e) {
     dz('łączność: ' + (e.kod ? `${e.kod} ${e.message}` : e.name));
@@ -161,9 +161,15 @@ async function pobierzGrupy() {
   else await api(`${wpisy('obecnosc')}/${ek.obs}`, 'PATCH', {'tyk+': 1, ukryj: ek.ukryj}).catch(e => { cicho404(e); ek.obs = ''; });
   if (nowa) { const g = grupa(nowa); if (g) podpisz(`Jesteś w: ${nazwaGr(nowa)}`, 4000); }
 }
+// zaproszenia po ksywce: do mnie i te, które wysłała moja grupa; na serwerze bez tej tabeli lista jest pusta
+async function pobierzZapr() {
+  const l = await wszystkie('zaproszenia_osob', '', '&sort=created&expand=kto,grupa', 1).catch(e => { if (!e.kod || e.kod === 401 || e.kod >= 500) throw e; return []; }); if (!ek) return;
+  ek.zap = l.map(z => ({id: z.id, g: z.grupa, kogo: z.kogo, stan: z.stan, n: String(z.expand?.kto?.ksywka || 'Ktoś').slice(0, 24), gn: String(z.expand?.grupa?.nazwa || 'Grupa').slice(0, 40)}));
+}
 async function pobierzLudzi() {
+  await pobierzZapr(); if (!ek) return;
   const [cz, auta, ob] = [await wszystkie('czlonkostwa', '', '&expand=uzytkownik', 3), await wszystkie('auta', ''), await wszystkie('obecnosc', '')], jest = new Set(ob.filter(o => !o.ukryj && Date.now() - Date.parse(o.updated) < 5 * 60000).map(o => o.uzytkownik));
-  for (const g of ek.gr) g.ludzie = cz.filter(m => m.grupa === g.id).map(m => ({cz: m.id, u: m.uzytkownik, n: String(m.expand?.uzytkownik?.ksywka || 'Bez ksywki').slice(0, 24), rola: m.rola, stan: m.stan, online: g.r !== 'spolecznosc' && (jest.has(m.uzytkownik) || m.uzytkownik === ek.id && !ek.ukryj),
+  for (const g of ek.gr) g.ludzie = cz.filter(m => m.grupa === g.id).map(m => ({cz: m.id, u: m.uzytkownik, n: String(m.expand?.uzytkownik?.ksywka || 'Bez ksywki').slice(0, 24), rola: m.rola, stan: m.stan, bz: !!m.expand?.uzytkownik?.bez_zaproszen, online: g.r !== 'spolecznosc' && (jest.has(m.uzytkownik) || m.uzytkownik === ek.id && !ek.ukryj),
     auta: auta.filter(a => a.wlasciciel === m.uzytkownik && (g.r === 'spolecznosc' ? a.dla_spolecznosci : a.dla_grup)).map(a => [a.marka && a.model ? `${a.marka} ${a.model}` : a.nazwa, a.kolor].filter(Boolean).join(', ').slice(0, 90))}));
 }
 // auta: w bazie są tylko te, które kierowca włączył do pokazania

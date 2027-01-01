@@ -2,6 +2,8 @@
 // Zasady i prawa użytkownika: przyjęcie Regulaminu, informacja o anonimowych zgłoszeniach, zgłaszanie cudzych treści i pobranie swoich danych.
 // REGULAMIN: wersja tekstów w regulamin.html i prywatnosc.html. Po ważnej zmianie tekstu podnieś ją tutaj: każdy zobaczy wtedy okno „Nowe zasady”.
 const REGULAMIN = '2027-01-01';
+// PRYWATNOSC: gdy zmienia się sam opis danych, a Regulamin nie; podnieś ją i popraw okno prywOkno w index.html, a każdy zobaczy je raz
+const PRYWATNOSC = '2027-01-02';
 
 /* ---------- Regulamin i zapis zgód ---------- */
 // konto sprzed Regulaminu: pytam raz, na ekranie startowym i na postoju
@@ -46,13 +48,13 @@ function pokazAnonim() {
   };
   $('anonimOkno').showModal();
 }
-setInterval(() => { pokazAnonim(); pytajORegulamin(); }, 5000);
+setInterval(() => { pokazAnonim(); pytajORegulamin(); if (ek?.n && ek.reg === REGULAMIN && ek.pryw !== PRYWATNOSC && naStarcie() && srednia < 1.5 && !document.querySelector('dialog[open]')) pokazPryw(); }, 5000);
 
 /* ---------- zgłaszanie cudzych treści ---------- */
 const POWODY = {nieprawda: 'Nieprawda albo zagrożenie', dane: 'Czyjeś dane lub wizerunek', obrazliwe: 'Obraźliwe', bezprawne: 'Niezgodne z prawem', inne: 'Inne'};
 const mogeZglosic = z => !!(ek && z.cudze && z.sid && srednia < 1.5);
 function zglosTresc(czego, numer, opis) {
-  let powod = ''; $('trescCo').textContent = ({zgloszenie: 'Wpis', zdjecie: 'Zdjęcie', trasa: 'Trasa', osoba: 'Osoba'}[czego]) + ': ' + opis; $('trescOpis').value = '';
+  let powod = ''; $('trescCo').textContent = ({zgloszenie: 'Wpis', zdjecie: 'Zdjęcie', trasa: 'Trasa', osoba: 'Osoba', wiadomosc: 'Wiadomość'}[czego]) + ': ' + opis; $('trescOpis').value = '';
   const rysuj = () => { $('trescPowody').replaceChildren(...Object.entries(POWODY).map(([k, n]) => { const b = guzikZ(n, () => { powod = k; rysuj(); }); b.setAttribute('aria-pressed', k === powod); return b; })); $('trescWyslij').disabled = !powod; };
   rysuj(); $('trescWyslij').onclick = () => {
     if (!ek || !powod) return; ek.tresci.push({czego, numer, powod, opis: [opis, $('trescOpis').value.trim()].filter(Boolean).join('\n').slice(0, 1000)}); zachowajEk(); $('trescOkno').close();
@@ -84,12 +86,12 @@ async function pobierzDane() {
   if (pobTrwa || !ek) return; pobTrwa = true; podpisz('Zbieram Twoje dane…', 60000); const ja = ek;
   try {
     const moje = f => filtr(`${f}="${ja.id}"`).slice(7), dane = {pobrano: new Date().toISOString(), konto: await api(`${wpisy('users')}/${ja.id}`)};
-    for (const [t, f] of [['czlonkostwa', 'uzytkownik'], ['obecnosc', 'uzytkownik'], ['zgody', 'uzytkownik'], ['zgloszenia', 'autor'], ['trasy', 'autor'], ['auta', 'wlasciciel'], ['kopie', 'uzytkownik'], ['uwagi', 'autor'], ['zgloszenia_tresci', 'zglaszajacy']]) dane[t] = await wszystkie(t, decodeURIComponent(moje(f)), '', 50);
+    for (const [t, f] of [['czlonkostwa', 'uzytkownik'], ['obecnosc', 'uzytkownik'], ['zgody', 'uzytkownik'], ['zgloszenia', 'autor'], ['trasy', 'autor'], ['auta', 'wlasciciel'], ['kopie', 'uzytkownik'], ['uwagi', 'autor'], ['zgloszenia_tresci', 'zglaszajacy'], ['wiadomosci', 'autor'], ['kciuki', 'kto'], ['przeczytane', 'kto'], ['przypiete', 'kto'], ['zaproszenia_osob', 'kto'], ['zaproszenia_osob', 'kogo']]) dane[dane[t] ? t + '_do_mnie' : t] = await wszystkie(t, decodeURIComponent(moje(f)), '', 50);
     const enc = new TextEncoder(), pliki = [], {token} = await api('files/token', 'POST'); let brak = 0;
-    for (const [t, l] of [['zgloszenia', r => r.zdjecia || []], ['uwagi', r => r.zrzut ? [r.zrzut] : []]]) for (const r of dane[t]) for (const n of l(r)) {
+    for (const [t, l] of [['zgloszenia', r => r.zdjecia || []], ['uwagi', r => r.zrzut ? [r.zrzut] : []], ['wiadomosci', r => r.zdjecie ? [r.zdjecie] : []]]) for (const r of dane[t]) for (const n of l(r)) {
       try { const o = await fetch(`${BAZA}/api/files/${t}/${r.id}/${encodeURIComponent(n)}?token=${token}`, {cache: 'no-store'}); if (!o.ok) throw 0; pliki.push([`zdjecia/${r.id}/${n}`, new Uint8Array(await o.arrayBuffer())]); } catch { brak++; }
     }
-    pliki.unshift(['CZYTAJ.txt', enc.encode(`Twoje dane z Gruntówek, pobrane ${new Date().toLocaleString('pl-PL')}.\n\ndane.json: wszystko, co baza trzyma o Twoim koncie. Otworzysz go w każdym edytorze tekstu.\nzdjecia: zdjęcia ze zgłoszeń i zrzuty ekranu z uwag, w folderach z numerem wpisu.\n${brak ? `\nNie udało się pobrać zdjęć: ${brak}. Spróbuj jeszcze raz przy lepszym zasięgu.\n` : ''}\nPytania: gruntowki.app@gmail.com\n`)], ['dane.json', enc.encode(JSON.stringify(dane, null, 1))]);
+    pliki.unshift(['CZYTAJ.txt', enc.encode(`Twoje dane z Gruntówek, pobrane ${new Date().toLocaleString('pl-PL')}.\n\ndane.json: wszystko, co baza trzyma o Twoim koncie. Otworzysz go w każdym edytorze tekstu.\nzdjecia: zdjęcia ze zgłoszeń i z czatu oraz zrzuty ekranu z uwag, w folderach z numerem wpisu.\n${brak ? `\nNie udało się pobrać zdjęć: ${brak}. Spróbuj jeszcze raz przy lepszym zasięgu.\n` : ''}\nPytania: gruntowki.app@gmail.com\n`)], ['dane.json', enc.encode(JSON.stringify(dane, null, 1))]);
     const a = document.createElement('a'), u = URL.createObjectURL(zip(pliki)); a.href = u; a.download = 'gruntowki-moje-dane.zip'; a.click(); setTimeout(() => URL.revokeObjectURL(u), 60000); podpisz(brak ? `Zapisane, ale bez zdjęć: ${brak}` : 'Zapisane w pobranych plikach', 4000);
   } catch (e) { dz('moje dane: ' + (e.kod || e.name)); podpisz('Nie udało się. Spróbuj, gdy będzie zasięg', 4000); } finally { pobTrwa = false; }
 }

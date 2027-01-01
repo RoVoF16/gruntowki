@@ -722,6 +722,75 @@ body:not(.start) #panel{display:none}
 .zasady textarea{height:96px;margin:0;box-sizing:border-box;font:inherit}
 .zasady [hidden]{display:none}
 
+/* czat grupy i zaproszenia po ksywce */
+.czatG{position:relative}
+.czatG .ileG{position:absolute;right:16px;top:17px;background:var(--ziemia);color:var(--uwaga)}
+.listaZ{display:grid;gap:8px}
+.listaZ .prosbaG{min-height:52px}
+.prosbaG em.nie{color:var(--pyl)}
+.prosbyG>b{line-height:1.3;overflow-wrap:anywhere}
+#czatOkno{inset:0 0 auto;width:100%;max-width:560px;height:100dvh;max-height:none;margin:0 auto;padding:0;border:0;overflow:hidden}
+#czatOkno[open]{display:flex;flex-direction:column}
+#czatOkno>*{flex:none}
+#czatGora{display:flex;align-items:center;gap:10px;padding:calc(10px + env(safe-area-inset-top)) 12px 10px}
+#czatGora>div{flex:1;min-width:0}
+#czatTytul{margin:0;font:700 26px/1.05 var(--cyfry);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#czatIlu{font-size:14px;color:var(--pyl)}
+#czatGora button,#czatPisz button,#czatPrzypUsun,#czatDolUsun{display:grid;place-items:center;flex:none;width:48px;min-height:48px;padding:0}
+#czatGora svg,#czatPisz svg{width:26px;height:26px}
+.skresC{display:none}
+#czatCisza[aria-pressed=true]{color:#ff8d78}
+#czatCisza[aria-pressed=true] .skresC{display:inline}
+#czatPrzyp,#czatDol{display:flex;align-items:center;margin:0 12px 8px;border-radius:14px;background:#22405c}
+#czatPrzypIdz{display:flex;align-items:center;gap:10px;flex:1;min-width:0;min-height:48px;padding:8px 12px;background:none;text-align:left;font-size:16px;line-height:1.25}
+#czatPrzypIdz svg{flex:none;width:20px;height:20px}
+#czatPrzypTekst{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;overflow-wrap:anywhere}
+#czatPrzypUsun,#czatDolUsun{background:none;font-size:26px}
+#czatStan{margin:0;padding:0 14px;font-size:15px;color:var(--uwaga)}
+#czatStan:not(:empty){padding-bottom:6px}
+#czatOkno>#czatLista{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;display:flex;flex-direction:column;gap:6px;padding:4px 12px 10px}
+#czatLista>:first-child{margin-top:auto}
+.dymek{align-self:flex-start;flex:none;max-width:82%;padding:8px 12px 10px;border-radius:16px 16px 16px 5px;background:var(--ziemia2);line-height:1.3}
+.dymek.moj{align-self:flex-end;border-radius:16px 16px 5px 16px;background:var(--uwaga);color:var(--ziemia)}
+.dymek.zly{outline:2px solid #ff6a52}
+.dymek:focus-visible{outline:3px solid var(--kreda);outline-offset:2px}
+.dymek.mignij{outline:3px solid #8ec5ff}
+.ktoC{display:block;margin-bottom:1px;font-size:14px;color:var(--pyl)}
+.moj .ktoC{text-align:right;color:#4a3a22}
+.tekstC{display:block;white-space:pre-wrap;overflow-wrap:anywhere}
+.fotoC{display:block;min-height:120px;margin:4px 0;padding:0;border-radius:10px;overflow:hidden;font-size:15px;font-weight:500}
+.fotoC img{display:block;max-width:100%;width:240px;max-height:300px;object-fit:cover}
+.zalC{display:flex;align-items:center;gap:10px;width:100%;min-height:52px;margin-top:6px;padding:8px 12px;border-radius:12px;background:#22405c;color:var(--kreda);text-align:left;line-height:1.2}
+.zalC .rys{width:24px;height:24px}
+.zalC b{display:block;font-size:16px;overflow-wrap:anywhere}
+.zalC i{font-style:normal;font-size:14px;font-weight:500;color:#d5e6f7}
+.kciukC{display:flex;align-items:center;gap:6px;min-height:36px;margin-top:6px;padding:0 12px;border-radius:18px;background:#4a3c2e;color:var(--kreda);font-size:15px}
+.kciukC.dalem{background:var(--ziemia);color:var(--uwaga)}
+.kciukC .rys{width:18px;height:18px}
+.dzienC,.stanC,.podpowiedzC{flex:none;margin:0;font-size:14px;color:var(--pyl)}
+.dzienC{align-self:center;padding:8px 0 2px}
+.stanC{align-self:flex-end;max-width:82%;text-align:right}
+.podpowiedzC{align-self:center;padding:6px 12px;text-align:center;font-size:15px}
+.starszeC{align-self:center;flex:none;min-height:44px;font-size:16px}
+#czatGotowe{display:flex;gap:8px;overflow-x:auto;padding:4px 12px 8px;scrollbar-width:none}
+#czatGotowe[hidden]{display:none}
+#czatGotowe button{flex:none;min-height:44px;padding:0 14px;border-radius:22px;font-size:16px}
+#czatDolTekst{flex:1;min-width:0;padding:8px 14px;overflow-wrap:anywhere;font-size:16px}
+#czatPisz{display:flex;align-items:flex-end;gap:8px;padding:8px 12px calc(10px + var(--dolem));border-top:1px solid #3d3125}
+#czatPisz[hidden]{display:none}
+#czatPole{flex:1;min-width:0;height:48px;max-height:132px;box-sizing:border-box;padding:11px 14px;border:2px solid #a3947d;border-radius:14px;background:var(--kreda);color:var(--ziemia);font:inherit;line-height:1.3;resize:none}
+#czatWyslij{background:var(--uwaga);color:var(--ziemia)}
+#czatJazda{padding:10px 12px calc(14px + var(--dolem));border-top:1px solid #3d3125}
+#czatJazda p{margin:0 0 10px;color:var(--pyl)}
+#czatJazda button{min-height:72px;font-size:20px;font-weight:700}
+#czatJazda button[hidden]+button{grid-column:1/-1}
+#czatArkusz{width:min(100% - 24px,480px);max-height:calc(100% - 24px);padding:18px;border-radius:22px}
+#czatArkusz h2{margin:0 0 12px;font:700 28px/1.05 var(--cyfry);overflow-wrap:anywhere}
+#czatArkusz h2:focus{outline:none}
+#czatArkuszTresc{display:grid;gap:8px}
+#czatArkuszTresc p{margin:0 0 4px;overflow-wrap:anywhere}
+#czatArkusz>button{width:100%;margin-top:14px;background:none;border:2px solid #4f4031}
+
 /* ekran w Jeepie (jeep.js) */
 #startJeep{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:16px;font-size:17px;font-weight:700}
 #startJeep[hidden],#jeepMenu[hidden]{display:none}

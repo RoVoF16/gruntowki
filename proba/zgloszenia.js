@@ -98,16 +98,19 @@ function zglosTu() {
 }
 function zglosPalcem() {
   zamknijZ(); menu(false); $('zglDialog').open && $('zglDialog').close(); if (naStarcie()) zamknijStart(); if (plan.otwarty) otworzPlan(false);
-  zglPalec = true; sledz = false; $('wroc').setAttribute('aria-pressed', false); $('wskazTekst').textContent = 'Przytrzymaj palec na mapie w miejscu zgłoszenia'; $('wskaz').hidden = false;
+  wskazDla = null; zglPalec = true; sledz = false; $('wroc').setAttribute('aria-pressed', false); $('wskazTekst').textContent = 'Przytrzymaj palec na mapie w miejscu zgłoszenia'; $('wskaz').hidden = false;
 }
+// to samo wskazywanie palcem dla innych: miejsce do wysłania na czacie
+let wskazDla = null;
+function wskazNaMapie(tekst, f, anuluj) { zglosPalcem(); wskazDla = {f, anuluj}; $('wskazTekst').textContent = tekst; }
 function zlapZgloszenie(p) {
   if (!zglPalec) return false;
   // z daleka palec trafia obok drogi, więc najpierw przybliżam
-  if (mapa.getZoom() < 13) { mapa.easeTo({center: p, zoom: 14.5, duration: 600}); $('wskazTekst').textContent = 'Teraz przytrzymaj palec dokładnie na drodze'; navigator.vibrate?.(30); return true; }
-  zglPalec = null; $('wskaz').hidden = true; navigator.vibrate?.(30); zgl = {p: p.slice(0, 2)}; nowyZ = 'teraz'; panelZ(); nadPanel(p); return true; }
+  if (mapa.getZoom() < 13) { mapa.easeTo({center: p, zoom: 14.5, duration: 600}); $('wskazTekst').textContent = wskazDla ? 'Teraz przytrzymaj palec dokładnie w tym miejscu' : 'Teraz przytrzymaj palec dokładnie na drodze'; navigator.vibrate?.(30); return true; }
+  zglPalec = null; $('wskaz').hidden = true; navigator.vibrate?.(30); if (wskazDla) { const {f} = wskazDla; wskazDla = null; f(p.slice(0, 2)); return true; } zgl = {p: p.slice(0, 2)}; nowyZ = 'teraz'; panelZ(); nadPanel(p); return true; }
 $('zglosPrzycisk').onclick = zglosTu; $('zglosAnuluj').onclick = zamknijZ; $('zglosPalcem').onclick = zglosPalcem; $('zglosLista').onclick = () => { zamknijZ(); otworzListe(); };
 $('zglosWroc').onclick = () => { if (zgl.mierzy) { zgl.mierzy = false; zgl.w = ''; } else if (zgl.t) { zgl.t = null; if (Object.values(CO).filter(c => c.g === zgl.g).length === 1) zgl.g = null; } else zgl.g = null; panelZ(); };
-$('wskazAnuluj').addEventListener('click', () => { zglPalec = null; });
+$('wskazAnuluj').addEventListener('click', () => { zglPalec = null; const w = wskazDla; wskazDla = null; w?.anuluj?.(); });
 
 /* ---------- na mapie i na liście ---------- */
 let znakiZ = [], nowyZ = '';
