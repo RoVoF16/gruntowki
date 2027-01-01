@@ -1,6 +1,6 @@
 'use strict';
 // Zgłoszenia: przeszkody, zakazy, patrole i fajne miejsca. Zapisane w telefonie, a po zalogowaniu wspólne z grupą albo Społecznością przez chmura.js. Bez konta działają same patrole.
-// cudze: ksywka zgłaszającego, sid: numer w bazie, gr: grupa, foto: jego zdjęcia; dla: kto widzi moje (opis w chmura.js), zdjete: kiedy ktoś uznał, że już tego nie ma
+// cudze: ksywka zgłaszającego, a przy zgłoszeniach ze Społeczności jej nazwa, bo są anonimowe; sid: numer w bazie, gr: grupa, foto: jego zdjęcia; dla: kto widzi moje (opis w chmura.js), zdjete: kiedy ktoś uznał, że już tego nie ma
 // zgłoszenie: {id, g: grupa, t: rodzaj albo null, w: jak przejechać, cm: głębokość albo wysokość, 0 = nieznana, p: [długość, szerokość], kiedy, uwaga}
 const ZGL = 'gruntowkiproba-zgloszenia', ILE_CZEKAM = 10, PATROL = 3 * 3600e3;
 const GRUPY = {
@@ -24,6 +24,8 @@ const MIERZ = {koleina: 'głęboko', gleboka: 'głęboko', snieg: 'głęboko', k
 const zaWysoko = z => !!(z.cm && auto().przes && z.cm >= auto().przes);
 const poprawneZ = z => z && typeof z.id === 'string' && GRUPY[z.g] && (z.t === null || CO[z.t]) && (z.w === '' || JAK[z.w]) && (!z.cm || CM.includes(z.cm)) && Array.isArray(z.p) && z.p.length === 2 && z.p.every(Number.isFinite) && Number.isFinite(z.kiedy);
 let zgloszenia = wczytaj(ZGL, []); zgloszenia = (Array.isArray(zgloszenia) ? zgloszenia : []).filter(z => poprawneZ(z) && !(z.t === 'patrol' && Date.now() - z.kiedy > PATROL));
+// zgłoszenia pobrane przed wersją 29.9 miały ksywki
+for (const z of zgloszenia) if (z.cudze && wSpol(z.gr)) z.cudze = ANONIM;
 const nazwaZ = z => z.t ? CO[z.t].n : `${GRUPY[z.g][0]}: do uzupełnienia`;
 // rodzaje, na których utkną opony szosowe, i te, które na AT lepiej ominąć
 const NIE_SZOSA = ['koleina', 'gleboka', 'bloto', 'piach', 'brod', 'slisko', 'kamienie', 'korzen', 'uskok', 'wyrwa', 'trawers', 'snieg'], NIE_AT = ['gleboka', 'bloto', 'piach', 'brod', 'snieg'];
@@ -85,7 +87,7 @@ function zatwierdzZ(samo) {
     zapiszZgl(); podpisz(stare ? 'Zmiana cofnięta' : 'Zgłoszenie cofnięte');
     if (blok !== blokuje(z) || blok && !stare) { if (jazdaPo?.wTrasie && ostatni) { jazdaPo.tu = gdzieJa(); nowaStad(true); } else if (plan.cele.length && !jazdaPo?.wTrasie) przelicz(); }
   };
-  const zdj = !stare && t && t !== 'patrol' && srednia < 1.5, n = t ? CO[t].n : ''; pasekZ(n ? 'Zapisane: ' + n[0].toLowerCase() + n.slice(1) + ktoWidzi(z) : 'Punkt zapisany, uzupełnisz później', cofnij, zdj && (zGps ? 'Zdjęcie' : 'Z galerii'), () => zrobZdjecie(z, zGps));
+  const zdj = !stare && t && t !== 'patrol' && srednia < 1.5, n = t ? CO[t].n : ''; pasekZ(n ? 'Zapisane: ' + n[0].toLowerCase() + n.slice(1) + ktoWidzi(z) + (zdj ? '. Na zdjęciu bez twarzy i tablic' : '') : 'Punkt zapisany, uzupełnisz później', cofnij, zdj && (zGps ? 'Zdjęcie' : 'Z galerii'), () => zrobZdjecie(z, zGps)); anonimInfo(z);
 }
 function zglosTu() {
   if (!ostatni) { zglosPalcem(); return; }
@@ -129,7 +131,7 @@ function skalaZgl() { const z = mapa.getZoom(), k = z < 11 ? 'nic' : z < 13 ? 'k
 // panel zasłania dół mapy, więc przesuwam ją tak, żeby pinezka była nad nim
 function nadPanel(p) { if (mapa) mapa.easeTo({center: p, offset: [0, Math.round((innerHeight - $('zglos').offsetHeight) / 2 + 40 - innerHeight / 2)], duration: 450}); }
 let otwarteZ = '', filtrGr = '';
-const ktoWidzi = z => ek && z.t ? `. ${przyDomu(z.p) ? 'Blisko domu, więc widzisz tylko Ty' : dlaKogo(z) ? 'Widzi: ' + nazwaGr(dlaKogo(z)) : 'Widzisz tylko Ty'}` : bezKonta() ? '. Bez konta widzisz go tylko Ty' : '';
+const ktoWidzi = z => ek && z.t ? `. ${przyDomu(z.p) ? 'Blisko domu, więc widzisz tylko Ty' : dlaKogo(z) ? 'Widzi: ' + nazwaGr(dlaKogo(z)) + (wSpol(dlaKogo(z)) ? ', bez ksywki' : '') : 'Widzisz tylko Ty'}` : bezKonta() ? '. Bez konta widzisz go tylko Ty' : '';
 function otworzListe(id = '', gr = '') { otwarteZ = id; filtrGr = gr; menu(false); pokazListe(); if (!$('zglDialog').open) $('zglDialog').showModal(); $('zglDialog').querySelector('[aria-expanded=true]')?.scrollIntoView({block: 'center'}); }
 // kto widzi zgłoszenie: tylko ja, jedna z moich grup albo Społeczność
 function wyborKto(teraz, zmien) {
@@ -145,23 +147,23 @@ function pokazListe() {
   $('zglPusto').hidden = !!lista.length; $('zglPusto').textContent = bez ? 'Nie ma teraz żadnego patrolu.' : filtrGr ? 'Nikt jeszcze niczego tu nie zgłosił.' : 'Nie ma jeszcze zgłoszeń. W trasie dotknij „Zgłoś”, a w domu „Zgłoś na mapie” i przytrzymaj palec w wybranym miejscu.';
   const tu = gdzieJa();
   if (pytam.length) {
-    const w = document.createElement('div'), t = document.createElement('p'), a = document.createElement('div'), ile = pytam.filter(z => !ZOSTAJE.includes(z.t)).length; w.className = 'pytamZ'; a.className = 'dwa'; t.textContent = `Zgłoszenia sprzed zalogowania: ${pytam.length}. Na razie widzisz je tylko Ty.` + (ile ? ` Pokazać Społeczności przeszkody, zakazy i patrole (${ile})?` : '');
+    const w = document.createElement('div'), t = document.createElement('p'), a = document.createElement('div'), ile = pytam.filter(z => !ZOSTAJE.includes(z.t)).length; w.className = 'pytamZ'; a.className = 'dwa'; t.textContent = `Zgłoszenia sprzed zalogowania: ${pytam.length}. Na razie widzisz je tylko Ty.` + (ile ? ` Pokazać Społeczności przeszkody, zakazy i patrole (${ile})? Nikt nie zobaczy, że są Twoje.` : '');
     if (ile) a.append(guzikZ('Pokaż', () => { for (const z of pytam) if (ZOSTAJE.includes(z.t)) z.dla = ''; else delete z.dla; zapiszZgl(); }, 'tak')); a.append(guzikZ(ile ? 'Zostaw u mnie' : 'Dobrze', () => { for (const z of pytam) z.dla = ''; zapiszZgl(); })); w.append(t, a); l.append(w);
   }
   for (const z of [...lista].sort((a, b) => !!a.t - !!b.t || !!b.zdjete - !!a.zdjete || b.kiedy - a.kiedy)) {
     const w = document.createElement('div'), g = document.createElement('button'), b = document.createElement('b'), s = document.createElement('span'), d = document.createElement('i'), otw = otwarteZ === z.id, ileF = z.zdj || z.foto?.length;
     g.type = 'button'; g.className = 'wynik'; g.setAttribute('aria-expanded', otw); b.textContent = nazwaZ(z); d.textContent = tu ? metryDo(metrow(z.p, tu)) : '';
-    s.textContent = [z.zdjete && `${z.zdjal}: już nie ma`, z.cudze && !bez && `od: ${z.cudze}, ${nazwaGr(z.gr)}`, ek && z.t && !z.cudze && !z.zdjete && (przyDomu(z.p) ? 'tylko ja, bo blisko domu' : dlaKogo(z) ? 'widzi: ' + nazwaGr(dlaKogo(z)) : 'tylko ja'), z.w && JAK[z.w][0], z.cm && `ok. ${z.cm} cm`, dawno(z.kiedy), wygaslo(z) && `zniknęło z mapy, bo według pogody ${{bloto: 'wyschło', kaluza: 'wyschła', snieg: 'stopniał'}[z.t]}`, ileF && (ileF === 1 ? 'zdjęcie' : `zdjęcia: ${ileF}`), z.uwaga].filter(Boolean).join(', ');
+    s.textContent = [z.zdjete && `${z.zdjal}: już nie ma`, z.cudze && !bez && (wSpol(z.gr) ? ANONIM : `od: ${z.cudze}, ${nazwaGr(z.gr)}`), ek && z.t && !z.cudze && !z.zdjete && (przyDomu(z.p) ? 'tylko ja, bo blisko domu' : dlaKogo(z) ? 'widzi: ' + nazwaGr(dlaKogo(z)) + (wSpol(dlaKogo(z)) ? ', bez ksywki' : '') : 'tylko ja'), z.w && JAK[z.w][0], z.cm && `ok. ${z.cm} cm`, dawno(z.kiedy), wygaslo(z) && `zniknęło z mapy, bo według pogody ${{bloto: 'wyschło', kaluza: 'wyschła', snieg: 'stopniał'}[z.t]}`, ileF && (ileF === 1 ? 'zdjęcie' : `zdjęcia: ${ileF}`), z.uwaga].filter(Boolean).join(', ');
     g.append(b, d, s); g.onclick = () => { otwarteZ = otw ? '' : z.id; pokazListe(); }; w.append(g);
     const a = document.createElement('div'), f = document.createElement('div'); a.className = 'akcje'; f.className = 'zdjecia'; const naMape = klasa => guzikZ('Pokaż na mapie', () => { $('zglDialog').close(); if (naStarcie()) zamknijStart(); pokazNaMapieZ(z); }, klasa), nadal = () => guzikZ('Nadal jest', () => { z.kiedy = Date.now(); chmuraJest(z); zapiszZgl(); podpisz('Dzięki, zapisane'); });
     if (otw && z.zdjete) { a.append(guzikZ('Przywróć, nadal jest', () => { delete z.zdjete; delete z.zdjal; z.kiedy = Date.now(); zapiszZgl(); podpisz('Przywrócone'); }, 'glowny'), guzikZ('Usuń u mnie', () => usunZ(z))); w.append(a); }
     else if (otw && (z.cudze || bez)) {
       if (z.foto?.length) zdjeciaZBazy(z, f);
-      a.append(naMape('glowny')); if (!bez && mogeZdjac(z)) a.append(nadal(), guzikZ('Już nie ma', () => { if (confirm(`${nazwaZ(z)}: zdjąć z mapy u wszystkich?`)) usunZ(z); })); if (bez && !z.cudze) a.append(guzikZ('Usuń', () => usunZ(z))); w.append(f, a);
+      a.append(naMape('glowny')); if (!bez && mogeZdjac(z)) a.append(nadal(), guzikZ('Już nie ma', () => { if (confirm(`${nazwaZ(z)}: zdjąć z mapy u wszystkich?`)) usunZ(z); })); if (bez && !z.cudze) a.append(guzikZ('Usuń', () => usunZ(z))); if (mogeZglosic(z)) a.append(guzikZ('Zgłoś wpis', () => zglosTresc('zgloszenie', z.sid, nazwaZ(z)))); w.append(f, a);
     } else if (otw) {
       const u = document.createElement('input'); u.type = 'text'; u.maxLength = 120; u.placeholder = 'Dopisz notatkę'; u.setAttribute('aria-label', 'Notatka'); u.value = z.uwaga || ''; u.onchange = () => { z.uwaga = u.value.trim(); zapiszZgl(); };
       a.append(guzikZ(z.t ? 'Zmień rodzaj' : 'Uzupełnij', () => { $('zglDialog').close(); zgl = {p: z.p, stare: z, g: z.t || z.g === 'inne' ? null : z.g}; panelZ(); pokazNaMapieZ(z); }, z.t ? '' : 'glowny'), naMape(), ...(ZNIKA.includes(z.t) ? [nadal()] : []), guzikZ('Usuń', () => usunZ(z)));
-      if (z.foto?.length && !z.zdj) zdjeciaZBazy(z, f); else pokazZdjecia(z, f); if (z.t !== 'patrol' && !(z.foto?.length && !z.zdj) && (z.zdj || 0) < ILE_ZDJEC) a.prepend(guzikZ('Zrób zdjęcie', () => zrobZdjecie(z, true)), guzikZ('Z galerii', () => zrobZdjecie(z)));
+      if (z.foto?.length && !z.zdj) zdjeciaZBazy(z, f); else pokazZdjecia(z, f); if (z.t !== 'patrol' && !(z.foto?.length && !z.zdj) && (z.zdj || 0) < ILE_ZDJEC) a.prepend(guzikZ('Zrób zdjęcie', () => zrobZdjecie(z, true)), guzikZ('Z galerii', () => zrobZdjecie(z))), f.append(T('p', 'drobne', 'Pokaż drogę, nie ludzi. Bez twarzy i tablic rejestracyjnych.'));
       w.append(u); if (ek && z.t && !przyDomu(z.p)) w.append(wyborKto(dlaKogo(z), v => { z.dla = v; zapiszZgl(); })); w.append(f, a);
     }
     l.append(w);

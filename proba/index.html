@@ -12,13 +12,13 @@
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black">
 <meta name="apple-mobile-web-app-title" content="Gruntówki próba">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@700&family=Barlow:wght@500;600;700&display=swap" crossorigin>
-<link rel="stylesheet" href="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css" crossorigin>
-<link rel="stylesheet" href="styl.css?v=29.8">
+<link rel="stylesheet" href="../czcionki/czcionki.css?v=1">
+<link rel="stylesheet" href="../silnik/maplibre-gl.css?v=4.7.1">
+<link rel="stylesheet" href="styl.css?v=29.9">
 </head>
 <body class="start">
 <script>if (location.hash.length > 1 && !location.hash.startsWith('#zapros=')) document.body.className = '';</script>
-<script src="dziennik.js?v=29.8"></script>
+<script src="dziennik.js?v=29.9"></script>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
 <div id="krag" hidden></div>
 <p id="brakmapy" hidden>Brak zasięgu, więc nie ma podkładu mapy. GPS i drogi działają.</p>
@@ -290,6 +290,7 @@
     <p class="drobne">Gdy pokazujesz albo wysyłasz trasę, okolica domu i garażu jest ukryta. Trasa zaczyna się wtedy dopiero poza nią. Zgłoszeń z tej okolicy nie zobaczy grupa ani Społeczność, zawsze co najmniej 500 m wokół.</p>
     <div class="wybor" role="group" aria-label="Promień ukrytej okolicy"><button type="button" data-ust="ukryj" value="0">Nie ukrywaj</button><button type="button" data-ust="ukryj" value="500">500 m</button><button type="button" data-ust="ukryj" value="1000">1 km</button></div>
   </div></details>
+  <p class="stronyP"><a href="prywatnosc.html">Prywatność</a><a href="regulamin.html">Regulamin</a><a href="zrodla.html">Źródła i licencje</a></p>
 </dialog>
 
 <dialog id="garazOkno" aria-labelledby="garazTytul">
@@ -367,9 +368,9 @@
   <p><b>Dziennik</b> dołączy się sam. To lista ostatnich błędów z Twojego telefonu. Nie ma w nim miejsc, w których byłeś, i możesz go przejrzeć przed wysłaniem.</p>
   <button id="betaBladOtworz" type="button">Zgłoś błąd teraz</button>
   <h3>Co widzą inni</h3>
-  <p>Ksywkę, Twoje zgłoszenia ze zdjęciami oraz trasy i auta, które sam pokażesz. Nie widzą, gdzie jesteś, Twojego maila ani okolicy domu. <a href="prywatnosc.html">Więcej o prywatności</a></p>
+  <p>Ksywkę oraz trasy i auta, które sam pokażesz. Przeszkody i patrole trafiają do Społeczności, ale nikt nie widzi, że są Twoje. Nie widać też, gdzie jesteś, Twojego maila ani okolicy domu.</p>
   <p class="betaZnak">Znak przy drodze jest zawsze ważniejszy niż aplikacja.</p>
-  <div id="betaStopka"><div id="betaWejscie"><button id="betaGoogle" class="glowny" type="button">Zaloguj przez Google</button><button id="betaBez" type="button">Używaj bez logowania<span>Mapa, trasy i same patrole, bez innych zgłoszeń i grup</span></button></div><button id="betaDalej" class="glowny" type="button" hidden>Zamknij</button></div>
+  <div id="betaStopka"><div id="betaWejscie"><p class="betaZgoda">Logując się, zawierasz umowę na zasadach z <a href="regulamin.html">Regulaminu</a> i potwierdzasz, że masz co najmniej 16 lat. Jak używam Twoich danych, opisuje strona <a href="prywatnosc.html">Prywatność</a>.</p><button id="betaGoogle" class="glowny" type="button">Zaloguj przez Google</button><button id="betaBez" type="button">Używaj bez logowania<span>Mapa, trasy i same patrole, bez innych zgłoszeń i grup</span></button></div><button id="betaDalej" class="glowny" type="button" hidden>Zamknij</button></div>
 </dialog>
 
 <dialog id="kopiaOkno" aria-labelledby="kopiaTytul">
@@ -380,10 +381,34 @@
   <h3>Kto to widzi</h3>
   <p><b>Ty i Romek, który prowadzi aplikację i serwer.</b> Grupa i Społeczność widzą tylko to, co im pokażesz, tak jak dotąd.</p>
   <p>Miejsca, w którym teraz jesteś, i pobranych map nie wysyłam.</p>
-  <button id="kopiaTak" class="glowny" type="button">Dobrze, rób kopię</button><button id="kopiaNie" type="button">Nie, zostaw w telefonie</button>
-  <p class="drobne">Zmienisz to w każdej chwili: Grupy, Moje konto. <a href="prywatnosc.html">Więcej o prywatności</a></p>
+  <button id="kopiaTak" type="button">Dobrze, rób kopię</button><button id="kopiaNie" type="button">Nie, zostaw w telefonie</button>
+  <p class="drobne">To zgoda. Cofniesz ją w każdej chwili: Grupy, Moje konto. Bez kopii wszystko inne działa tak samo. <a href="prywatnosc.html">Więcej o prywatności</a></p>
 </dialog>
 
+<dialog id="noweOkno" class="zasady" aria-labelledby="noweTytul">
+  <h2 id="noweTytul" tabindex="-1" autofocus>Nowe zasady</h2>
+  <p>Gruntówki mają teraz <a href="regulamin.html">Regulamin</a> i nowy opis, co dzieje się z Twoimi danymi: <a href="prywatnosc.html">Prywatność</a>.</p>
+  <h3>Co się zmienia</h3>
+  <ul><li>W Społeczności nikt nie widzi, że zgłoszenie jest Twoje. Dotyczy to też starszych zgłoszeń.</li><li>Cudzy wpis, zdjęcie, trasę i osobę możesz zgłosić.</li><li>Konto jest dla osób od 16 lat. Po 12 miesiącach bez otwarcia apki znika, a miesiąc wcześniej dostaniesz maila.</li></ul>
+  <button id="noweOnline" class="przel" type="button" role="switch" aria-checked="false"><i></i>Pokazuj grupie, że mam otwartą apkę</button>
+  <button id="noweTak" type="button">Akceptuję Regulamin i mam co najmniej 16 lat</button><button id="noweNie" type="button">Nie akceptuję, wyloguj mnie</button>
+  <p class="drobne">Po wylogowaniu Twoje dane zostają w telefonie. Konto możesz potem usunąć, pisząc na gruntowki.app@gmail.com.</p>
+</dialog>
+<dialog id="anonimOkno" class="zasady" aria-labelledby="anonimTytul">
+  <h2 id="anonimTytul" tabindex="-1" autofocus>Zgłaszasz anonimowo</h2>
+  <p>Twoje przeszkody i patrole zobaczy Społeczność, czyli wszyscy z kontem. Zobaczą miejsce, czas, notatkę i zdjęcie, ale nie dowiedzą się, kto je zgłosił.</p>
+  <div id="anonimWybor" hidden></div>
+  <button id="anonimDobrze" type="button">Dobrze</button><button id="anonimZmien" type="button">Zmień, kto widzi</button>
+  <p class="drobne">Zmienisz to przy każdym zgłoszeniu i w „Moje konto”. Patrole widać też bez konta.</p>
+</dialog>
+<dialog id="trescOkno" class="zasady" aria-labelledby="trescTytul">
+  <h2 id="trescTytul" tabindex="-1" autofocus>Co jest nie tak?</h2>
+  <p id="trescCo" class="drobne"></p>
+  <div id="trescPowody"></div>
+  <textarea id="trescOpis" aria-label="Opis" maxlength="1000" placeholder="Dopisz, o co chodzi (nieobowiązkowo)"></textarea>
+  <p class="drobne">Zgłoszenie zobaczy tylko prowadzący aplikację. Autor nie dowie się, kto je wysłał. Odpowiedź przyjdzie na Twojego maila.</p>
+  <div class="dwa"><button type="button" data-zamknij>Wróć</button><button id="trescWyslij" type="button">Wyślij</button></div>
+</dialog>
 <dialog id="smsOkno" aria-labelledby="smsTytul">
   <h2 id="smsTytul">Co napisać?</h2>
   <div id="smsPowody"><button class="pomoc" type="button" value="Potrzebuję pomocy! Jestem tutaj">Potrzebuję pomocy</button><button type="button" value="Kemping, nocuję tutaj">Kemping</button><button type="button" value="Postój, stoję tutaj">Postój</button><button type="button" value="Jestem tu, będę niedługo">Jestem tu, będę niedługo</button><button type="button" value="">Samo miejsce</button></div>
@@ -439,7 +464,7 @@
 <input id="zdjeciePlik" type="file" accept="image/*" hidden>
 <dialog id="zdjecieOkno" aria-label="Zdjęcie">
   <img id="zdjecieDuze" alt="">
-  <div class="dwa"><button id="zdjecieWyslij" type="button">Wyślij</button><button id="zdjecieUsun" type="button">Usuń</button><button type="button" class="glowny" data-zamknij>Zamknij</button></div>
+  <div class="dwa"><button id="zdjecieWyslij" type="button">Wyślij</button><button id="zdjecieUsun" type="button">Usuń</button><button id="zdjecieZglos" type="button" hidden>Zgłoś zdjęcie</button><button type="button" class="glowny" data-zamknij>Zamknij</button></div>
 </dialog>
 
 <dialog id="miejsceOkno" aria-labelledby="miejsceTytul">
@@ -451,29 +476,30 @@
   <button type="button" data-zamknij>Anuluj</button>
 </dialog>
 
-<script src="https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js" crossorigin></script>
-<script src="app.js?v=29.8"></script>
-<script src="radary.js?v=29.8"></script>
-<script src="jedz.js?v=29.8"></script>
-<script src="ustawienia.js?v=29.8"></script>
-<script src="plan.js?v=29.8"></script>
-<script src="trasy.js?v=29.8"></script>
-<script src="szukaj.js?v=29.8"></script>
-<script src="okolica.js?v=29.8"></script>
-<script src="auto.js?v=29.8"></script>
-<script src="zdjecia.js?v=29.8"></script>
-<script src="qr.js?v=29.8"></script>
-<script src="chmura.js?v=29.8"></script>
-<script src="kopia.js?v=29.8"></script>
-<script src="schnie.js?v=29.8"></script>
-<script src="zgloszenia.js?v=29.8"></script>
-<script src="zapis.js?v=29.8"></script>
-<script src="teren.js?v=29.8"></script>
-<script src="pogoda.js?v=29.8"></script>
-<script src="mapy.js?v=29.8"></script>
-<script src="start.js?v=29.8"></script>
-<script src="beta.js?v=29.8"></script>
-<script src="grupy.js?v=29.8"></script>
-<script src="testy.js?v=29.8"></script>
+<script src="../silnik/maplibre-gl.js?v=4.7.1"></script>
+<script src="app.js?v=29.9"></script>
+<script src="radary.js?v=29.9"></script>
+<script src="jedz.js?v=29.9"></script>
+<script src="ustawienia.js?v=29.9"></script>
+<script src="plan.js?v=29.9"></script>
+<script src="trasy.js?v=29.9"></script>
+<script src="szukaj.js?v=29.9"></script>
+<script src="okolica.js?v=29.9"></script>
+<script src="auto.js?v=29.9"></script>
+<script src="zdjecia.js?v=29.9"></script>
+<script src="qr.js?v=29.9"></script>
+<script src="chmura.js?v=29.9"></script>
+<script src="kopia.js?v=29.9"></script>
+<script src="schnie.js?v=29.9"></script>
+<script src="zgloszenia.js?v=29.9"></script>
+<script src="zapis.js?v=29.9"></script>
+<script src="teren.js?v=29.9"></script>
+<script src="pogoda.js?v=29.9"></script>
+<script src="mapy.js?v=29.9"></script>
+<script src="start.js?v=29.9"></script>
+<script src="beta.js?v=29.9"></script>
+<script src="grupy.js?v=29.9"></script>
+<script src="zasady.js?v=29.9"></script>
+<script src="testy.js?v=29.9"></script>
 </body>
 </html>

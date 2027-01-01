@@ -50,5 +50,6 @@ function duzeZdjecie(z, i, b) {
   $('zdjecieWyslij').onclick = () => navigator.share({files: [plik], text: nazwaZ(z)}).catch(() => {});
   $('zdjecieUsun').hidden = !!z.cudze || !z.zdj;
   $('zdjecieUsun').onclick = async () => { if (!confirm('Usunąć to zdjęcie?')) return; $('zdjecieOkno').close(); const l = await wezZdjecia(z.id); l.splice(i, 1); await zapiszZdjecia(z, l); };
+  $('zdjecieZglos').hidden = !mogeZglosic(z); $('zdjecieZglos').onclick = () => { $('zdjecieOkno').close(); zglosTresc('zdjecie', z.sid, `zdjęcie ${i + 1}, ${nazwaZ(z)}`); };
   $('zdjecieOkno').showModal();
 }

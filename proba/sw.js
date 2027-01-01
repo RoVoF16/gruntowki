@@ -1,11 +1,11 @@
 // Trzyma w telefonie pliki strony i oglądaną mapę, żeby apka działała bez zasięgu.
 // Przy każdej zmianie podnieś numer W tutaj, WERSJA w app.js oraz ?v= w index.html i plan.js. Przy zmienionych danych zmień folder d3 na d4, tutaj, w app.js, mapy.js i trasa.js; przy dołożonym województwie wystarczy nowa nazwa pliku spis….json.
-const W = 29.8, PAMIEC = 'gruntowkiproba-' + W, DANE = 'gruntowki-d3', MAPA = 'gruntowki-mapa', NAJWIECEJ = 5000, WOJ = 'gruntowki-woj-';   // WOJ: całe województwa pobrane w mapy.js, tych nie sprzątam
-const PLIKI = ['./', ...['styl.css', 'app.js', 'radary.js', 'jedz.js', 'ustawienia.js', 'plan.js', 'trasy.js', 'szukaj.js', 'okolica.js', 'auto.js', 'zdjecia.js', 'dziennik.js', 'qr.js', 'chmura.js', 'kopia.js', 'beta.js', 'grupy.js', 'schnie.js', 'zgloszenia.js', 'zapis.js', 'teren.js', 'pogoda.js', 'mapy.js', 'start.js', 'testy.js', 'trasa.js', '../zakazy.json'].map(p => `${p}?v=${W}`), 'prywatnosc.html', '../radary.json', '../obszary.json', '../punkty.json', '../auta.json', '../tla/1.webp', '../tla/2.webp', '../tla/3.webp', '../tla/4.webp', '../ikona.svg', '../ikona-180.png', 'manifest.webmanifest'];
+const W = 29.9, PAMIEC = 'gruntowkiproba-' + W, DANE = 'gruntowki-d3', MAPA = 'gruntowki-mapa', NAJWIECEJ = 5000, WOJ = 'gruntowki-woj-';   // WOJ: całe województwa pobrane w mapy.js, tych nie sprzątam
+const PLIKI = ['./', ...['styl.css', 'app.js', 'radary.js', 'jedz.js', 'ustawienia.js', 'plan.js', 'trasy.js', 'szukaj.js', 'okolica.js', 'auto.js', 'zdjecia.js', 'dziennik.js', 'qr.js', 'chmura.js', 'kopia.js', 'beta.js', 'grupy.js', 'zasady.js', 'schnie.js', 'zgloszenia.js', 'zapis.js', 'teren.js', 'pogoda.js', 'mapy.js', 'start.js', 'testy.js', 'trasa.js', '../zakazy.json'].map(p => `${p}?v=${W}`), 'prywatnosc.html', 'regulamin.html', 'zrodla.html', '../radary.json', '../obszary.json', '../punkty.json', '../auta.json', '../tla/1.webp', '../tla/2.webp', '../tla/3.webp', '../tla/4.webp', '../ikona.svg', '../ikona-180.png', 'manifest.webmanifest'];
 // od razu tylko Dolny Śląsk; pozostałe województwa zapisują się, gdy ktoś tam zajrzy, pojedzie albo je pobierze
 const DROGI = ['../d3/spis7.json', ...['wolno.json', 'siec.bin', 'granica.json', 'miejsca.json', 'nazwy.json', 'adresy.json', 'dzialki.json', 'wymiary.json'].map(p => '../d3/ds/' + p)];
-// silnik mapy, jej styl i opis: potrzebne już po pierwszym otwarciu, a wtedy ten plik jeszcze niczego nie przechwytuje
-const SILNIK = ['https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.js', 'https://unpkg.com/maplibre-gl@4.7.1/dist/maplibre-gl.css'], STYL = ['https://tiles.openfreemap.org/styles/liberty', 'https://tiles.openfreemap.org/planet'];
+// silnik mapy i czcionki (własne pliki), styl mapy i jej opis: potrzebne już po pierwszym otwarciu, a wtedy ten plik jeszcze niczego nie przechwytuje
+const SILNIK = ['../silnik/maplibre-gl.js?v=4.7.1', '../silnik/maplibre-gl.css?v=4.7.1', '../czcionki/czcionki.css?v=1', ...['barlow-latin-500', 'barlow-latin-600', 'barlow-latin-700', 'barlow-latin-ext-500', 'barlow-latin-ext-600', 'barlow-latin-ext-700', 'barlow-condensed-latin-700', 'barlow-condensed-latin-ext-700'].map(p => `../czcionki/${p}.woff2?v=1`)], STYL = ['https://tiles.openfreemap.org/styles/liberty', 'https://tiles.openfreemap.org/planet'];
 const swieze = p => new Request(p, {cache: 'reload'});
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(PAMIEC).then(c => c.addAll(PLIKI.map(swieze))).then(() => self.skipWaiting()));
@@ -45,8 +45,8 @@ self.addEventListener('fetch', e => {
   const stale = u.hostname === 'tiles.openfreemap.org' && /\.(pbf|png)$/.test(u.pathname) || u.hostname === 's3.amazonaws.com' && u.pathname.startsWith('/elevation-tiles-prod/');
   if (stale) { e.respondWith(mapaZPamieci(e)); return; }
   // styl, opis mapy i ikonki: najpierw sieć, potem kopia
-  const opis = u.hostname === 'tiles.openfreemap.org', obce = ['unpkg.com', 'fonts.googleapis.com', 'fonts.gstatic.com'].includes(u.hostname);
-  if (!swoje && !opis && !obce) return;
+  const opis = u.hostname === 'tiles.openfreemap.org';
+  if (!swoje && !opis) return;
   // dane dróg się nie zmieniają, więc raz pobrane biorę zawsze z telefonu
   if (swoje && u.pathname.includes('/d3/')) {
     e.respondWith(caches.open(DANE).then(async c => { const m = await c.match(e.request); if (m) return m;
@@ -57,7 +57,7 @@ self.addEventListener('fetch', e => {
     return;
   }
   // pliki z numerem wersji w adresie się nie zmieniają, więc od razu z telefonu
-  const zNumerem = u.hostname === 'unpkg.com' || swoje && u.search.startsWith('?v=');
+  const zNumerem = swoje && u.search.startsWith('?v=');
   // reszta: najpierw sieć, a bez zasięgu kopia z telefonu
   // adresu powrotu z logowania (z jednorazowym kodem) nie zapamiętuję
   const pobierz = () => fetch(swoje ? new Request(u.href, {cache: 'no-cache'}) : e.request).then(r => { if (r.ok && !(e.request.mode === 'navigate' && u.search)) { const k = r.clone(); e.waitUntil(caches.open(opis ? MAPA : PAMIEC).then(c => c.put(e.request, k)).catch(() => {})); } return r; });

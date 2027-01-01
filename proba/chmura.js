@@ -1,17 +1,20 @@
 'use strict';
 // Konto, grupy, wspólne zgłoszenia i trasy: przez bazę PocketBase. Bez adresu w BAZA nic się tu nie dzieje i apka działa tylko w telefonie.
-// Innym pokazuję wyłącznie: ksywkę, zgłoszenia i trasy z ustawieniem „Kto widzi”, auta włączone do pokazania i to, że apka jest otwarta. Prywatne punkty i reszta danych idą do bazy tylko dla właściciela konta (kopia.js). Bieżącego położenia nie wysyłam.
+// Innym pokazuję wyłącznie: ksywkę, zgłoszenia i trasy z ustawieniem „Kto widzi”, auta włączone do pokazania i, po włączeniu, to, że apka jest otwarta. W Społeczności zgłoszenia są bez autora: czytam je z widoku „mapa”, w którym go nie ma. Prywatne punkty i reszta danych idą do bazy tylko dla właściciela konta (kopia.js). Bieżącego położenia nie wysyłam.
 const BAZA = 'https://gruntowki.taile19750.ts.net';
 const EKIPA = 'gruntowkiproba-konto', LOGOWANIE = 'gruntowkiproba-logowanie', ZAPROSZENIE = 'gruntowkiproba-zaproszenie', POWROT = location.origin + location.pathname.replace(/index\.html$/, '');
 const DOBA = 864e5, CO_ILE = 2 * 60000;
-// ek: {token, id, n: ksywka, ukryj: status online, obs: wpis obecności, gr: grupy, wyslane: {id zgłoszenia: {sid, s: podpis, f: wersja zdjęć}}, usun: [sid], niema: [sid], jest: [sid], trasy: od innych, tr: {id trasy: {sid, g}}, au: {klucz auta: {sid, s}}, widz: {grupa: kiedy oglądałem}}
+// ek: {token, id, n: ksywka, ukryj: status online, obs: wpis obecności, gr: grupy, wyslane: {id zgłoszenia: {sid, s: podpis, f: wersja zdjęć}}, usun: [sid], niema: [sid], jest: [sid], zgody: [[dokument, wersja, czy]] do zapisania, tresci: [zgłoszenie cudzej treści] do wysłania, reg: przyjęta wersja regulaminu, trasy: od innych, tr: {id trasy: {sid, g}}, au: {klucz auta: {sid, s}}, widz: {grupa: kiedy oglądałem}}
 // gr: [{id, n: nazwa, r: rodzaj, w: wejście, zal: założyciel, cz: moje członkostwo, rola, stan, osob, online, ludzie: [{cz, u, n, rola, stan, auta, online}]}]
 let ek = BAZA ? wczytaj(EKIPA, null) : null, synTrwa = false, synJeszcze = false, synTik = 0, synKiedy = 0, synBlad = '';
 if (!ek || typeof ek.token !== 'string' || typeof ek.wyslane !== 'object' || !Array.isArray(ek.gr)) ek = null;
+if (ek) { ek.zgody ||= []; ek.tresci ||= []; }
 const zachowajEk = () => { if (ek) zachowaj(EKIPA, ek); else try { localStorage.removeItem(EKIPA); } catch {} };
 // bez konta ze zgłoszeń zostają same patrole
 const bezKonta = () => !!BAZA && !ek, wEkipie = () => !!ek;
 const moje = () => ek ? ek.gr.filter(g => g.stan === 'czlonek') : [], prywatne = () => moje().filter(g => g.r !== 'spolecznosc'), spolecznosc = () => ek?.gr.find(g => g.r === 'spolecznosc'), grupa = id => ek?.gr.find(g => g.id === id);
+// zgłoszenia ze Społeczności nie mają autora: zamiast ksywki jest jej nazwa
+const ANONIM = 'Społeczność', wSpol = id => !!id && grupa(id)?.r === 'spolecznosc';
 const szefuje = g => g && (g.zal === ek?.id || g.rola === 'pomocnik' && g.stan === 'czlonek');
 const czekaj = ms => new Promise(r => setTimeout(r, ms));
 async function api(sciezka, metoda = 'GET', dane, bezTokenu) {
@@ -61,7 +64,7 @@ async function wrocZLogowania() {
   const z = mamZapr();
   try {
     const w = await api('collections/users/auth-with-oauth2', 'POST', {provider: l.d, code: kod, codeVerifier: l.v, redirectURL: POWROT, ...(z && {createData: {grupa: z.g, kod: z.k}})}, true);
-    ek = {token: w.token, id: w.record.id, n: '', ukryj: false, obs: '', gr: [], wyslane: {}, usun: [], niema: [], jest: [], trasy: [], tr: {}, au: {}, widz: {}}; ktoJa(w.record); kontoK(); dz('zalogowany');
+    ek = {token: w.token, id: w.record.id, n: '', ukryj: true, reg: REGULAMIN, zgody: [['regulamin', REGULAMIN, true]], tresci: [], obs: '', gr: [], wyslane: {}, usun: [], niema: [], jest: [], trasy: [], tr: {}, au: {}, widz: {}}; ktoJa(w.record); kontoK(); dz('zalogowany');
     // zgłoszenia sprzed logowania zostają moje, dopóki ich nie udostępnię
     for (const x of zgloszenia) if (!x.cudze && x.dla === undefined) x.dla = 'pytam';
     zgloszenia = zgloszenia.filter(x => !x.cudze); zachowaj(ZGL, zgloszenia); zachowajEk(); zachowaj(BETA, WERSJA); rysujZgl(); pokazListe(); pokazGrupy();
@@ -69,7 +72,7 @@ async function wrocZLogowania() {
     if (!ek.n) otworzKsywke(); synchronizuj();
   } catch (e) {
     dz('logowanie odrzucone: ' + (e.kod || e.name));
-    otworzBeta(!e.kod ? 'Brak połączenia z bazą. Spróbuj, gdy będzie zasięg.' : 'Nie udało się założyć konta. Może być już komplet 10 testerów. Napisz do Romka: gruntowki.app@gmail.com.');
+    otworzBeta(!e.kod ? 'Brak połączenia z bazą. Spróbuj, gdy będzie zasięg.' : 'Nie udało się zalogować. Spróbuj jeszcze raz. Gdy to nie pomoże, napisz: gruntowki.app@gmail.com.');
   }
 }
 function ktoJa(r) { ek.id = r.id; ek.n = String(r.ksywka || '').slice(0, 24); }
@@ -83,7 +86,8 @@ const wiekZ = z => Date.now() - z.kiedy;
 // to, co jest na mapie, w ostrzeżeniach i w liczeniu trasy; wygaslo jest w schnie.js
 const zywe = z => !z.zdjete && !wygaslo(z) && !(z.t === 'patrol' && wiekZ(z) > PATROL) && (!bezKonta() || z.t === 'patrol');
 const ZOSTAJE = ['kemping', 'ognisko', 'piknik', 'widok'];
-const domyslnieDla = t => !t || ZOSTAJE.includes(t) ? '' : moje().find(g => g.r === 'spolecznosc')?.id || prywatne()[0]?.id || '';
+// ust.ktoWidzi: 'spol', 'grupa' albo 'ja', do zmiany w „Moje konto”
+const domyslnieDla = t => !t || ZOSTAJE.includes(t) || ust.ktoWidzi === 'ja' ? '' : ust.ktoWidzi !== 'grupa' && moje().find(g => g.r === 'spolecznosc')?.id || prywatne()[0]?.id || '';
 // dla: brak = domyślnie, 'pytam' = sprzed logowania, '' = tylko ja, inaczej numer grupy; blisko domu i garażu zawsze tylko ja
 const dlaKogo = z => przyDomu(z.p) ? '' : z.dla === undefined ? domyslnieDla(z.t) : z.dla === 'pytam' || !moje().some(g => g.id === z.dla) ? '' : z.dla;
 const nazwaGr = id => { const g = grupa(id); return !g ? 'Tylko ja' : g.r === 'spolecznosc' ? 'Społeczność' : g.n; };
@@ -125,14 +129,14 @@ async function synchronizuj() {
   if (!ek) { pobierzPatrole(); return; } if (synTrwa) { synJeszcze = true; return; } synTrwa = true; const ja = ek, trwa = () => ek === ja;
   try {
     const w = await api('collections/users/auth-refresh', 'POST'); if (!trwa()) return; ek.token = w.token; ktoJa(w.record); zachowajEk();
-    await pobierzGrupy(); if (!trwa()) return; await kopia(); if (!trwa()) return;
+    await pobierzGrupy(); if (!trwa()) return; await kopia(); if (!trwa()) return; await wyslijZgody(); if (!trwa()) return;
     // przestało być wspólne (bez kopii: zmienione „Kto widzi”, nowy dom w pobliżu, wyjście z grupy; albo wyłączona kopia): zabieram z bazy. Gdy nie wiem, czy kopia działa, prywatnych nie ruszam
     for (const z of zgloszenia) if (ek.wyslane[z.id] && !z.zdjete && !wspolne(z) && (kopPewna || !kop.znak)) { ek.usun.push(ek.wyslane[z.id].sid); delete ek.wyslane[z.id]; } zachowajEk();
     await kolejka('usun', s => api(`${wpisy('zgloszenia')}/${s}`, 'DELETE'));
     await kolejka('niema', s => api(`${wpisy('zgloszenia')}/${s}`, 'PATCH', {aktualne: false, zdjal: ek.id}));
     await kolejka('jest', s => api(`${wpisy('zgloszenia')}/${s}`, 'PATCH', {potwierdzono: naDate(Date.now())}));
     for (const z of [...zgloszenia]) if (trwa() && wspolne(z)) await wyslijZgl(z);
-    if (!trwa()) return; await wyslijAuta(); await pobierzZgl(); if (!trwa()) return; await pobierzTrasy(); if (!trwa()) return; await pobierzLudzi(); await wyslijUwagi();
+    if (!trwa()) return; await wyslijAuta(); await pobierzZgl(); if (!trwa()) return; await pobierzTrasy(); if (!trwa()) return; await pobierzLudzi(); await wyslijUwagi(); await wyslijTresci();
     synKiedy = Date.now(); synBlad = '';
   } catch (e) {
     dz('łączność: ' + (e.kod ? `${e.kod} ${e.message}` : e.name));
@@ -181,11 +185,12 @@ async function wyslijAuta() {
 // wpisy z bazy sprawdzam tak samo ostrożnie jak te z linku
 function zBazyZ(r, moj) {
   const p = [Number(r.polozenie?.lon), Number(r.polozenie?.lat)], k = Math.max(Date.parse(r.zgloszono) || Date.parse(r.created) || 0, Date.parse(r.potwierdzono) || 0), t = r.rodzaj; if (!Object.hasOwn(CO, t)) return null;
-  const z = {id: 'e' + r.id, sid: r.id, g: CO[t].g, t, w: CO[t].jak?.includes(r.jak) ? r.jak || '' : '', cm: CM.includes(r.cm) ? r.cm : 0, p, kiedy: Math.min(Date.now(), k), uwaga: String(r.opis || '').slice(0, 120), cudze: kto(r), gr: r.grupa, dod: Date.parse(r.created) || 0, foto: (Array.isArray(r.zdjecia) ? r.zdjecia : []).filter(x => typeof x === 'string').slice(0, ILE_ZDJEC)};
+  const z = {id: 'e' + r.id, sid: r.id, g: CO[t].g, t, w: CO[t].jak?.includes(r.jak) ? r.jak || '' : '', cm: CM.includes(r.cm) ? r.cm : 0, p, kiedy: Math.min(Date.now(), k), uwaga: String(r.opis || '').slice(0, 120), cudze: r.collectionName === 'mapa' ? ANONIM : kto(r), gr: r.grupa, dod: Date.parse(r.created) || 0, foto: (Array.isArray(r.zdjecia) ? r.zdjecia : []).filter(x => typeof x === 'string').slice(0, ILE_ZDJEC)};
   return poprawneZ(z) && (moj && t !== 'patrol' || p[0] > 13 && p[0] < 25 && p[1] > 48 && p[1] < 56 && zywe(z)) ? z : null;
 }
 async function pobierzZgl() {
-  const l = await wszystkie('zgloszenia', 'aktualne=true', '&sort=-created&expand=autor');
+  // moje i z prywatnych grup, a Społeczność osobno, bez autora
+  const l = await wszystkie('zgloszenia', 'aktualne=true', '&sort=-created&expand=autor'), spol = await wszystkie('mapa', '', '&sort=-created');
   if (!ek) return; const przedP = JSON.stringify(zgloszenia);
   // nowy telefon albo ponowne logowanie: moje wpisy z bazy łączę z tymi w telefonie, a brakujące dokładam
   for (const r of l) if (r.autor === ek.id && !ek.usun.includes(r.id)) {
@@ -194,7 +199,7 @@ async function pobierzZgl() {
     if (kopiaDziala() && kop.us.punkty?.[r.klucz]) { ek.usun.push(r.id); continue; }
     const n = zBazyZ(r, true); if (!n) continue; const {cudze, gr, dod, ...m} = n; Object.assign(m, {id: r.klucz, dla: r.grupa}); zgloszenia.push(m); ek.wyslane[m.id] = {sid: r.id, s: podpisZ(m), f: 0};
   }
-  const mojeS = new Set(l.filter(r => r.autor === ek.id).map(r => r.id)), obce = l.filter(r => r.autor !== ek.id && !ek.niema.includes(r.id)).map(r => zBazyZ(r)).filter(Boolean), bylo = new Set(zgloszenia.map(z => z.id));
+  const mojeS = new Set(l.filter(r => r.autor === ek.id).map(r => r.id)), obce = [...l.filter(r => r.autor !== ek.id && !wSpol(r.grupa)), ...spol.filter(r => !mojeS.has(r.id))].filter(r => !ek.niema.includes(r.id)).map(r => zBazyZ(r)).filter(Boolean), bylo = new Set(zgloszenia.map(z => z.id));
   // ktoś potwierdził, że mojej przeszkody już nie ma: znika z mapy, przez 7 dni mogę ją przywrócić
   for (const z of [...zgloszenia]) {
     const w = ek.wyslane[z.id]; if (!w || mojeS.has(w.sid)) { if (z.zdjete && w) { delete z.zdjete; delete z.zdjal; } continue; }
@@ -202,7 +207,7 @@ async function pobierzZgl() {
     let r = null; try { r = await api(`${wpisy('zgloszenia')}/${w.sid}?expand=zdjal`); } catch (e) { cicho404(e); }
     // skasowane przeze mnie na innym telefonie: tu zostaje tylko dla mnie
     if (!r) { delete ek.wyslane[z.id]; z.dla = ''; continue; } if (r.aktualne) continue;
-    z.zdjete = Date.now(); z.zdjal = String(r.expand?.zdjal?.ksywka || 'Ktoś').slice(0, 24); podpisz(`${z.zdjal}: ${nazwaZ(z).toLowerCase()}, już nie ma`, 4000);
+    z.zdjete = Date.now(); z.zdjal = String(r.expand?.zdjal?.ksywka || 'Ktoś').slice(0, 24);      // w Społeczności baza nie mówi, kto podpisz(`${z.zdjal}: ${nazwaZ(z).toLowerCase()}, już nie ma`, 4000);
   }
   if (JSON.stringify(zgloszenia) !== przedP) { zachowaj(ZGL, zgloszenia); rysujZgl(); }
   wstaw(obce, bylo);
@@ -217,16 +222,16 @@ function wstaw(obce, bylo) {
   const j = jazdaPo, z = blok.find(z => { const g = naTrasie(z.p[0], z.p[1], j.gdzie, Infinity); return g.d < 30 && g.m > j.gdzie + 50; });
   if (z && $('karta').hidden) { mow('Ktoś zgłosił przeszkodę na Twojej trasie.'); karta(`Na Twojej trasie: ${nazwaZ(z).toLowerCase()} (${z.cudze})`, 'Szukaj objazdu', () => { if (jazdaPo?.wTrasie && ostatni) { jazdaPo.tu = gdzieJa(); nowaStad(true); } }, 'Jadę dalej', null, 25); }
 }
-// bez konta: same patrole ze Społeczności, bez podpisu
+// bez konta: same patrole ze Społeczności
 let patTrwa = false;
 async function pobierzPatrole() {
   if (!bezKonta() || patTrwa) return; patTrwa = true;
-  try { const w = await api(`${wpisy('zgloszenia')}?perPage=200&sort=-created&${filtr('rodzaj="patrol"')}`, 'GET', null, true); if (bezKonta()) wstaw(w.items.map(r => zBazyZ(r)).filter(Boolean), new Set()); synKiedy = Date.now(); } catch (e) { dz('patrole: ' + (e.kod || e.name)); } finally { patTrwa = false; }
+  try { const w = await api(`${wpisy('mapa')}?perPage=200&sort=-created&${filtr('rodzaj="patrol"')}`, 'GET', null, true); if (bezKonta()) wstaw(w.items.map(r => zBazyZ(r)).filter(Boolean), new Set()); synKiedy = Date.now(); } catch (e) { dz('patrole: ' + (e.kod || e.name)); } finally { patTrwa = false; }
 }
 // zdjęcia innych: miniatury z bazy, duże dopiero po dotknięciu
 async function zdjeciaZBazy(z, pole) {
   try {
-    const {token} = await api('files/token', 'POST'), adres = (n, m) => `${BAZA}/api/files/zgloszenia/${z.sid}/${encodeURIComponent(n)}?token=${token}${m ? '&thumb=200x200' : ''}`;
+    const {token} = await api('files/token', 'POST'), adres = (n, m) => `${BAZA}/api/files/${z.cudze && wSpol(z.gr) ? 'mapa' : 'zgloszenia'}/${z.sid}/${encodeURIComponent(n)}?token=${token}${m ? '&thumb=200x200' : ''}`;
     z.foto.forEach((n, i) => { const g = document.createElement('button'), o = new Image(); g.type = 'button'; g.setAttribute('aria-label', 'Zdjęcie ' + (i + 1)); o.alt = ''; o.src = adres(n, true); g.append(o);
       g.onclick = async () => { try { const r = await fetch(adres(n)); if (!r.ok) throw 0; duzeZdjecie(z, i, await r.blob()); } catch { podpisz('Zdjęcie się nie wczytało'); } }; pole.append(g); });
   } catch { pole.textContent = 'Zdjęcia zobaczysz, gdy wróci zasięg'; }

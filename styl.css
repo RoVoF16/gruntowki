@@ -575,3 +575,6 @@ body:not(.start) #panel{display:none}
   #startDol .dwa button{min-height:46px}
   #startHaslo{font-size:20px;min-height:22px}
 }
+
+.stronyP{display:flex;flex-wrap:wrap;gap:4px 20px;margin:16px 0 0}
+.stronyP a{padding:10px 0;color:#8ec5ff}

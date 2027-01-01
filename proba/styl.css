@@ -702,3 +702,22 @@ body:not(.start) #panel{display:none}
 #kopiaOkno a{color:#8ec5ff}
 #kopiaOkno button{width:100%;min-height:56px;margin:6px 0 4px}
 #kopiaOkno .drobne{margin:10px 0 0}
+
+.stronyP{display:flex;flex-wrap:wrap;gap:4px 20px;margin:16px 0 0}
+.stronyP a{padding:10px 0;color:#8ec5ff}
+.betaZgoda{font-size:16px}
+#trescPowody,#anonimWybor{display:grid;gap:8px;margin:0 0 12px}
+#trescPowody button,#anonimWybor button{min-height:52px;margin:0}
+.zasady{width:min(100% - 24px,520px);max-height:calc(100% - 24px);padding:20px 18px;border-radius:22px;line-height:1.4}
+.zasady h2{margin:0 0 10px;font:700 34px/1 var(--cyfry);color:var(--uwaga)}
+.zasady h2:focus{outline:none}
+.zasady h3{margin:16px 0 6px;font:700 23px/1.1 var(--cyfry)}
+.zasady p{margin:0 0 10px}
+.zasady ul{margin:0 0 14px;padding-left:20px}
+.zasady li{margin:6px 0}
+.zasady a{color:#8ec5ff}
+.zasady>button{width:100%;min-height:56px;margin:6px 0 4px}
+.zasady [aria-pressed=true]{background:var(--uwaga);color:var(--ziemia);font-weight:700}
+.zasady .drobne{margin:10px 0}
+.zasady textarea{height:96px;margin:0;box-sizing:border-box;font:inherit}
+.zasady [hidden]{display:none}

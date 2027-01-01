@@ -108,7 +108,7 @@ function pokazTrasy() {
       const a = document.createElement('div'); a.className = 'akcje';
       if (t.jazda) { const d = document.createElement('div'); d.className = 'jazdaDane'; d.append(...kafelkiJazdy(t.jazda)); w.append(d); a.append(guzikZ('Pokaż ślad', () => pokazSlad(t))); }
       a.append(guzikZ(hist ? 'Jedź znowu' : 'Jedź', () => wezTrase(t, true), 'glowny'), guzikZ('Pokaż i popraw', () => wezTrase(t)), ...(eki ? [] : [guzikZ('Wyślij link', () => wyslijTrase(t, t.linia || [], `${t.n}: ${opisKm(t.metry, t.udzial)}`))]));
-      if (eki) { a.append(guzikZ('Zapisz u siebie', () => { trasy = [...trasy, {...t, id: Date.now().toString(36) + 'e', kiedy: Date.now()}]; zachowajTrasy(); podpisz('Zapisane: ' + t.n); })); w.append(a); l.append(w); continue; }
+      if (eki) { a.append(guzikZ('Zapisz u siebie', () => { trasy = [...trasy, {...t, id: Date.now().toString(36) + 'e', kiedy: Date.now()}]; zachowajTrasy(); podpisz('Zapisane: ' + t.n); }), guzikZ('Zgłoś trasę', () => zglosTresc('trasa', t.sid, t.n))); w.append(a); l.append(w); continue; }
       if (hist) a.append(guzikZ('Zapisz na stałe', () => { trasy = [...trasy, {...t, id: t.id + 'z', kiedy: Date.now()}]; zachowajTrasy(); podpisz('Zapisane: ' + t.n); }), guzikZ('Usuń', () => { historia = historia.filter(x => x !== t); zachowajHistorie(); }));
       else {
         const u = document.createElement('input'); u.type = 'text'; u.maxLength = 40; u.value = t.n; u.setAttribute('aria-label', 'Nazwa trasy'); u.onchange = () => { t.n = u.value.trim() || t.n; zachowajTrasy(); }; w.append(u);

@@ -156,12 +156,12 @@ async function kopia() {
 /* ---------- informacja i przełącznik ---------- */
 // raz na konto, tylko na ekranie startowym i na postoju; dopóki ktoś nie odpowie, nic prywatnego nie wychodzi
 function pytajOKopie() { if (kop.pytaj && ek?.n && naStarcie() && srednia < 1.5 && !document.querySelector('dialog[open]')) { $('kopiaOkno').showModal(); $('kopiaOkno').scrollTop = 0; } }
-const odpowiedzK = tak => () => { kop.zgoda = tak; kop.wyl = !tak; kop.pytaj = false; zachowajKop(); $('kopiaOkno').close(); podpisz(tak ? 'Zapisuję dane na koncie' : 'Dane zostają w telefonie. Kopię włączysz w „Moje konto”', 4000); synchronizuj(); };
+const odpowiedzK = tak => () => { kop.zgoda = tak; kop.wyl = !tak; kop.pytaj = false; zachowajKop(); zgodaK(tak); $('kopiaOkno').close(); podpisz(tak ? 'Zapisuję dane na koncie' : 'Dane zostają w telefonie. Kopię włączysz w „Moje konto”', 4000); synchronizuj(); };
 $('kopiaTak').onclick = odpowiedzK(true); $('kopiaNie').onclick = odpowiedzK(false);
 function przelaczKopie() {
   if (kop.pytaj) { $('grupyOkno').close(); $('kopiaOkno').showModal(); return; }
   if (kop.stop) { if (!confirm('W tym telefonie są dane z innego konta: miejsca, auta, trasy i punkty. Dołączyć je do tego konta?')) return; kop.stop = false; }
-  else { if (!kop.wyl && !confirm('Wyłączyć kopię? Z serwera znikną ustawienia, miejsca, auta, trasy, historia jazd i prywatne punkty. W telefonie zostaną. To, co widzi grupa albo Społeczność, się nie zmieni.')) return; kop.wyl = !kop.wyl; kop.zmW = true; }
+  else { if (!kop.wyl && !confirm('Wyłączyć kopię? Z serwera znikną ustawienia, miejsca, auta, trasy, historia jazd i prywatne punkty. W telefonie zostaną. To, co widzi grupa albo Społeczność, się nie zmieni.')) return; kop.wyl = !kop.wyl; kop.zmW = true; zgodaK(!kop.wyl); }
   zachowajKop(); pokazGrupy(true); synchronizuj();
 }
 const kiedyK = t => { const d = new Date(t), g = d.toLocaleTimeString('pl-PL', {hour: '2-digit', minute: '2-digit'}); return d.toDateString() === new Date().toDateString() ? `dziś o ${g}` : `${d.toLocaleDateString('pl-PL')} o ${g}`; };
@@ -170,5 +170,5 @@ const opisK = () => kop.pytaj ? 'Kopia ruszy, gdy przeczytasz informację. Dotkn
 
 if (BAZA) {
   addEventListener('pagehide', () => { if (zmienioneK.size) przejrzyjZmienione(); });
-  addEventListener('DOMContentLoaded', () => { for (const l of LISTY_K) przejrzyjK(l, true); zachowajKop(); for (const o of ['grupyOkno', 'betaOkno', 'witaj', 'ktoreOkno']) $(o)?.addEventListener('close', () => setTimeout(pytajOKopie, 400)); });
+  addEventListener('DOMContentLoaded', () => { for (const l of LISTY_K) przejrzyjK(l, true); zachowajKop(); for (const o of ['grupyOkno', 'betaOkno', 'witaj', 'ktoreOkno', 'noweOkno']) $(o)?.addEventListener('close', () => setTimeout(pytajOKopie, 400)); });
 }
