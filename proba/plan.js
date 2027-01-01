@@ -72,7 +72,7 @@ function przelicz(dopasuj = false, zWariantem = false) {
   if (!s || !plan.cele.length) { plan.wynik = null; nowaTrasa(null); rysuj(); odswiez(); return; }
   plan.liczy = true; odswiez();
   if (!liczydlo) {
-    liczydlo = new Worker('trasa.js?v=29.9');
+    liczydlo = new Worker('trasa.js?v=30');
     liczydlo.onmessage = ({data}) => { if (data.nr !== plan.nr) return; dz(data.blad ? 'trasa: błąd ' + data.blad : `trasa: ${Math.round(data.metry / 1000)} km, liczona ${((Date.now() - plan.liczeOd) / 1000).toFixed(1)} s`); plan.liczy = false; if (plan.dalej && data.blad) { plan.dalej = false; podpisz('Stąd nie znam drogi. Pokazuję całą trasę', 5000); przelicz(); return; } plan.dalej = false; if (nowaTrasa(data) === false) return; plan.wynik = data; rysuj(); odswiez(); if (data.czesci) { pobierzWzdluz(data.czesci); if (!plan.otwarty) pobierzMape(data.czesci.flatMap(c => c.p)); } if (plan.jedzPo && data.czesci) $('planGotowe').onclick(); else if (plan.dopasuj && data.czesci && mapa) pokazCala(); plan.jedzPo = false; };
     liczydlo.onerror = e => { dz('trasa: BŁĄD ' + e.message); plan.liczy = false; plan.wynik = {blad: 'siec'}; liczydlo = null; odswiez(); };
   }

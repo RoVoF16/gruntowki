@@ -721,3 +721,15 @@ body:not(.start) #panel{display:none}
 .zasady .drobne{margin:10px 0}
 .zasady textarea{height:96px;margin:0;box-sizing:border-box;font:inherit}
 .zasady [hidden]{display:none}
+
+/* ekran w Jeepie (jeep.js) */
+#startJeep{display:flex;align-items:center;justify-content:center;gap:10px;min-height:52px;border-radius:16px;font-size:17px;font-weight:700}
+#startJeep[hidden],#jeepMenu[hidden]{display:none}
+#startJeep svg{width:24px;height:24px}
+#startJeep[aria-pressed=true] svg,#jeepMenu[aria-pressed=true] svg{color:var(--dobrze)}
+#jeepKodOkno,#jeepCelOkno{width:calc(100% - 32px);max-width:420px;padding:20px;border-radius:20px}
+#jeepKodOkno h2,#jeepCelOkno h2{font:700 28px/1.1 var(--cyfry);margin:0 0 10px}
+#jeepKodOkno p,#jeepCelOkno p{margin:0 0 12px}
+#jeepKodOkno button,#jeepCelOkno button{width:100%;margin-top:10px}
+#jeepKod{width:100%;text-align:center;font:700 36px/1.4 var(--cyfry);letter-spacing:.2em}
+#jeepCelOkno button[hidden]{display:none}

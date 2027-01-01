@@ -133,6 +133,7 @@ function nowaStad(cicho) {
 }
 $('zmienTrase').onclick = () => nowaStad();
 function pokazSkret(s, d, opis, potem) {
+  window.jeepSkret?.(s, d, opis, potem);
   $('skret').hidden = !s; if (!s) return;
   $('skret').classList.toggle('blisko', d < 200 && !opis); $('skret').classList.toggle('uwaga', s.t === 'niepewna');
   const rys = s.t + (s.kat ?? ''); if ($('skretRys').dataset.t !== rys) { $('skretRys').dataset.t = rys; $('skretRys').innerHTML = rysunek(s.t, s.kat); }

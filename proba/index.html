@@ -14,11 +14,11 @@
 <meta name="apple-mobile-web-app-title" content="Gruntówki próba">
 <link rel="stylesheet" href="../czcionki/czcionki.css?v=1">
 <link rel="stylesheet" href="../silnik/maplibre-gl.css?v=4.7.1">
-<link rel="stylesheet" href="styl.css?v=29.9">
+<link rel="stylesheet" href="styl.css?v=30">
 </head>
 <body class="start">
 <script>if (location.hash.length > 1 && !location.hash.startsWith('#zapros=')) document.body.className = '';</script>
-<script src="dziennik.js?v=29.9"></script>
+<script src="dziennik.js?v=30"></script>
 <div id="mapa" aria-label="Mapa dróg gruntowych"></div>
 <div id="krag" hidden></div>
 <p id="brakmapy" hidden>Brak zasięgu, więc nie ma podkładu mapy. GPS i drogi działają.</p>
@@ -116,6 +116,7 @@
     <button id="smsMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M24 44S9 29 9 19a15 15 0 0 1 30 0c0 10-15 25-15 25Z"/><circle cx="24" cy="19" r="5"/></svg>Wyślij moje miejsce SMS-em</button>
     <button id="zglMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M12 44V6h26l-7 9 7 9H12"/></svg>Moje zgłoszenia</button>
     <div id="grupyWiersz"><button id="grupyMenu" class="zIkona zamykany" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><circle cx="17" cy="16" r="7"/><path d="M4 40c0-9 5-13 13-13s13 4 13 13M31 10a7 7 0 0 1 0 13M35 28c6 1 9 5 9 12"/><path class="skres" d="M5 43 43 5"/></svg>Grupy<b id="grupyMenuIle" class="ileG" hidden></b></button><button id="zalogujMenu" class="tak" type="button" hidden>Zaloguj się</button></div>
+    <button id="jeepMenu" class="zIkona" type="button" hidden><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="m13 15 22 18-11 9V6l11 9-22 18"/></svg>Połącz z Jeepem</button>
     <button id="ustawieniaMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"><path d="M6 14h20M38 14h4M6 34h4M22 34h20"/><circle cx="32" cy="14" r="6"/><circle cx="16" cy="34" r="6"/></svg>Ustawienia</button>
     <button id="uwagaMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 8h36v26H22L12 42v-8H6ZM15 18h18M15 25h11"/></svg>Zgłoś błąd w aplikacji</button>
     <button id="betaMenu" class="zIkona" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6h24v36H12ZM19 17h10M19 25h10M19 33h6"/></svg>Beta testy: co sprawdzać</button>
@@ -200,6 +201,7 @@
       <button id="startZglos" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M12 44V6h26l-7 9 7 9H12"/></svg>Zgłoś</button>
       <button id="startMapa" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><path d="M6 12 18 7l12 5 12-5v29l-12 5-12-5-12 5ZM18 7v29M30 12v29"/></svg>Mapa</button>
     </div>
+    <button id="startJeep" type="button" hidden><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="m13 15 22 18-11 9V6l11 9-22 18"/></svg>Połącz z Jeepem</button>
     <div id="startGrupy" hidden><button id="grupyOtworz" type="button" class="zamykany"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4" stroke-linejoin="round" stroke-linecap="round"><circle cx="17" cy="16" r="7"/><path d="M4 40c0-9 5-13 13-13s13 4 13 13M31 10a7 7 0 0 1 0 13M35 28c6 1 9 5 9 12"/><path class="skres" d="M5 43 43 5"/></svg><span><b>Grupy</b><span id="startGrupyOpis"></span></span><em id="startGrupyIle" class="ileG" hidden></em></button><button id="startZaloguj" type="button" class="tak" hidden>Zaloguj się</button></div>
     <div class="dwa"><button id="startTrasy" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="4.500" stroke-linejoin="round" stroke-linecap="round"><path d="M12 6h24v36L24 32 12 42Z"/></svg>Zapisane trasy</button><button id="startMapy" type="button"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="5" stroke-linejoin="round" stroke-linecap="round"><path d="M24 6v24M14 21l10 10 10-10M7 34v8h34v-8"/></svg>Zapisane mapy</button></div>
     <div id="startStopka"><p><b id="startKm"></b><span id="startKmOpis"></span></p><button id="startTryb" type="button"></button><button id="startUstaw" type="button" aria-label="Ustawienia"><svg viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="currentColor"><circle cx="24" cy="24" r="17" stroke-width="7" stroke-dasharray="6.676 6.676"/><circle cx="24" cy="24" r="11" stroke-width="7"/></svg></button></div>
@@ -210,6 +212,13 @@
 <dialog id="jazdaOkno" aria-labelledby="jazdaTytul"><h2 id="jazdaTytul">Jazda za Tobą</h2><div id="jazdaSlad"></div><div id="jazdaLiczby" class="jazdaDane"></div><button id="jazdaZapisz" class="glowny" type="button">Zapisz w historii</button><div class="dwa"><button id="jazdaUsun" type="button">Usuń zapis</button><button type="button" data-zamknij>Jadę dalej</button></div></dialog>
 
 <dialog id="ktoreOkno" aria-labelledby="ktoreTytul"><h2 id="ktoreTytul">Którym autem jedziesz?</h2><div id="ktoreLista"></div><button type="button" data-zamknij>Bez zmian</button></dialog>
+
+<dialog id="jeepKodOkno" aria-labelledby="jeepKodTytul"><h2 id="jeepKodTytul">Kod z ekranu w Jeepie</h2>
+  <p>W Jeepie otwórz stronę „Trasa” i dotknij „Połącz telefon”.</p>
+  <form id="jeepKodFormularz"><input id="jeepKod" type="text" inputmode="numeric" maxlength="7" autocomplete="off" aria-label="Kod, 6 cyfr"><p id="jeepKodBlad" role="alert" hidden></p><button class="glowny" type="submit">Połącz</button></form>
+  <button id="jeepKodAnuluj" type="button">Anuluj</button></dialog>
+<dialog id="jeepCelOkno" aria-labelledby="jeepCelNazwa"><p>Cel z Jeepa</p><h2 id="jeepCelNazwa"></h2><p id="jeepCelOpis"></p>
+  <button id="jeepCelJedz" class="glowny" type="button">Jedź</button><button id="jeepCelDodaj" type="button">Dodaj do trasy</button><button id="jeepCelInne" type="button">Inne miejsce</button><button type="button" data-zamknij>Anuluj</button></dialog>
 
 <dialog id="pogodaOkno" aria-labelledby="pogodaTytul">
   <div class="naglowek"><h2 id="pogodaTytul">Pogoda w okolicy</h2><button type="button" data-zamknij>Gotowe</button></div>
@@ -477,29 +486,30 @@
 </dialog>
 
 <script src="../silnik/maplibre-gl.js?v=4.7.1"></script>
-<script src="app.js?v=29.9"></script>
-<script src="radary.js?v=29.9"></script>
-<script src="jedz.js?v=29.9"></script>
-<script src="ustawienia.js?v=29.9"></script>
-<script src="plan.js?v=29.9"></script>
-<script src="trasy.js?v=29.9"></script>
-<script src="szukaj.js?v=29.9"></script>
-<script src="okolica.js?v=29.9"></script>
-<script src="auto.js?v=29.9"></script>
-<script src="zdjecia.js?v=29.9"></script>
-<script src="qr.js?v=29.9"></script>
-<script src="chmura.js?v=29.9"></script>
-<script src="kopia.js?v=29.9"></script>
-<script src="schnie.js?v=29.9"></script>
-<script src="zgloszenia.js?v=29.9"></script>
-<script src="zapis.js?v=29.9"></script>
-<script src="teren.js?v=29.9"></script>
-<script src="pogoda.js?v=29.9"></script>
-<script src="mapy.js?v=29.9"></script>
-<script src="start.js?v=29.9"></script>
-<script src="beta.js?v=29.9"></script>
-<script src="grupy.js?v=29.9"></script>
-<script src="zasady.js?v=29.9"></script>
-<script src="testy.js?v=29.9"></script>
+<script src="app.js?v=30"></script>
+<script src="radary.js?v=30"></script>
+<script src="jedz.js?v=30"></script>
+<script src="ustawienia.js?v=30"></script>
+<script src="plan.js?v=30"></script>
+<script src="trasy.js?v=30"></script>
+<script src="szukaj.js?v=30"></script>
+<script src="okolica.js?v=30"></script>
+<script src="auto.js?v=30"></script>
+<script src="zdjecia.js?v=30"></script>
+<script src="qr.js?v=30"></script>
+<script src="chmura.js?v=30"></script>
+<script src="kopia.js?v=30"></script>
+<script src="schnie.js?v=30"></script>
+<script src="zgloszenia.js?v=30"></script>
+<script src="zapis.js?v=30"></script>
+<script src="teren.js?v=30"></script>
+<script src="pogoda.js?v=30"></script>
+<script src="mapy.js?v=30"></script>
+<script src="start.js?v=30"></script>
+<script src="beta.js?v=30"></script>
+<script src="grupy.js?v=30"></script>
+<script src="zasady.js?v=30"></script>
+<script src="jeep.js?v=30"></script>
+<script src="testy.js?v=30"></script>
 </body>
 </html>

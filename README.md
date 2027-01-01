@@ -22,6 +22,7 @@ Teraz: **ekran dzienny, układanie trasy i prowadzenie**. Mapa z cieniowaniem te
 - `testy.js`: powitanie i uwagi od testujących
 - `silnik/`: MapLibre GL JS 4.7.1 (BSD), `czcionki/`: Barlow i Barlow Condensed (OFL); własne kopie, żeby telefon nie pobierał ich z unpkg i Google
 - `prywatnosc.html`, `zrodla.html`: informacja o danych oraz źródła i licencje, w obu wersjach; w próbnej też `regulamin.html`
+- `proba/jeep.js`: ekran ESP32 w Jeepie właściciela przez Bluetooth: wysyła skręty, odbiera cel; przycisk widać tylko na jego koncie
 - `proba/zasady.js`: przyjęcie Regulaminu, anonimowe zgłoszenia w Społeczności, zgłaszanie cudzych treści, „Pobierz moje dane”. Po ważnej zmianie Regulaminu albo Prywatności podnieś w nim `REGULAMIN`
 - `sw.js`: działanie bez zasięgu; zapisuje też podkład mapy i rzeźbę, także zawczasu wzdłuż trasy
 - `zdjecia.js`: zdjęcia do zgłoszeń, tylko w telefonie (IndexedDB)
